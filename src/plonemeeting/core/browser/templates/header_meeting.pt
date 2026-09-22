@@ -1,12 +1,17 @@
 <tal:comment replace="nothing">Title, with number of items</tal:comment>
-<h1 class="documentFirstHeading" i18n:domain="PloneMeeting" tal:define="is_decided python: context.adapted().is_decided()">
-  <span tal:replace="structure python: context.get_pretty_link(prefixed=True, short=False, showContentIcon=True)">Meeting title</span>&nbsp;-
-  <span tal:condition="not:is_decided"
+<h1 class="documentFirstHeading" i18n:domain="PloneMeeting" tal:define="is_decided python: context.adapted().is_decided()"
+    tal:attributes="data-meeting-date python: context.date.strftime('%Y-%m-%dT%H:%M')">
+  <span class="meeting_title"
+        tal:content="structure python: context.get_pretty_link(prefixed=True, short=False, showContentIcon=True)">Meeting title</span>
+  <span class="meeting_view_label"
+        tal:condition="not:is_decided"
         i18n:translate="agenda">Agenda</span>
-  <span tal:condition="is_decided"
+  <span class="meeting_view_label"
+        tal:condition="is_decided"
         i18n:translate="decisions">Decisions</span>
   <tal:comment replace="nothing">Display number of items in the meeting when on meeting_view</tal:comment>
-  <span class="discreet">(<span class="meeting_number_of_items" tal:content="python: context.number_of_items()"></span>
-    <span i18n:translate="">items_count</span>)
+  <span class="discreet meeting_items_count">
+    <span class="meeting_number_of_items" tal:content="python: context.number_of_items()"></span>
+    <span class="meeting_items_count_label" i18n:translate="">items_count</span>
   </span>
 </h1>

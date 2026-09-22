@@ -131,7 +131,9 @@
   <tal:availableItems condition="python:view.show_available_items()">
     <h2 class="collapsible active available-items"
          onclick="toggleDetails('collapsible-available-items', toggle_parent_active=true, parent_tag=this, toggle_type='fade')">
-      <span i18n:translate='available_items'>Available items</span> (<span class="meeting_number_of_available_items">?</span>)
+      <span class="meeting_attribute_label"
+            i18n:translate='available_items'>Available items</span>
+      <span class="meeting_number_of_available_items">?</span>
     </h2>
 
     <iframe src="@@meeting_available_items_view"
@@ -151,7 +153,9 @@
   <div class="clear"></div>
   <h2 class="collapsible active presented-items not-auto-collapsible-deactivable"
        onclick="toggleDetails('faceted-form', toggle_parent_active=true, parent_tag=this)">
-    <span i18n:translate="presented_items">Presented items</span> (<span class="meeting_number_of_items" tal:content="python:context.number_of_items()"/>)
+    <span class="meeting_attribute_label"
+          i18n:translate="presented_items">Presented items</span>
+    <span class="meeting_number_of_items" tal:content="python:context.number_of_items()"></span>
   </h2>
 
   <span title="meeting_inserting_methods_help_msg_descr"
@@ -181,7 +185,17 @@
   </div>
 
   <tal:comment replace="nothing">Annexes</tal:comment>
-  <tal:annexes replace="structure python: context.restrictedTraverse('@@display-annexes')(check_can_view=True)" />
+  <div class="collapsible discreet"
+       onclick="toggleDetails('collapsible-annexes', toggle_parent_active=true, parent_tag=this)">
+    <span class="meeting_attribute_label"
+          i18n:translate="annexes">Annexes</span>
+  </div>
+  <div id="collapsible-annexes"
+       class="collapsible-content">
+    <div class="collapsible-inner-content">
+      <tal:annexes replace="structure python: context.restrictedTraverse('@@display-annexes')(check_can_view=True)" />
+    </div>
+  </div>
   <div class="separator"></div>
 
   <tal:comment replace="nothing">Parameters</tal:comment>
