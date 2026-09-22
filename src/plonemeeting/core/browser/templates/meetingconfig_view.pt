@@ -67,7 +67,21 @@
                   <tal:render tal:content="structure widget/render">Value</tal:render>
                 </td>
               </tal:item_icon_color>
-              <tal:not_item_icon_color condition="python: widget.name != 'form.widgets.item_icon_color'">
+              <tal:comment replace="nothing">One place to a line. Each place is a
+                value of its own, so each one gets an element of its own instead
+                of one block of text with the line breaks written into it.</tal:comment>
+              <tal:places condition="python: widget.name == 'form.widgets.places'"
+                          define="places python: [p.strip() for p in str((context.getPlaces() if hasattr(context, 'getPlaces') else getattr(context, 'places', '')) or '').splitlines() if p.strip()]">
+                <td class="table_widget_label"><label tal:content="widget/label">Label</label></td>
+                <td class="table_widget_value">
+                  <span class="config_place"
+                        tal:repeat="place places"
+                        tal:content="place">Place</span>
+                  <span class="item_attribute_empty"
+                        tal:condition="not: places">-</span>
+                </td>
+              </tal:places>
+              <tal:not_item_icon_color condition="python: widget.name not in ('form.widgets.item_icon_color', 'form.widgets.places')">
                 <td class="table_widget_label"><label tal:content="widget/label">Label</label></td>
                 <td class="table_widget_value">
                   <tal:render tal:content="structure widget/render">Value</tal:render>
