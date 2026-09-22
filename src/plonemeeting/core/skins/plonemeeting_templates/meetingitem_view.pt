@@ -42,29 +42,29 @@
             <tal:proposingGroupAndGroupInCharge condition="python: not 'proposing_group_with_group_in_charge' in usedAttrs">
               <div class="discreet">
                   <span class="item_attribute_label"
-                        i18n:translate="PloneMeeting_label_proposingGroup"></span>:&nbsp;&nbsp;
+                        i18n:translate="PloneMeeting_label_proposingGroup"></span>
                   <tal:hasProposingGroup condition="nocall:proposingGroup">
                     <span tal:content="structure python: context.displayValue(context.Vocabulary('proposingGroup')[0], proposingGroup.UID())" />
                     <metal:people tal:on-error="nothing" use-macro="here/@@pm-macros/proposingGroupUsers"/>
                   </tal:hasProposingGroup>
-                  <span tal:condition="not:nocall:proposingGroup">-</span>
+                  <span class="item_attribute_empty" tal:condition="not:nocall:proposingGroup">-</span>
               </div>
               <tal:comment replace="nothing">Groups in charge</tal:comment>
               <div class="discreet" tal:condition="python: context.show_groups_in_charge()"
                                     tal:define="groupsInCharge python: context.getGroupsInCharge(includeAuto=False);">
                   <span class="item_attribute_label"
-                        i18n:translate="PloneMeeting_label_groupsInCharge"></span>:&nbsp;&nbsp;
+                        i18n:translate="PloneMeeting_label_groupsInCharge"></span>
                   <tal:displayGroupsInCharge condition="groupsInCharge">
                       <span tal:content="structure python: context.displayValue(context.Vocabulary('groupsInCharge')[0], groupsInCharge)" />
                   </tal:displayGroupsInCharge>
-                  <span tal:condition="not: groupsInCharge">-</span>
+                  <span class="item_attribute_empty" tal:condition="not: groupsInCharge">-</span>
               </div>
             </tal:proposingGroupAndGroupInCharge>
 
             <tal:comment replace="nothing">Proposing group (when proposingGroupWithGroupInCharge is used)</tal:comment>
             <div class="discreet" tal:condition="python: 'proposing_group_with_group_in_charge' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_proposingGroupWithGroupInCharge"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_proposingGroupWithGroupInCharge"></span>
                 <tal:hasProposingGroup condition="nocall:proposingGroup">
                   <span tal:condition="nocall:proposingGroup"
                         tal:content="proposingGroup/Title" />&nbsp;(<span tal:define="gic python: context.getGroupsInCharge(theObjects=True, first=True)"
@@ -72,18 +72,18 @@
                                                                           tal:content="gic/Title" />)
                   <metal:people use-macro="here/@@pm-macros/proposingGroupUsers"/>
                 </tal:hasProposingGroup>
-                <span tal:condition="not:nocall:proposingGroup">-</span>
+                <span class="item_attribute_empty" tal:condition="not:nocall:proposingGroup">-</span>
             </div>
 
             <tal:comment replace="nothing">Associated groups</tal:comment>
             <div class="discreet" tal:condition="python: 'associated_groups' in usedAttrs"
                                   tal:define="associatedGroups python: context.getAssociatedGroups();">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_associatedGroups"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_associatedGroups"></span>
                 <tal:displayAssociatedGroups condition="associatedGroups">
                     <span metal:use-macro="python: here.widget('associatedGroups', mode='view')" />
                 </tal:displayAssociatedGroups>
-                <span tal:condition="not: associatedGroups">-</span>
+                <span class="item_attribute_empty" tal:condition="not: associatedGroups">-</span>
             </div>
 
             <tal:comment replace="nothing">Category</tal:comment>
@@ -91,9 +91,9 @@
             <div class="discreet"
                  tal:define="cat python: context.getCategory(True)">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_category"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_category"></span>
                 <span tal:condition="nocall:cat" tal:content="cat/Title"></span>
-                <span tal:condition="not:nocall:cat">-</span>
+                <span class="item_attribute_empty" tal:condition="not:nocall:cat">-</span>
             </div>
             </tal:category>
 
@@ -102,32 +102,32 @@
                  tal:condition="python: 'classifier' in usedAttrs"
                  tal:define="classifier python: context.getClassifier(theObject=True)">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_classifier"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_classifier"></span>
                 <span tal:condition="nocall:classifier" tal:content="classifier/Title">-</span>
-                <span tal:condition="not:nocall:classifier">-</span>
+                <span class="item_attribute_empty" tal:condition="not:nocall:classifier">-</span>
             </div>
 
             <tal:comment replace="nothing">Committees</tal:comment>
             <div class="discreet" tal:condition="python: 'committees' in usedMeetingAttrs"
                                   tal:define="committees python: context.getCommittees();">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_committees"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_committees"></span>
                 <tal:displayCommittees condition="committees">
                     <span metal:use-macro="python: here.widget('committees', mode='view')" />
                 </tal:displayCommittees>
-                <span tal:condition="not: committees">-</span>
+                <span class="item_attribute_empty" tal:condition="not: committees">-</span>
             </div>
 
             <tal:comment replace="nothing">Advices</tal:comment>
             <div class="discreet" tal:condition="showAdvices"
                                   tal:define="advisers python: context.displayAdvisers();">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_optionalAdvisers"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_optionalAdvisers"></span>
                 <tal:displayAdvisers condition="advisers">
                     <span tal:replace="structure advisers">Advisers</span>
                 </tal:displayAdvisers>
-                <span tal:condition="not: advisers">-</span>
-                — <a class="discreet"
+                <span class="item_attribute_empty" tal:condition="not: advisers">-</span>
+                <a class="discreet"
                      tal:attributes="href string:${context_url}#advices"
                      i18n:translate="legend_details" i18n:domain="plone">Details</a>
             </div>
@@ -142,11 +142,11 @@
                       <span class="item_attribute_label"
                             i18n:translate="PloneMeeting_label_copyGroups"></span>
                       <span class="fa fa-question-circle help-doc"></span>
-                    </span>:&nbsp;&nbsp;
+                    </span>
                     <tal:displayCopyGroups condition="copyGroups">
                         <span tal:replace="structure python: context.displayCopyGroups()">Copy groups</span>
                     </tal:displayCopyGroups>
-                    <span tal:condition="not: copyGroups">-</span>
+                    <span class="item_attribute_empty" tal:condition="not: copyGroups">-</span>
                 </div>
             </tal:copyGroups>
 
@@ -160,11 +160,11 @@
                       <span class="item_attribute_label"
                             i18n:translate="PloneMeeting_label_restrictedCopyGroups"></span>
                       <span class="fa fa-question-circle help-doc"></span>
-                    </span>:&nbsp;&nbsp;
+                    </span>
                     <tal:displayRestrictedCopyGroups condition="restrictedCopyGroups">
                         <span tal:replace="structure python: context.displayCopyGroups(restricted=True)">Restricted copy groups</span>
                     </tal:displayRestrictedCopyGroups>
-                    <span tal:condition="not: restrictedCopyGroups">-</span>
+                    <span class="item_attribute_empty" tal:condition="not: restrictedCopyGroups">-</span>
                 </div>
             </tal:restrictedCopyGroups>
 
@@ -172,14 +172,14 @@
             <div class="discreet"
                  tal:condition="python: 'item_is_signed' in usedAttrs">
               <span class="item_attribute_label"
-                    i18n:translate="PloneMeeting_label_itemIsSigned"></span>:&nbsp;&nbsp;
+                    i18n:translate="PloneMeeting_label_itemIsSigned"></span>
                 <tal:itemIsSigned replace="structure python: context.restrictedTraverse('@@item-is-signed')()" />
             </div>
             <tal:comment replace="nothing">Taken over by</tal:comment>
             <div class="discreet"
                  tal:condition="python: 'taken_over_by' in usedAttrs">
               <span class="item_attribute_label"
-                    i18n:translate="PloneMeeting_label_takenOverBy"></span>:&nbsp;&nbsp;
+                    i18n:translate="PloneMeeting_label_takenOverBy"></span>
               <tal:defines define="meetingItem python: context;
                                    ajaxEdit python: True;">
                <metal:itemIsSigned tal:on-error="nothing" use-macro="here/@@pm-macros/takenOverBy" />
@@ -189,7 +189,7 @@
             <tal:comment replace="nothing">Item emergency</tal:comment>
             <div class="discreet" tal:condition="python: 'emergency' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_emergency"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_emergency"></span>
                 <span data-base_url="#"
                    style="display: inline;"
                    tal:define="edit_css_classes python: context.mayQuickEdit('emergency') and 'tooltipster-item-emergency-change item_emergency Editable pmAction' or ''"
@@ -203,7 +203,7 @@
             <tal:comment replace="nothing">Item completeness</tal:comment>
             <div class="discreet" tal:condition="python: 'completeness' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_completeness"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_completeness"></span>
                 <span data-base_url="#"
                    style="display: inline;"
                    tal:define="edit_css_classes python: context.mayQuickEdit('completeness', bypassWritePermissionCheck=True) and 'tooltipster-item-completeness-change item_completeness Editable pmAction' or ''"
@@ -217,12 +217,12 @@
         <td style="padding-right: 0.5em;" width="50%" align="right">
             <tal:comment replace="nothing">Preferred meeting</tal:comment>
             <div class="discreet">
-                <span class="item_attribute_label" i18n:translate="PloneMeeting_label_preferredMeeting"></span>:&nbsp;&nbsp;
+                <span class="item_attribute_label" i18n:translate="PloneMeeting_label_preferredMeeting"></span>
                 <span tal:define="preferred_meeting python:context.getPreferredMeeting(theObject=True)">
                 <span tal:condition="nocall:preferred_meeting">
                       <tal:link tal:replace="structure python: preferred_meeting.get_pretty_link()" />
                 </span>
-                <span tal:condition="not: nocall:preferred_meeting">-
+                <span class="item_attribute_empty" tal:condition="not: nocall:preferred_meeting">-
                 </span>
               </span>
             </div>
@@ -230,31 +230,33 @@
             <tal:comment replace="nothing">Meeting where this item is presented</tal:comment>
             <div class="discreet">
               <span class="item_attribute_label"
-                    i18n:translate="presented_in_meeting">Presented in meeting</span>:&nbsp;&nbsp;
+                    i18n:translate="presented_in_meeting">Presented in meeting</span>
               <tal:hasMeeting condition="nocall:meeting">
                   <tal:link tal:replace="structure python: meeting.get_pretty_link()">
                   </tal:link>
               </tal:hasMeeting>
-              <span tal:condition="not:nocall:meeting">-</span>
+              <span class="item_attribute_empty" tal:condition="not:nocall:meeting">-</span>
             </div>
 
             <tal:comment replace="nothing">Meeting deadline date</tal:comment>
             <div class="discreet" tal:condition="python: 'meeting_deadline_date' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_meetingDeadlineDate"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_meetingDeadlineDate"></span>
                 <span style="display: inline-block">
                   <tal:block metal:use-macro="python: here.widget('meetingDeadlineDate', mode='view')" />
                 </span>
-                <span tal:condition="python: context.getMeetingDeadlineDate() is None">-</span>
+                <span class="item_attribute_empty" tal:condition="python: context.getMeetingDeadlineDate() is None">-</span>
             </div>
 
             <tal:comment replace="nothing">List type</tal:comment>
             <div class="discreet" tal:condition="nocall:meeting">
+                <span class="item_attribute_label"
+                      i18n:translate="PloneMeeting_label_listType"></span>
                 <span data-base_url="#"
                    style="display: inline;"
                    tal:define="edit_css_classes python: context.mayQuickEdit('listType') and 'tooltipster-item-listtype-change item_listType Editable pmAction' or ''"
                    tal:attributes="data-base_url string:${context_url};
-                                   class string:${edit_css_classes} item_attribute_label item_listType_${context/getListType}">
+                                   class string:${edit_css_classes} item_listType_${context/getListType}">
                     <span metal:use-macro="python: here.widget('listType', mode='view')" />
                 </span>
             </div>
@@ -262,14 +264,14 @@
             <tal:comment replace="nothing">Send to authority?</tal:comment>
             <div class="discreet" tal:condition="python: 'send_to_authority' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_sendToAuthority"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_sendToAuthority"></span>
                 <span metal:use-macro="python: here.widget('sendToAuthority', mode='view')" />
             </div>
 
             <tal:comment replace="nothing">Is acceptable out of meeting?</tal:comment>
             <div class="discreet" tal:condition="python: context.showIsAcceptableOutOfMeeting()">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_isAcceptableOutOfMeeting"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_isAcceptableOutOfMeeting"></span>
                 <span metal:use-macro="python: here.widget('isAcceptableOutOfMeeting', mode='view')" />
             </div>
 
@@ -278,12 +280,13 @@
                  tal:condition="python: context.showClonableToOtherMCs()"
                  tal:define="otherMCs python: context.getOtherMeetingConfigsClonableTo()">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_otherMeetingConfigsClonableTo"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_otherMeetingConfigsClonableTo"></span>
                 <tal:displayOtherMeetingConfigsClonableTo tal:condition="otherMCs">
                     <span tal:replace="structure python: context.displayOtherMeetingConfigsClonableTo()">Other mc clonable to (Emergency, privacy)</span>
                 </tal:displayOtherMeetingConfigsClonableTo>
-                <span tal:condition="not: otherMCs">-</span>
-                <tal:details condition="showAdvancedClonableToOtherMCs"> — <a class="discreet"
+                <span class="item_attribute_empty" tal:condition="not: otherMCs">-</span>
+                <tal:details condition="showAdvancedClonableToOtherMCs">
+                  <a class="discreet"
                      tal:attributes="href string:${context_url}#clonable-to-other-mcs"
                      i18n:translate="legend_details" i18n:domain="plone">Details</a>
                 </tal:details>
@@ -292,14 +295,14 @@
             <tal:comment replace="nothing">To discuss?</tal:comment>
             <div class="discreet" tal:condition="python: context.showToDiscuss()">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_toDiscuss"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_toDiscuss"></span>
                 <tal:to_discuss replace="structure python: context.restrictedTraverse('item-to-discuss')()" />
             </div>
 
             <tal:comment replace="nothing">Poll type</tal:comment>
             <div class="discreet" tal:condition="python: 'poll_type' in usedAttrs or isVotesEnabled">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_pollType"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_pollType"></span>
                 <span data-base_url="#"
                    style="display: inline;"
                    tal:define="edit_css_classes python: context.mayQuickEdit('pollType') and 'tooltipster-item-polltype-change item_polltype Editable pmAction' or ''"
@@ -308,7 +311,7 @@
                     <span metal:use-macro="python: here.widget('pollType', mode='view')" />
                 </span>
                 <tal:displayPollTypeObservations tal:condition="python: 'poll_type_observations' in usedAttrs">
-                — <a class="discreet"
+                <a class="discreet"
                      tal:attributes="href string:${context_url}#pollTypeObservations"
                      i18n:translate="legend_details" i18n:domain="plone">Details</a>
                 </tal:displayPollTypeObservations>
@@ -329,25 +332,25 @@
             <tal:comment replace="nothing">Item initiator</tal:comment>
             <div class="discreet" tal:condition="python: 'item_initiator' in usedAttrs">
                 <tal:defines define="itemInitiator python: context.getItemInitiator()">
-                    <span class="item_attribute_label" i18n:translate="PloneMeeting_label_itemInitiator"></span>:&nbsp;&nbsp;
+                    <span class="item_attribute_label" i18n:translate="PloneMeeting_label_itemInitiator"></span>
                     <tal:block condition="itemInitiator">
                         <span metal:use-macro="python: here.widget('itemInitiator', mode='view')" />
                     </tal:block>
-                    <span tal:condition="not: itemInitiator">-</span>
+                    <span class="item_attribute_empty" tal:condition="not: itemInitiator">-</span>
                 </tal:defines>
             </div>
 
             <tal:comment replace="nothing">Item keywords</tal:comment>
             <div class="discreet" tal:condition="python: 'item_keywords' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_itemKeywords"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_itemKeywords"></span>
                 <span tal:content="python: context.getItemKeywords()"></span>
             </div>
 
             <tal:comment replace="nothing">Item tags</tal:comment>
             <div class="discreet" tal:condition="python: 'item_tags' in usedAttrs">
                 <span class="item_attribute_label"
-                      i18n:translate="PloneMeeting_label_itemTags"></span>:&nbsp;&nbsp;
+                      i18n:translate="PloneMeeting_label_itemTags"></span>
                 <span tal:content="python: ', '.join(context.getItemTags())"></span>
             </div>
 
@@ -577,7 +580,7 @@
         <tal:displayOtherMeetingConfigsClonableTo tal:condition="otherMCs">
             <span tal:replace="structure python: context.displayOtherMeetingConfigsClonableTo()">Other mc clonable to (Emergency, privacy)</span>
         </tal:displayOtherMeetingConfigsClonableTo>
-        <span tal:condition="not: otherMCs">-</span>
+        <span class="item_attribute_empty" tal:condition="not: otherMCs">-</span>
         <div tal:condition="otherMCs">
           <fieldset>
             <legend i18n:translate="">
@@ -586,7 +589,7 @@
             </legend>
             <tal:otherMeetingConfigsClonableToFieldTitle condition="python: 'other_meeting_configs_clonable_to_field_title' in usedAttrs">
               <span class="item_attribute_label"
-                    i18n:translate="PloneMeeting_label_itemTitle"></span>:&nbsp;&nbsp;
+                    i18n:translate="PloneMeeting_label_itemTitle"></span>
               <span metal:use-macro="python: here.widget('otherMeetingConfigsClonableToFieldTitle', mode='view')" />
             </tal:otherMeetingConfigsClonableToFieldTitle>
             <tal:loop tal:repeat="other_mc_field_name python: context.get_enable_clone_to_other_mc_fields(cfg, ignored_field_names=['otherMeetingConfigsClonableToFieldTitle'])">
@@ -724,14 +727,14 @@
     <tal:itemInConfig condition="python: context.isDefinedInTool()">
       <tal:templateUsingGroups condition="python: context.isDefinedInTool(item_type='itemtemplate')">
         <div class="discreet itemtemplate-infos">
-         <span class="item_attribute_label" i18n:translate="PloneMeeting_label_templateUsingGroups">Template using groups</span>:&nbsp;&nbsp;
+         <span class="item_attribute_label" i18n:translate="PloneMeeting_label_templateUsingGroups">Template using groups</span>
          <span metal:use-macro="python: here.widget('templateUsingGroups', mode='view')" />
         </div>
       </tal:templateUsingGroups>
 
       <tal:transitionsForRecurring condition="python: context.isDefinedInTool(item_type='recurring')">
         <div class="discreet recurringitem-infos">
-         <span class="item_attribute_label" i18n:translate="PloneMeeting_label_meetingTransitionInsertingMe">Meeting transition inserting me</span>:&nbsp;&nbsp;
+         <span class="item_attribute_label" i18n:translate="PloneMeeting_label_meetingTransitionInsertingMe">Meeting transition inserting me</span>
          <span metal:use-macro="python: here.widget('meetingTransitionInsertingMe', mode='view')" />
         </div>
       </tal:transitionsForRecurring>
