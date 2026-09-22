@@ -1,52 +1,4 @@
 <tal:comment replace="nothing">
-  This macro returns the edit view of an Archetypes field.
-  It requires a REQUEST with key "fieldName".
-</tal:comment>
-<metal:editField define-macro="editField" i18n:domain="PloneMeeting"
-                 tal:define="mode string:edit;
-                             fieldName request/fieldName;
-                             fields python: [context.getField(fieldName)];">
-  <tal:showWarningWillInvalidateAdvices condition="python: context.meta_type == 'MeetingItem' and context.willInvalidateAdvices()">
-  <dl class="portalMessage warning">
-      <dt i18n:translate="" i18n:domain="plone">Warning</dt>
-      <dd i18n:translate="warning_invalidate_advices_fastedit" i18n:domain="PloneMeeting"></dd>
-  </dl>
-  </tal:showWarningWillInvalidateAdvices>
-  <img style="cursor:pointer;"
-       i18n:attributes="title fastedit_save_and_exit_changes"
-       title="Save changes and exit."
-       tal:attributes="src string:$portal_url/save_and_exit.gif;
-                       onClick python:'askAjaxChunk(\'hook_%s\', \'POST\', \'%s\', \'@@pm-macros\', \'saveField\', {}, getRichTextContent, %s)' % (fieldName, context.absolute_url(), context.getRichTextOnSend(fieldName))"/>
-  &nbsp;
-  <img style="cursor:pointer;"
-       i18n:attributes="title fastedit_save_changes"
-       title="Save changes."
-       tal:attributes="src string:$portal_url/save.gif;
-                       onClick string:CKEDITOR.instances['${fieldName}'].execCommand('ajaxsave', 'saveCmd');"/>
-  &nbsp;
-  <img style="cursor: pointer;"
-       i18n:attributes="title fastedit_cancel"
-       title="Cancel edit."
-       tal:attributes="src string:$portal_url/cancel_edit.png;
-                       onClick python:'if (confirm(sure_to_cancel_edit)) {askAjaxChunk(\'hook_%s\', \'POST\', \'%s\', \'@@pm-macros\', \'simplyViewField\', {}, getRichTextContent)};;' % (fieldName, context.absolute_url())" />
-
-  <form tal:attributes="id string:ajax_edit_$fieldName;" class="enableUnloadProtection enableAutoFocus enableUnlockProtection">
-
-  <div tal:define="errors python:{};
-                   dummy python: context.mayQuickEdit(fieldName, raiseOnError=True);
-                   dummyNotifyEditBegunEvent python: context.unrestrictedTraverse('@@pm-notify-event').notifyEditBegunEvent();
-                   portal_type context/portal_type;
-                   type_name portal_type;
-                   lockable python:hasattr(context, 'wl_isLocked');
-                   isLocked python:lockable and context.wl_isLocked();
-                   css python:here.getUniqueWidgetAttr(fields, 'helper_css');
-                   js python:here.getUniqueWidgetAttr(fields, 'helper_js')">
-  <metal:editMacro use-macro="python:context.widget(fieldName, mode='edit', use_label=True)"/>
-  </div>
-  </form>
-</metal:editField>
-
-<tal:comment replace="nothing">
   This macro allows to edit a field with content.
   It requires the name of the field as "fieldName",
   which must correspond to a valid field on "context".
@@ -61,32 +13,6 @@
   <metal:field use-macro="python:context.widget(fieldName, mode='edit')"/>
 </metal:field>
 
-<tal:comment replace="nothing">
-  Save the content of an Archetypes field and return its consult view.
-  Requires a REQUEST with keys "fieldName" and "fieldContent".
-</tal:comment>
-<metal:save define-macro="saveField" i18n:domain="PloneMeeting"
- tal:define="fieldName request/fieldName;
-             field python: context.getField(fieldName);
-             needToRefreshPage python: context.meta_type=='MeetingItem' and context.willInvalidateAdvices();
-             dummy python: context.setFieldFromAjax(fieldName, request.get('fieldContent'));
-             mayEdit python: member.has_permission(field.write_permission, context);">
- <metal:view use-macro="context/@@pm-macros/viewField"/>
-</metal:save>
-
-<tal:comment replace="nothing">
-  Save the content of an Archetypes field and return its edit view.
-  Requires a REQUEST with keys "fieldName" and "fieldContent".
-</tal:comment>
-<metal:save define-macro="saveAndEditField" i18n:domain="PloneMeeting"
- tal:define="fieldName request/fieldName;
-             field python: context.getField(fieldName);
-             needToRefreshPage python: context.meta_type=='MeetingItem' and context.willInvalidateAdvices();
-             dummy python: context.setFieldFromAjax(fieldName, request.get('fieldContent'));
-             mayEdit python: member.has_permission(field.write_permission, context);">
- <metal:view use-macro="context/@@pm-macros/editField"/>
-</metal:save>
-
 <tal:comment replace="nothing">Displays changes performed on a field.</tal:comment>
 <metal:field define-macro="viewFieldVersion" i18n:domain="PloneMeeting"
  tal:define="fieldName request/fieldName;
@@ -95,16 +21,6 @@
              mayEdit python: member.has_permission(field.write_permission, context)">
  <metal:view use-macro="context/@@pm-macros/viewField"/>
 </metal:field>
-<tal:comment replace="nothing">Displays the field, nothing else.</tal:comment>
-<metal:field define-macro="simplyViewField" i18n:domain="PloneMeeting"
- tal:define="fieldName request/fieldName;
-             field python: context.getField(fieldName);
-             dummyNotifyEditCancelledEvent python: context.unrestrictedTraverse('@@pm-notify-event').notifyEditCancelledEvent();
-             mayEdit python: member.has_permission(field.write_permission, context)">
- <metal:view use-macro="context/@@pm-macros/viewField"/>
-</metal:field>
-
-
 
 <tal:comment replace="nothing">
   This macro allows to view the content of an ajax-editable field.
@@ -116,7 +32,7 @@
                  jsUrl context/absolute_url;
                  jsParams python: '\'fieldName\':\'%s\'' % fieldName;
                  jsCall python:'askAjaxChunk(\'%s\', \'GET\', \'%s\', \'@@pm-macros\'' % (hookId, jsUrl);
-                 jsEdit python: '%s,\'editField\',{%s},null,initRichTextField)' % (jsCall, jsParams);
+                 jsEdit python: 'pmQuickEditOpen(\'%s\', \'%s\', \'%s\')' % (hookId, fieldName, jsUrl);
                  jsChanges python: '%s,\'viewFieldVersion\',{%s,\'changes\':\'True\'})' % (jsCall, jsParams);
                  jsView python: '%s,\'viewFieldVersion\',{%s,\'changes\':\'False\'})' % (jsCall, jsParams);
                  needToRefreshPage needToRefreshPage|nothing;
@@ -183,7 +99,7 @@ document.location.reload(true);
                  ajaxEdit ajaxEdit|nothing;
                  legendCSSClass legendCSSClass|nothing;
                  lockInfo context/@@plone_lock_info;
-                 mayEdit python: ajaxEdit and context.mayQuickEdit(fieldName) and not lockInfo.is_locked_for_current_user()"
+                 mayEdit python: ajaxEdit and context.mayQuickEdit(snakeFieldName) and not lockInfo.is_locked_for_current_user()"
      tal:condition="python: isUsed and field.widget.visible and field.widget.visible and field.widget.testCondition(context.getParentNode(), context.getParentNode(), context) and member.has_permission(field.read_permission, context)">
   <tal:rich condition="python: isRich">
     <metal:view use-macro="context/@@pm-macros/viewField"/>

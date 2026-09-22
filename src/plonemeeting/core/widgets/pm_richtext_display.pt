@@ -4,7 +4,8 @@
       tal:omit-tag="">
 
   <div tal:define="hookId python: 'hook_%s' % view.__name__;
-                   may_edit view/may_edit"
+                   may_edit view/may_edit;
+                   is_filled view/is_filled"
        style="position: relative"
        tal:attributes="id hookId;">
 
@@ -12,7 +13,7 @@
    function refreshPageIfNeeded(){document.location.reload(true);}
   </script>
   
-   <fieldset>
+   <fieldset tal:attributes="class python: is_filled and 'is-filled' or 'is-empty'">
     <legend>
       <div style="display: inline"
            class="collapsible active"
@@ -27,13 +28,16 @@
            tal:attributes="src string:${view/portal_url}/++plone++bootstrap-icons/pencil.svg;
                            onClick view/js_on_click;
                            onload view/js_on_load"/>
+      <span tal:condition="not: is_filled"
+            class="item_section_empty"
+            i18n:translate="item_section_empty">Empty</span>
     </legend>
   
     <div tal:attributes="id string:${hookId}_content">
       <div id=""
            class=""
            tal:attributes="id view/id;
-                           class view/klass;
+                           class view/display_klass;
                            style view/style;
                            title view/title;
                            lang view/lang;

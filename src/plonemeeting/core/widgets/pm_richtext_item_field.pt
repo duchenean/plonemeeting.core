@@ -1,0 +1,7 @@
+<tal:field define="fieldName view/field_name;
+                   ajaxEdit python: True;
+                   usedAttrs view/used_attrs;
+                   member context/@@plone_portal_state/member;
+                   portal_url context/@@plone_portal_state/portal_url">
+  <metal:f use-macro="context/@@pm-macros/viewContentField"/>
+</tal:field>

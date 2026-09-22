@@ -1,50 +1,56 @@
-<tal:block i18n:domain="PloneMeeting" define="widget python: view.widget">
-  <tal:showWarningWillInvalidateAdvices condition="python: context.meta_type == 'MeetingItem' and context.willInvalidateAdvices()">
-  <dl class="portalMessage warning">
-      <dt i18n:translate="" i18n:domain="plone">Warning</dt>
-      <dd i18n:translate="warning_invalidate_advices_fastedit" i18n:domain="PloneMeeting"></dd>
-  </dl>
-  </tal:showWarningWillInvalidateAdvices>
+<div class="pm-quickedit"
+     i18n:domain="PloneMeeting"
+     tal:define="widget python: view.widget">
+  <div class="portalMessage warning"
+       role="alert"
+       tal:condition="python: context.meta_type == 'MeetingItem' and context.willInvalidateAdvices()">
+    <strong i18n:translate="" i18n:domain="plone">Warning</strong>
+    <span i18n:translate="warning_invalidate_advices_fastedit"></span>
+  </div>
 
-  <img style="cursor:pointer;"
-       i18n:attributes="title fastedit_save_and_exit_changes"
-       title="Save changes and exit"
-       tal:attributes="src string:${view/portal_url}/save_and_exit.gif;
-                       onClick view/js_save_and_exit;"/>
-  &nbsp;
-  <img style="cursor:pointer;"
-       i18n:attributes="title fastedit_save_changes"
-       title="Save changes"
-       tal:attributes="src string:${view/portal_url}/save.gif;
-                       onClick view/js_save;"/>
-  &nbsp;
-  <img style="cursor: pointer;"
-       i18n:attributes="title fastedit_cancel"
-       title="Cancel edit"
-       tal:attributes="src string:${view/portal_url}/cancel_edit.png;
-                       onClick view/js_cancel;" />
+  <form class="pm-quickedit-form"
+        tal:attributes="id string:ajax_edit_${view/field_name};">
 
-  <form tal:attributes="id string:ajax_edit_${view/field_name};"
-        class="enableUnloadProtection enableAutoFocus enableUnlockProtection">
-
-    <label for=""
-           class="horizontal"
+    <label class="form-label"
            tal:attributes="for widget/id">
-        <span i18n:translate="" tal:replace="widget/label">label</span>
-
-        <span class="required horizontal" title="Required"
-              tal:condition="python:widget.required and widget.mode == 'input'"
-              i18n:attributes="title title_required;">&nbsp;</span>
-
-        <span class="formHelp"
+      <span tal:replace="widget/label">label</span>
+      <span class="formHelp"
             tal:define="description widget/field/description"
             i18n:translate=""
             tal:content="structure description"
-            tal:condition="python:description"
-            >field description
-        </span>
+            tal:condition="python:description">field description</span>
     </label>
 
     <div tal:replace="structure python: widget.render()"></div>
+
+    <input tal:replace="structure context/@@authenticator/authenticator" />
+
+    <div class="pm-quickedit-actions d-flex flex-wrap align-items-center gap-2 mt-2">
+      <button type="button"
+              class="btn btn-primary btn-sm"
+              data-pm-quickedit="save-close"
+              i18n:translate="fastedit_save_and_exit_changes">Save changes and exit</button>
+      <button type="button"
+              class="btn btn-outline-secondary btn-sm"
+              data-pm-quickedit="save"
+              title="Save changes"
+              i18n:attributes="title fastedit_save_changes">
+        <span i18n:translate="" i18n:domain="plone">Save</span>
+      </button>
+      <button type="button"
+              class="btn btn-link btn-sm"
+              data-pm-quickedit="cancel"
+              title="Cancel edit"
+              i18n:attributes="title fastedit_cancel">
+        <span i18n:translate="" i18n:domain="plone">Cancel</span>
+      </button>
+      <span class="pm-quickedit-status"
+            role="status"
+            aria-live="polite"
+            i18n:domain="plone"
+            data-saved="Changes saved"
+            data-error="Error"
+            i18n:attributes="data-saved; data-error"></span>
+    </div>
   </form>
-</tal:block>
+</div>

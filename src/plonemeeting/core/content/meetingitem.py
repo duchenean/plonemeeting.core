@@ -8189,14 +8189,14 @@ class MeetingItem(Container):
 
     security.declarePublic('setFieldFromAjax')
 
-    def setFieldFromAjax(self, fieldName, fieldValue):
+    def setFieldFromAjax(self, fieldName, fieldValue, **kwargs):
         '''See doc in utils.py.'''
         # invalidate advices if needed
         if self.willInvalidateAdvices():
             self.update_local_roles(invalidate=True)
         # historize given advices if necessary
         self._historizeAdvicesOnItemEdit()
-        return set_field_from_ajax(self, fieldName, fieldValue)
+        return set_field_from_ajax(self, fieldName, fieldValue, **kwargs)
 
     security.declarePublic('getFieldVersion')
 
@@ -8217,14 +8217,6 @@ class MeetingItem(Container):
         elif field_name == 'marginal_notes' and self.marginal_notes:
             return "highlightValue"
         return ""
-
-    security.declarePublic('getRichTextOnSend')
-
-    def getRichTextOnSend(self, field_name):
-        '''Manage onSend JS parameter of askAjaxChunk for given p_field_name.'''
-        if field_name == 'votes_result':
-            return "reloadVotesResult"
-        return "null"
 
     security.declarePrivate('getAdviceRelatedIndexes')
 

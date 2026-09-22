@@ -395,82 +395,218 @@ function unselectCheckBoxes(names) {
     }
 }
 
-function reloadIfLocked() {
-  /* Function that needs to be called when getting the edit view of a
-     rich-text field through Ajax. */
-  /* Check that we can actually edit the field, indeed the object
-   * could have been locked in between (concurrent edit) */
-  is_locked = $.ajax({
-     async: false,
-     type: 'GET',
-     url: '@@plone_lock_info/is_locked_for_current_user',
-     success: function(data) {
-          //callback
-     }
-    });
-  if (is_locked.responseText === "True") {
-    /* remove # part in URL (meeting view is a faceted) */
-    href = window.parent.location.href;
-    window.parent.location.href = href.split('#')[0];
-    return false;
+/* Quick edit of a rich text field.
+   pmQuickEditOpen replaces the display of a field with a TinyMCE editor.
+   The buttons under the editor save the field, save it and close the
+   editor, or close the editor without a save. The element that holds the
+   field keeps the name of the field and the URL of its content while the
+   editor is open. */
+
+function pmQuickEditToken(form) {
+  var input = form ? form.querySelector('input[name="_authenticator"]') : null;
+  if (input) {
+    return input.value;
   }
-  return true;
+  var script = document.getElementById('protect-script');
+  return script ? script.dataset.token : '';
 }
 
-/* functions used to manage quick edit functionnality */
-function initRichTextField(rq, hook) {
-  reloadIfLocked();
-  // Javascripts inside this zone will not be executed. So find them
-  // and trigger their execution here.
-  var scripts = $('script', hook);
-  var fieldName = hook.id.substring(5);
-  for (var i=0; i<scripts.length; i++) {
-    var scriptContent = scripts[i].innerHTML;
-    if (scriptContent.search('addEventHandler') != -1) {
-      // This is a kupu field that will register an event onLoad on
-      // window but this event will never be triggered. So do it by
-      // hand.
-      currentFieldName = hook.id.substring(5);
+function pmQuickEditEditor(hook) {
+  var textarea = hook.querySelector('textarea');
+  if (textarea && window.tinymce) {
+    return tinymce.get(textarea.id);
+  }
+  return null;
+}
+
+function pmQuickEditHooks() {
+  return $('[data-pm-quickedit-field]').toArray();
+}
+
+// parse an HTML response, plone.protect adds a script that the page has already
+function pmQuickEditParse(data) {
+  var doc = new DOMParser().parseFromString(data, 'text/html');
+  $('script', doc.body).remove();
+  return doc;
+}
+
+function pmQuickEditOpen(hook_id, field_name, base_url) {
+  var hook = document.getElementById(hook_id);
+  if (!hook || hook.dataset.pmQuickeditField) {
+    return;
+  }
+  $.ajax({
+    url: base_url + '/@@richtext-edit',
+    data: {field_name: field_name},
+    dataType: 'html',
+    cache: false,
+    success: function(data) {
+      hook.innerHTML = pmQuickEditParse(data).body.innerHTML;
+      hook.dataset.pmQuickeditField = field_name;
+      hook.dataset.pmQuickeditUrl = base_url;
+      var registry = window.__patternslib_registry;
+      var TinyMCE = registry ? registry.tinymce : null;
+      if (TinyMCE) {
+        $('textarea.pat-tinymce', hook).each(function() {
+          new TinyMCE(this);
+        });
+      }
+      // the actions panel acts on the whole element, hide it during the edit
+      $("div#viewlet-below-content-body").hide();
+    },
+    error: function() {
+      // the field is locked or not editable, the page shows why
+      window.location.href = window.location.href.split('#')[0];
     }
-    else { eval(scriptContent); }
-  }
-  // Initialize CKeditor and set focus on it so wsc is started
-  jQuery(launchCKInstances([fieldName,]));
-  CKEDITOR.instances[fieldName].config.startupFocus = true;
-
-  // Enable unload protection, avoid loosing unsaved changes if user click somewhere else
-  var tool = window.onbeforeunload && window.onbeforeunload.tool;
-  if (tool!==null) {
-    tool.addForms.apply(tool, $('form.enableUnloadProtection').get());
-    tool.submitting = false;
-  }
-  // enable UnlockHandler so element is correctly unlocked
-  // if user choose to lost the changes in formUnload
-  plone.UnlockHandler.init();
-  // hide the actions_panel viewlet
-  $("div#viewlet-below-content-body").hide();
+  });
 }
 
-function getRichTextContent(rq, params) {
-  /* Gets the content of a rich text field before sending it through an Ajax
-     request. */
-  var fieldName = rq.hook.substring(5);
-  var formId = 'ajax_edit_' + fieldName;
-  var theForm = document.getElementById(formId);
-  var theWidget = theForm[fieldName];
-  /* with CKeditor the value is not stored in the widget so get the data from the real CKeditor instance */
-  theWidget.value = CKEDITOR.instances[fieldName].getData();
-  CKEDITOR.instances[fieldName].destroy();
-  /* Disable the Plone automatic detection of changes to the form. Indeed,
-     Plone is not aware that we have sent the form, so he will try to display
-     a message, saying that changes will be lost because an unsubmitted form
-     contains changed data. */
-  window.onbeforeunload = null;
-  // Construct parameters and return them.
-  var params = "&fieldName=" + encodeURIComponent(fieldName) +
-               '&fieldContent=' + encodeURIComponent(theWidget.value);
-  return params;
+function pmQuickEditStatus(hook, text_attr, is_error) {
+  var status = hook.querySelector('.pm-quickedit-status');
+  if (!status) {
+    return;
+  }
+  status.textContent = status.dataset[text_attr] || '';
+  status.classList.toggle('text-danger', !!is_error);
+  if (!is_error) {
+    setTimeout(function() {
+      status.textContent = '';
+    }, 3000);
+  }
 }
+
+function pmQuickEditSave(hook, close) {
+  var form = hook.querySelector('form.pm-quickedit-form');
+  var editor = pmQuickEditEditor(hook);
+  var content = editor ? editor.getContent() : form.querySelector('textarea').value;
+  $.ajax({
+    url: hook.dataset.pmQuickeditUrl + '/@@richtext-save',
+    type: 'POST',
+    dataType: 'json',
+    data: {
+      field_name: hook.dataset.pmQuickeditField,
+      field_content: content,
+      close: close,
+      _authenticator: pmQuickEditToken(form)
+    },
+    success: function(data) {
+      if (editor) {
+        editor.setDirty(false);
+      }
+      if (data.reload) {
+        // the save invalidated the advices, the whole page changes
+        window.location.href = window.location.href.split('#')[0];
+      }
+      else if (close) {
+        pmQuickEditClose(hook);
+      }
+      else {
+        pmQuickEditStatus(hook, 'saved', false);
+      }
+    },
+    error: function() {
+      pmQuickEditStatus(hook, 'error', true);
+    }
+  });
+}
+
+// show the field again. the name in the id of the hook is the name the page uses
+function pmQuickEditClose(hook) {
+  var editor = pmQuickEditEditor(hook);
+  var base_url = hook.dataset.pmQuickeditUrl;
+  $.ajax({
+    url: base_url + '/@@richtext-display',
+    data: {field_name: hook.id.substring('hook_'.length)},
+    dataType: 'html',
+    cache: false,
+    success: function(data) {
+      if (editor) {
+        editor.remove();
+      }
+      var fresh = pmQuickEditParse(data).getElementById(hook.id);
+      if (fresh) {
+        hook.replaceWith(document.importNode(fresh, true));
+      }
+      else {
+        hook.remove();
+      }
+      if (!pmQuickEditHooks().length) {
+        $("div#viewlet-below-content-body").show();
+      }
+    },
+    error: function() {
+      window.location.href = window.location.href.split('#')[0];
+    }
+  });
+}
+
+function pmQuickEditUnlock(base_url, token) {
+  var data = new FormData();
+  data.append('_authenticator', token);
+  return fetch(base_url + '/@@plone_lock_operations/safe_unlock?redirect:boolean=False',
+               {method: 'POST', body: data, credentials: 'same-origin', keepalive: true});
+}
+
+// true when an other editor is open on the content at p_base_url
+function pmQuickEditOtherOpen(hook, base_url) {
+  return pmQuickEditHooks().some(function(other) {
+    return other !== hook && other.dataset.pmQuickeditUrl === base_url;
+  });
+}
+
+function pmQuickEditCancel(hook) {
+  var editor = pmQuickEditEditor(hook);
+  if (editor && editor.isDirty() && !confirm(sure_to_cancel_edit)) {
+    return;
+  }
+  var base_url = hook.dataset.pmQuickeditUrl;
+  if (pmQuickEditOtherOpen(hook, base_url)) {
+    pmQuickEditClose(hook);
+    return;
+  }
+  var token = pmQuickEditToken(hook.querySelector('form'));
+  pmQuickEditUnlock(base_url, token).finally(function() {
+    pmQuickEditClose(hook);
+  });
+}
+
+$(document).on('click', '[data-pm-quickedit]', function() {
+  var hook = $(this).closest('[data-pm-quickedit-field]')[0];
+  var action = this.dataset.pmQuickedit;
+  if (action == 'save') {
+    pmQuickEditSave(hook, false);
+  }
+  else if (action == 'save-close') {
+    pmQuickEditSave(hook, true);
+  }
+  else if (action == 'cancel') {
+    pmQuickEditCancel(hook);
+  }
+});
+
+// warn before the page closes when an editor has changes that are not saved
+window.addEventListener('beforeunload', function(event) {
+  var dirty = pmQuickEditHooks().some(function(hook) {
+    var editor = pmQuickEditEditor(hook);
+    return editor && editor.isDirty();
+  });
+  if (dirty) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+
+// release the lock of the contents that are still in edit
+window.addEventListener('pagehide', function() {
+  var done = {};
+  pmQuickEditHooks().forEach(function(hook) {
+    var base_url = hook.dataset.pmQuickeditUrl;
+    if (!done[base_url]) {
+      done[base_url] = true;
+      pmQuickEditUnlock(base_url, pmQuickEditToken(hook.querySelector('form')));
+    }
+  });
+});
 
 // Function that allows to present several items in a meeting
 function presentSelectedItems(baseUrl) {
@@ -703,50 +839,6 @@ function init_tooltipsters(event) {
     if (css_id == 'collapsible-external-infos') {
       pmCommonOverlays(selector_prefix='div#collapsible-external-infos ');
     }
-}
-
-$(document).on('ckeditor_prepare_ajax_success', init_ckeditor);
-
-function init_ckeditor(event) {
-  initRichTextField(rq=null, hook=event.tag);
-}
-
-function saveCKeditor(field_name, base_url, async=true) {
-  ajaxsave = CKEDITOR.instances[field_name].getCommand('ajaxsave');
-  ajaxsave.async = async;
-  CKEDITOR.instances[field_name].execCommand('ajaxsave', 'saveCmd');
-}
-
-function saveAndExitCKeditor(field_name, base_url) {
-  // make sure ajaxsave is not async so content is saved before being shown again
-  saveCKeditor(field_name, base_url, async=false);
-  exitCKeditor(field_name, base_url);
-}
-
-function exitCKeditor(field_name, base_url) {
-  CKEDITOR.instances[field_name].destroy();
-  tag=$('div#hook_' + field_name.replace('.', '\\.'))[0];
-  loadContent(tag,
-              load_view='@@render-single-widget?field_name=' + field_name,
-              async=false,
-              base_url=base_url,
-              event_name=null);
-  // unlock context
-  plone.UnlockHandler.execute();
-  // destroy Unload handler
-  var tool = window.onbeforeunload && window.onbeforeunload.tool;
-  if (tool!==null) {
-    tool.removeForms.apply(tool, $(document).find('form').get());
-    tool.submitting = true;
-  }
-  // show the actions_panel viewlet
-  $("div#viewlet-below-content-body").show();
-}
-
-function cancelCKeditor(field_name, base_url) {
-  if (confirm(sure_to_cancel_edit)) {
-    exitCKeditor(field_name, base_url);
-  }
 }
 
 // when clicking on the input#forceInsertNormal, update the 'pmForceInsertNormal' cookie

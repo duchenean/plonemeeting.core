@@ -5,6 +5,18 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The quick edit of a rich text field works again, with TinyMCE. The pencil of
+  a field on an item, a meeting or an advice replaces the field with a TinyMCE
+  editor from ``@@richtext-edit``. Its buttons save the field with the new
+  ``@@richtext-save`` view, which checks the CSRF token and keeps the lock while
+  the editor stays open, and show the field again with ``@@richtext-display``.
+  The CKEditor macros ``editField``, ``saveField``, ``saveAndEditField`` and
+  ``simplyViewField`` and ``MeetingItem.getRichTextOnSend`` are removed.
+  ``PMRichTextWidget`` renders its display template again: the Plone 6 widget
+  returned only the value, so the rich fields of a meeting had no label, no
+  state and no pencil.
+  [duchenean]
+
 - The tabs of a MeetingConfig are one strip. ``meetingconfig_view.pt`` printed
   each pane as a loose ``span`` with a square bracket on either side, so a
   theme had no element to draw the strip on and had to hide the brackets with

@@ -30,6 +30,7 @@ from plone import api
 from plone.app.testing import logout
 from plone.dexterity.utils import createContentInContainer
 from plone.locking.interfaces import ILockable
+from plone.protect.authenticator import createToken
 from plone.testing.z2 import Browser
 import plonemeeting.core as products_plonemeeting
 from zope.lifecycleevent import ObjectModifiedEvent
@@ -64,9 +65,11 @@ from z3c.form.interfaces import DISPLAY_MODE
 from z3c.form.interfaces import INPUT_MODE
 from zope.component import getAdapter
 from zope.component import getMultiAdapter
+from zExceptions import Forbidden
 from zope.event import notify
 from zope.i18n import translate
 
+import json
 import magic
 import transaction
 import six
@@ -3150,50 +3153,112 @@ class testViews(PloneMeetingTestCase):
         self.request.form['c1[]'] = adapter2.context.get('all_persons').UID()
         self.assertFalse(adapter2.get_generable_templates())
 
-    # P6 migration: CKEditor dropped, reimplement under TinyMCE in Stage D.
-    # def test_pm_RichTextWidget(self):
-    #     """Test the PMRichTextWidget used on meeting for example."""
-    #     cfg = self.meetingConfig
-    #     self._enableField('observations', related_to='Meeting')
-    #     self.changeUser('pmManager')
-    #     self._removeConfigObjectsFor(cfg)
-    #     meeting = self.create('Meeting')
-    #     # editable by MeetingManager
-    #     # display mode
-    #     widget = get_dx_widget(meeting, field_name="observations")
-    #     self.assertEqual(widget.mode, DISPLAY_MODE)
-    #     editable_action = "@@richtext-edit?field_name=observations"
-    #     self.assertTrue(editable_action in widget.render())
-    #     # input mode
-    #     widget = get_dx_widget(meeting, field_name="observations", mode=INPUT_MODE)
-    #     self.assertTrue('class="ckeditor_plone"' in widget.render())
-    #
-    #     # only viewable for others
-    #     self.changeUser('pmCreator1')
-    #     # display mode, not able to switch to input mode
-    #     widget = get_dx_widget(meeting, field_name="observations")
-    #     self.assertFalse(editable_action in widget.render())
-    #     self.assertFalse(widget.may_edit())
-    #     # input mode
-    #     widget = get_dx_widget(meeting, field_name="observations", mode=INPUT_MODE)
-    #     self.assertTrue('class="ckeditor_plone"' in widget.render())
-    #
-    #     # not editable when content is locked
-    #     self.changeUser('siteadmin')
-    #     self.assertTrue(widget.may_edit())
-    #     lockable = ILockable(meeting)
-    #     lockable.lock()
-    #     self.assertTrue(widget.may_edit())
-    #     self.changeUser('pmManager')
-    #     # not editable as locked
-    #     self.assertFalse(widget.may_edit())
-    #     # unlock then editable
-    #     lockable.unlock()
-    #     self.assertTrue(widget.may_edit())
-    #     # ajaxsave is correctly setup
-    #     self.assertIn(
-    #         "ajaxsave_enabled",
-    #         widget.context.restrictedTraverse('@@richtext-edit')('observations'))
+    def test_pm_RichTextWidget(self):
+        """Test the PMRichTextWidget used on meeting for example."""
+        cfg = self.meetingConfig
+        self._enableField('observations', related_to='Meeting')
+        self.changeUser('pmManager')
+        self._removeConfigObjectsFor(cfg)
+        meeting = self.create('Meeting')
+        # editable by MeetingManager
+        # display mode
+        widget = get_dx_widget(meeting, field_name="observations")
+        self.assertEqual(widget.mode, DISPLAY_MODE)
+        editable_action = "pmQuickEditOpen('hook_observations', 'observations'"
+        self.assertTrue(editable_action in widget.render())
+        # the display does not start an editor
+        self.assertFalse('pat-tinymce' in widget.render())
+        # input mode
+        widget = get_dx_widget(meeting, field_name="observations", mode=INPUT_MODE)
+        self.assertTrue('pat-tinymce' in widget.render())
+
+        # only viewable for others
+        self.changeUser('pmCreator1')
+        # display mode, not able to switch to input mode
+        widget = get_dx_widget(meeting, field_name="observations")
+        self.assertFalse(editable_action in widget.render())
+        self.assertFalse(widget.may_edit())
+
+        # not editable when content is locked
+        self.changeUser('siteadmin')
+        self.assertTrue(widget.may_edit())
+        lockable = ILockable(meeting)
+        lockable.lock()
+        self.assertTrue(widget.may_edit())
+        self.changeUser('pmManager')
+        # not editable as locked
+        self.assertFalse(widget.may_edit())
+        # unlock then editable
+        lockable.unlock()
+        self.assertTrue(widget.may_edit())
+        # the editor is a TinyMCE editor
+        self.assertIn(
+            'pat-tinymce',
+            meeting.restrictedTraverse('@@richtext-edit')('observations'))
+
+    def _post_with_token(self):
+        """Make the request a POST that holds a valid CSRF token."""
+        self.request.environ['REQUEST_METHOD'] = 'POST'
+        self.request.method = 'POST'
+        self.request.form['_authenticator'] = createToken()
+
+    def test_pm_ItemRichTextQuickEdit(self):
+        """Quick edit a rich text field of an item with the views
+           @@richtext-edit, @@richtext-save and @@richtext-display."""
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem', description=self.descriptionText)
+        lockable = ILockable(item)
+        # the display of the field opens the quick edit
+        display = item.restrictedTraverse('@@richtext-display')('description')
+        self.assertIn('id="hook_description"', display)
+        self.assertIn("pmQuickEditOpen('hook_description', 'description'", display)
+        # the editor locks the item
+        self.assertFalse(lockable.locked())
+        editor = item.restrictedTraverse('@@richtext-edit')('description')
+        self.assertIn('pat-tinymce', editor)
+        self.assertIn('data-pm-quickedit="save-close"', editor)
+        self.assertTrue(lockable.locked())
+
+        # the save needs a POST with a valid CSRF token
+        save = item.restrictedTraverse('@@richtext-save')
+        self.assertRaises(Unauthorized, save, 'description', '<p>New</p>')
+        self.request.environ['REQUEST_METHOD'] = 'POST'
+        self.request.method = 'POST'
+        self.assertRaises(Forbidden, save, 'description', '<p>New</p>')
+        self._post_with_token()
+        # a save that keeps the editor open keeps the lock
+        self.assertEqual(json.loads(save('description', '<p>New</p>')), {'reload': False})
+        self.assertEqual(item.description.raw, '<p>New</p>')
+        self.assertTrue(lockable.locked())
+        # a save that closes the editor releases the lock
+        save('description', '<p>New 2</p>', close='true')
+        self.assertEqual(item.description.raw, '<p>New 2</p>')
+        self.assertFalse(lockable.locked())
+
+        # an other creator may not edit while the item is locked
+        item.restrictedTraverse('@@richtext-edit')('description')
+        self.changeUser('pmCreator1b')
+        self.assertEqual(item.restrictedTraverse('@@richtext-edit')('description'), u'')
+        self.assertEqual(self.request.response.getStatus(), 409)
+        self._post_with_token()
+        self.assertRaises(
+            Unauthorized, item.restrictedTraverse('@@richtext-save'),
+            'description', '<p>Other</p>')
+        self.assertEqual(item.description.raw, '<p>New 2</p>')
+        self.changeUser('pmCreator1')
+        lockable.unlock()
+
+        # a creator may not edit a proposed item
+        self.proposeItem(item)
+        self.changeUser('pmCreator1')
+        self.assertNotIn(
+            "pmQuickEditOpen",
+            item.restrictedTraverse('@@richtext-display')('description'))
+        self.assertEqual(item.restrictedTraverse('@@richtext-edit')('description'), u'')
+        self._post_with_token()
+        self.assertRaises(
+            Unauthorized, item.restrictedTraverse('@@richtext-save'),
+            'description', '<p>Other</p>')
 
     # P6 migration: AMQP integration to be reimplemented in Stage D.
     # def test_pm_Print_scan_id_barcode(self):

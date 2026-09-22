@@ -43,6 +43,18 @@
         template="pm_richtext_fastedit.pt"
         permission="zope2.View" />
 
+    <browser:page
+        name="richtext-save"
+        class=".pm_richtext.RichTextSave"
+        for="*"
+        permission="zope2.View" />
+
+    <browser:page
+        name="richtext-display"
+        class=".pm_richtext.RichTextDisplay"
+        for="*"
+        permission="zope2.View" />
+
   <!-- text number -->
   <z3c:widgetTemplate
       mode="input"
