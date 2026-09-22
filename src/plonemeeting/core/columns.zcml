@@ -214,6 +214,16 @@
        provides="collective.eeafaceted.z3ctable.interfaces.IFacetedColumn"
        name="review_state_title" />
 
+    <!-- The plain state column of collective.eeafaceted.z3ctable, with the
+         state in an element of its own so a theme can paint it. -->
+    <adapter
+       for="zope.interface.Interface
+            plonemeeting.core.interfaces.IPloneMeetingLayer
+            collective.eeafaceted.z3ctable.interfaces.IFacetedTable"
+       factory=".columns.ReviewStateColumn"
+       provides="collective.eeafaceted.z3ctable.interfaces.IFacetedColumn"
+       name="review_state" />
+
     <adapter
        for="imio.dashboard.interfaces.IContactsDashboard
             plonemeeting.core.interfaces.IPloneMeetingLayer

@@ -483,7 +483,27 @@ class PMAnnexActionsColumn(AnnexActionsColumn):
         return super(AnnexActionsColumn, self).renderCell(item)
 
 
-class ReviewStateTitle(I18nColumn):
+class StateBadgeMixin(object):
+    """A state is read down a column, so it carries an element of its own and
+       the name of the state it holds. A theme paints it as a badge."""
+
+    escape = False
+
+    def renderCell(self, item):
+        """ """
+        label = super(StateBadgeMixin, self).renderCell(item)
+        state = getattr(item, 'review_state', '') or ''
+        return u'<span class="imio-state-badge state-{0}">' \
+               u'<span class="imio-state-badge-dot"></span>' \
+               u'<span class="imio-state-badge-label">{1}</span>' \
+               u'</span>'.format(state, label)
+
+
+class ReviewStateColumn(StateBadgeMixin, I18nColumn):
+    """The review state of an element, as a badge."""
+
+
+class ReviewStateTitle(StateBadgeMixin, I18nColumn):
     """Translate the review_state title and not the id."""
 
     def _get_workflow(self, item):

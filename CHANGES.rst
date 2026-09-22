@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The state of an element in a dashboard is rendered in an element of its own.
+  The ``review_state`` column of ``collective.eeafaceted.z3ctable`` writes the
+  label as a bare text node, so a skin has nothing to paint and the column reads
+  as plain text next to a row of coloured links. ``ReviewStateColumn`` wraps the
+  same label in ``span.imio-state-badge.state-<id>``, the shape the workflow
+  state viewlet already uses, and is registered for our browser layer only.
+  ``ReviewStateTitle`` gained the same wrapper.
+  [duchenean]
+
 - The frame that lists the items still available for a meeting now reports its
   height. Plone 6 loads the parent half of iframe-resizer from a bundle and the
   half that belongs inside the frame from nowhere, so the handshake never
