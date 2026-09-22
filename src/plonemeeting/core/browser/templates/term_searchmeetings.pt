@@ -7,9 +7,11 @@
     <tal:comment replace="nothing">A few number of meetings, show a link by meeting</tal:comment>
     <ul class="fewMeetings" tal:condition="python: nbOfMeetings <= maxShownMeetings">
         <li tal:repeat="brain brains">
+            <tal:comment replace="nothing">data-state lets the theme mark the state of the meeting</tal:comment>
             <div tal:define="meeting python: brain.getObject();
                              meeting_url python: brain.getURL();"
-                 tal:attributes="class python: meeting_url[meeting_url.index('Members'):] + '/' in view.request.getURL() and 'portletSelected' or ''">
+                 tal:attributes="class python: meeting_url[meeting_url.index('Members'):] + '/' in view.request.getURL() and 'portletSelected' or '';
+                                 data-state brain/review_state">
                 <tal:meetingPrettyLink replace="structure python: meeting.get_pretty_link(prefixed=False)" />
             </div>
         </li>
