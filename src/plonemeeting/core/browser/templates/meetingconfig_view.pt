@@ -28,21 +28,21 @@
 
     <tal:hideToNonManagers condition="nocall:isManager">
 
-    <!-- Tab bar -->
-    <span tal:repeat="pane view/pane_names">
-      [
-      <tal:currentPane condition="python: pageName == pane">
-        <b><span tal:content="pane" i18n:translate=""></span></b>
-      </tal:currentPane>
-      <tal:otherPane condition="python: pageName != pane">
-        <a tal:attributes="href string:${context_url}?pageName=${pane}">
-          <span tal:content="pane" i18n:translate=""></span>
-        </a>
-      </tal:otherPane>
-      ]
-    </span>
-    <a tal:attributes="href string:${context_url}/edit" i18n:translate="">Edit</a>
-    <br/><br/>
+    <!-- Tab bar. The panes are one strip, so a theme can draw them as one. -->
+    <div class="pm-config-tabs">
+      <span tal:repeat="pane view/pane_names">
+        <tal:currentPane condition="python: pageName == pane">
+          <b><span tal:content="pane" i18n:translate=""></span></b>
+        </tal:currentPane>
+        <tal:otherPane condition="python: pageName != pane">
+          <a tal:attributes="href string:${context_url}?pageName=${pane}">
+            <span tal:content="pane" i18n:translate=""></span>
+          </a>
+        </tal:otherPane>
+      </span>
+      <a class="pm-config-tabs-edit"
+         tal:attributes="href string:${context_url}/edit" i18n:translate="">Edit</a>
+    </div>
 
     <!-- ============================================================ -->
     <!-- Pane: default                                                -->

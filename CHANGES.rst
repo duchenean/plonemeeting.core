@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The tabs of a MeetingConfig are one strip. ``meetingconfig_view.pt`` printed
+  each pane as a loose ``span`` with a square bracket on either side, so a
+  theme had no element to draw the strip on and had to hide the brackets with
+  a font size of zero. They are wrapped in ``div.pm-config-tabs`` now, and the
+  brackets are gone.
+  [duchenean]
+
 - The state of an element in a dashboard is rendered in an element of its own.
   The ``review_state`` column of ``collective.eeafaceted.z3ctable`` writes the
   label as a bare text node, so a skin has nothing to paint and the column reads
