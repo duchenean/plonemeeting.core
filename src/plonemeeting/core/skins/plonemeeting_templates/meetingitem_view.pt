@@ -40,7 +40,7 @@
 
             <tal:comment replace="nothing">Proposing group (when proposingGroupWithGroupInCharge is not used)</tal:comment>
             <tal:proposingGroupAndGroupInCharge condition="python: not 'proposing_group_with_group_in_charge' in usedAttrs">
-              <div class="discreet">
+              <div class="discreet" data-field="proposingGroup">
                   <span class="item_attribute_label"
                         i18n:translate="PloneMeeting_label_proposingGroup"></span>
                   <tal:hasProposingGroup condition="nocall:proposingGroup">
@@ -88,7 +88,7 @@
 
             <tal:comment replace="nothing">Category</tal:comment>
             <tal:category condition="python: 'category' in usedAttrs">
-            <div class="discreet"
+            <div class="discreet" data-field="category"
                  tal:define="cat python: context.getCategory(True)">
                 <span class="item_attribute_label"
                       i18n:translate="PloneMeeting_label_category"></span>
@@ -216,7 +216,7 @@
         </td>
         <td style="padding-right: 0.5em;" width="50%" align="right">
             <tal:comment replace="nothing">Preferred meeting</tal:comment>
-            <div class="discreet">
+            <div class="discreet" data-field="preferredMeeting">
                 <span class="item_attribute_label" i18n:translate="PloneMeeting_label_preferredMeeting"></span>
                 <span tal:define="preferred_meeting python:context.getPreferredMeeting(theObject=True)">
                 <span tal:condition="nocall:preferred_meeting">
@@ -228,7 +228,8 @@
             </div>
 
             <tal:comment replace="nothing">Meeting where this item is presented</tal:comment>
-            <div class="discreet">
+            <div class="discreet" data-field="meeting"
+                 tal:attributes="data-meeting-date python: meeting and meeting.date.isoformat()[:16] or None">
               <span class="item_attribute_label"
                     i18n:translate="presented_in_meeting">Presented in meeting</span>
               <tal:hasMeeting condition="nocall:meeting">
