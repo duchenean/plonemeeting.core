@@ -75,10 +75,12 @@
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
         permission="zope2.View"/>
 
-    <!-- Override imio.actionspanel viewlet, hide it in viewlets.xml and display our own on Meeting and MeetingItem -->
+    <!-- Our actions panel on a Meeting and a MeetingItem. It takes the name of
+         the imio.actionspanel viewlet, so it replaces that one instead of
+         adding a second panel under the body. -->
     <configure package="imio.actionspanel">
         <browser:viewlet
-            name="plonemeeting.actionspanel"
+            name="imio.actionspanel"
             for="plonemeeting.core.interfaces.IMeetingContent"
             manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
             layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -122,7 +124,7 @@
 
     <!-- Use our own actionspanel viewlet for elements of the configuration -->
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="collective.documentgenerator.content.pod_template.IConfigurablePODTemplate"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -130,7 +132,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="collective.documentgenerator.content.style_template.IStyleTemplate"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -138,7 +140,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="plone.app.contenttypes.interfaces.ICollection"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -146,7 +148,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="plonemeeting.core.interfaces.IConfigElement"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -154,7 +156,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="collective.contact.core.content.directory.IDirectory"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -162,7 +164,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="collective.contact.core.content.person.IPerson"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -170,7 +172,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="plonemeeting.core.content.held_position.IPMHeldPosition"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"
@@ -178,7 +180,7 @@
         template="templates/actions_panel_config_viewlet.pt"
         permission="zope2.View"/>
     <browser:viewlet
-        name="plonemeeting.actionspanel"
+        name="imio.actionspanel"
         for="collective.contact.plonegroup.interfaces.IPloneGroupContact"
         manager="plone.app.layout.viewlets.interfaces.IBelowContentBody"
         layer="plonemeeting.core.interfaces.IPloneMeetingLayer"

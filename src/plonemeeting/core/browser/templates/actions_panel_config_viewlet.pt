@@ -1,8 +1,8 @@
-<div tal:condition="python: view.async and view.show()" id="async_actions_panel" data-use-icons="false" data-show-edit="false">
+<div tal:condition="python: view.is_async and view.show()" id="async_actions_panel" data-use-icons="false" data-show-edit="false">
     <img tal:attributes="src string:${view/site_url}/++plone++bootstrap-icons/arrow-repeat.svg" />
 </div>
 
-<tal:renderViewlet condition="python: not view.async and view.show()"
+<tal:renderViewlet condition="python: not view.is_async and view.show()"
                    replace='structure view/renderViewlet' />
 
 <div tal:condition="python: view.show()" class="pm_back_to_tool_link" i18n:domain="PloneMeeting">

@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- One actions panel under the body, not two. The panel of a Meeting and of a
+  MeetingItem was registered under a name of its own, so it was added next to
+  the ``imio.actionspanel`` viewlet instead of replacing it: every page showed
+  the actions twice, once by ajax and once inline. Our panels now take the
+  name of the viewlet they replace. ``actions_panel_config_viewlet.pt`` also
+  tested ``view.async``, which is a keyword in Python 3, so the panel of every
+  element of the configuration raised a syntax error and the page fell back to
+  the generic one, without the link back to the configuration.
+  [duchenean]
+
 - Faceted dashboards on Plone 6. ``@@static-infos`` called ``update()``
   on the default view of its object, and the default view of an item
   delegates to a skin template instead of being a form, so every listing
