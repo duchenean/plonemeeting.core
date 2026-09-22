@@ -229,7 +229,7 @@
 
             <tal:comment replace="nothing">Meeting where this item is presented</tal:comment>
             <div class="discreet" data-field="meeting"
-                 tal:attributes="data-meeting-date python: meeting and meeting.date.isoformat()[:16] or None">
+                 tal:attributes="data-meeting-date context/get_meeting_date_iso">
               <span class="item_attribute_label"
                     i18n:translate="presented_in_meeting">Presented in meeting</span>
               <tal:hasMeeting condition="nocall:meeting">

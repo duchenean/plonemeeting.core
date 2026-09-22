@@ -3394,6 +3394,15 @@ class MeetingItem(Container):
                         self.REQUEST.set('meeting__%s' % meeting_uid, res)
         return res
 
+    security.declarePublic('get_meeting_date_iso')
+
+    def get_meeting_date_iso(self):
+        '''Return the date of the meeting of the item as "YYYY-MM-DDTHH:MM",
+           or None. A user who may view the item may not view its meeting.
+           The item view shows the date of the meeting anyway.'''
+        meeting = self.getMeeting()
+        return meeting.date.strftime('%Y-%m-%dT%H:%M') if meeting else None
+
     def getMeetingToInsertIntoWhenNoCurrentMeetingObjectPath_cachekey(method, self):
         '''cachekey method for self.getMeetingToInsertIntoWhenNoCurrentMeetingObjectPath.'''
         # valid until a meeting was modified (date or review_state)
