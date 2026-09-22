@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The frame that lists the items still available for a meeting now reports its
+  height. Plone 6 loads the parent half of iframe-resizer from a bundle and the
+  half that belongs inside the frame from nowhere, so the handshake never
+  happened and the frame stayed at its minimum: the dashboard inside it was cut
+  after its search form. The view of available items loads that half itself, and
+  the height is taken with ``max`` because the results arrive by ajax, after
+  ``lowestElement`` has measured.
+  [duchenean]
+
 - One actions panel under the body, not two. The panel of a Meeting and of a
   MeetingItem was registered under a name of its own, so it was added next to
   the ``imio.actionspanel`` viewlet instead of replacing it: every page showed

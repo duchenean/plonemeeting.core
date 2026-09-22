@@ -15,6 +15,11 @@
     tal:content="string:jQuery(window).unload(function(){
         Faceted.Unload();
     });"></script>
+  <tal:comment replace="nothing">The frame tells the page that holds it how tall it is.
+    Plone 6 loads the parent half of iframe-resizer from a bundle, this half
+    belongs to the document inside the frame.</tal:comment>
+  <script type="text/javascript"
+    tal:attributes="src string:${context/@@plone_portal_state/portal_url}/++resource++collective.js.iframeresizer/iframeResizer.contentWindow.min.js"></script>
   <tal:comment replace="nothing">Make sure this view is only displayed in an iframe.
     It can be reached when using action 'edit' in the dashboard then 'cancel' on the edit form.</tal:comment>
   <script type="text/javascript">
