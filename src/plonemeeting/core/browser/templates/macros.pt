@@ -120,7 +120,9 @@
                  jsChanges python: '%s,\'viewFieldVersion\',{%s,\'changes\':\'True\'})' % (jsCall, jsParams);
                  jsView python: '%s,\'viewFieldVersion\',{%s,\'changes\':\'False\'})' % (jsCall, jsParams);
                  needToRefreshPage needToRefreshPage|nothing;
-                 CSSClass python: context.getRichTextCSSClass(fieldName);"
+                 CSSClass python: context.getRichTextCSSClass(fieldName);
+                 fieldBody python: context.getFieldVersion(fieldName, changes);
+                 sectionIsFilled python: bool(fieldBody and fieldBody.strip());"
      style="position: relative"
      tal:attributes="id hookId; class CSSClass">
 
@@ -130,7 +132,7 @@ document.location.reload(true);
 }
 </script>
 
- <fieldset>
+ <fieldset tal:attributes="class python: sectionIsFilled and 'is-filled' or 'is-empty'">
   <legend>
     <div style="display: inline"
          class="collapsible active"
@@ -154,10 +156,13 @@ document.location.reload(true);
              tal:condition="changes"
              tal:attributes="src string:$portal_url/view.gif; onClick jsView"/>
     </tal:history>
+    <span tal:condition="not: sectionIsFilled"
+          class="item_section_empty"
+          i18n:translate="item_section_empty">Empty</span>
   </legend>
 
   <div tal:attributes="id string:${hookId}_content">
-   <div tal:replace="structure python: context.getFieldVersion(fieldName, changes)"></div>
+   <div tal:replace="structure fieldBody"></div>
   </div>
 
  </fieldset>
