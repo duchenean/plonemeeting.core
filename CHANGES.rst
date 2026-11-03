@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingConfig.listAllTransitions`` is sorted in human order.
+  ``MeetingConfig._check_wf_used_in_config`` does not fail when a transition
+  id contains a removed state id, for example
+  ``backTo_itemfrozen_from_returned_to_proposing_group``.
+  [duchenean]
+
 - A label used in ``MeetingConfig.labels_config`` can not be removed from the
   label jar.
   [duchenean]

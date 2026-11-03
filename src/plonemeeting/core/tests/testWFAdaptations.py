@@ -925,6 +925,11 @@ class testWFAdaptations(PloneMeetingTestCase):
         # make wfAdaptation unselectable
         self.do(item, 'backTo_itemfrozen_from_returned_to_proposing_group')
         self.assertFalse(cfg.validate_workflowAdaptations(()))
+        # a transition id that contains the removed state id
+        cfg.transitions_to_confirm = ("MeetingItem.backTo_itemfrozen_from_returned_to_proposing_group", )
+        self.assertTrue(cfg.validate_workflowAdaptations(()))
+        cfg.transitions_to_confirm = ()
+        self.assertFalse(cfg.validate_workflowAdaptations(()))
 
     def test_pm_Validate_workflowAdaptations_removed_return_to_proposing_group_with_before_last_validation(self):
         """Test MeetingConfig.validate_workflowAdaptations that manage removal of
