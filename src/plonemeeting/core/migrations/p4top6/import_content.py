@@ -15,7 +15,6 @@ from collective.exportimport.import_content import ImportContent
 from collective.iconifiedcategory.behaviors.iconifiedcategorization import \
     IIconifiedCategorizationMarker
 from collective.iconifiedcategory.content.category import ICategory
-from collective.iconifiedcategory.content.events import _cookCssResources
 from collective.iconifiedcategory.content.subcategory import ISubcategory
 from collective.iconifiedcategory.utils import update_all_categorized_elements
 from persistent.mapping import PersistentMapping
@@ -1080,7 +1079,6 @@ class ImportPostProcess(BrowserView):
                                "/".join(category.getPhysicalPath()), error)
                 continue
             done += 1
-        _cookCssResources()
         return done
 
     def __call__(self):
