@@ -242,7 +242,7 @@
     <records prefix="plone.bundles/plonemeeting-popups"
              interface="Products.CMFPlone.interfaces.IBundleRegistry">
         <value key="enabled">True</value>
-        <value key="depends">plonemeeting,iconifiedcategory,actionspanel</value>
+        <value key="depends">plonemeeting,iconifiedcategory,imio-actionspanel</value>
         <value key="jscompilation">++resource++plonemeeting.core/plonemeetingpopups.js</value>
         <value key="csscompilation"></value>
         <value key="load_defer">False</value>

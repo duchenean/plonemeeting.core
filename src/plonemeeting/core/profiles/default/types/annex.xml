@@ -14,6 +14,16 @@
          &lt;/schema&gt;
        &lt;/model&gt;
    </property>
+   <!-- imio.annex leaves the preview to the application: PloneMeeting keeps collective.documentviewer. -->
+   <property name="view_methods">
+    <element value="view"/>
+    <element value="documentviewer"/>
+   </property>
+   <action title="View preview" action_id="view_preview" category="object_buttons" condition_expr="python:object.show_preview()"
+      description="" icon_expr="string:${portal_url}/++plone++bootstrap-icons/file-earmark.svg" link_target="_blank"
+      url_expr="string:${object/absolute_url}/documentviewer#document/#/p1" visible="True">
+    <permission value="View"/>
+   </action>
    <!-- P6 migration: AMQP integration to be reimplemented in Stage D.
    <action title="Insert barcode"
            action_id="insert_barcode"
