@@ -625,15 +625,21 @@ class MeetingItemWorkflowConditions(object):
         if not _checkPermission(ReviewPortalContent, self.context) and not \
            self.tool.isManager(self.cfg):
             return
-        # when using validation states, may return when in last validation state
-        if 'return_to_proposing_group' not in self.cfg.wf_adaptations:
+        wf_adaptations = self.cfg.wf_adaptations
+        # With validation states, the item goes back to the meeting from the last
+        # validation state. The WFA 'return_to_proposing_group_with_before_last_validation'
+        # also allows the before last validation state.
+        # _getLastValidationState skips a level when its Plone group is empty.
+        if 'return_to_proposing_group' not in wf_adaptations:
             current_validation_state = 'itemcreated' \
                 if self.review_state == 'returned_to_proposing_group' \
                 else self.review_state.replace('returned_to_proposing_group_', '')
-            last_val_state = self._getLastValidationState()
-            # we are in last validation state, or we are in state 'returned_to_proposing_group'
-            # and there is no last validation state, aka it is "itemcreated"
-            if current_validation_state != last_val_state:
+            allowed_val_states = [self._getLastValidationState()]
+            if 'return_to_proposing_group_with_before_last_validation' in wf_adaptations:
+                allowed_val_states.append(self._getLastValidationState(before_last=True))
+            # the item is in an allowed validation state, or in state
+            # 'returned_to_proposing_group' when no validation state is used
+            if current_validation_state not in allowed_val_states:
                 return
 
         # get the linked meeting
@@ -645,7 +651,7 @@ class MeetingItemWorkflowConditions(object):
             self.cfg.getId(), RETURN_TO_PROPOSING_GROUP_MAPPINGS[transitionName].get('*'))
         # special behavior when using WFA 'itemdecided', back to itemfrozen
         # may only be done if meeting in state 'frozen'
-        if 'itemdecided' in self.cfg.wf_adaptations and \
+        if 'itemdecided' in wf_adaptations and \
            transitionName == 'backTo_itemfrozen_from_returned_to_proposing_group':
             authorizedMeetingStates = ['frozen']
         if meetingState in authorizedMeetingStates:

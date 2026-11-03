@@ -965,6 +965,40 @@ class testSearches(PloneMeetingTestCase):
         self.do(vendorsItem, 'backTo_presented_from_returned_to_proposing_group')
         self.assertEqual(len(collection.results()), 1)
 
+    def test_pm_SearchItemsToCorrectTalConditions(self):
+        """The searches of the items to correct are shown with each
+           'return_to_proposing_group' WFA. Their TAL condition calls
+           set(...).intersection in restricted python."""
+        from collective.behavior.talcondition.utils import _evaluateExpression
+        from plonemeeting.core.utils import _base_extra_expr_ctx
+        cfg = self.meetingConfig
+        searches_items = cfg.searches.searches_items
+        # (collection, user that may see it, WFAs that show it)
+        all_wfas = ('return_to_proposing_group',
+                    'return_to_proposing_group_with_all_validations',
+                    'return_to_proposing_group_with_before_last_validation',
+                    'return_to_proposing_group_with_last_validation')
+        checks = (
+            (searches_items.searchitemstocorrect, 'pmCreator1', all_wfas),
+            (searches_items.searchitemstocorrecttovalidate, 'pmReviewer1', all_wfas[1:]),
+            (searches_items.searchcorrecteditems, 'pmManager', all_wfas))
+        for wfa in (None, ) + all_wfas:
+            cfg.wf_adaptations = (wfa, ) if wfa else ()
+            for collection, user_id, shown_with in checks:
+                self.changeUser(user_id)
+                self.assertEqual(
+                    bool(_evaluateExpression(
+                        collection,
+                        expression=collection.tal_condition,
+                        extra_expr_ctx=_base_extra_expr_ctx(collection))),
+                    wfa in shown_with)
+        # a 4.3 search calls utils.set(...)
+        collection = searches_items.searchitemstocorrect
+        self.assertTrue(_evaluateExpression(
+            collection,
+            expression="python: utils.set(('a', 'b')).intersection(['b'])",
+            extra_expr_ctx=_base_extra_expr_ctx(collection)))
+
     def test_pm_SearchItemsToCorrectToValidateOfHighestHierarchicLevel(self):
         '''Test the 'items-to-correct-to-validate-of-highest-hierarchic-level'
            CompoundCriterion adapter. This should return a list of items in state

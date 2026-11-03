@@ -2923,9 +2923,9 @@ def get_annexes_config(context, portal_type="annex", annex_group=False):
 
 def get_enabled_ordered_wfas(tool):
     """Return a list of ordered WFAdaptations currently enabled in every MeetingConfigs."""
-    from plonemeeting.core.MeetingConfig import MeetingConfig
+    from plonemeeting.core.config import WF_ADAPTATIONS
     return tuple(
-        [wfa for wfa in MeetingConfig.wfAdaptations
+        [wfa for wfa in WF_ADAPTATIONS
          if wfa in itertools.chain.from_iterable(
              [cfg.wf_adaptations for cfg in tool.objectValues('MeetingConfig')])])
 

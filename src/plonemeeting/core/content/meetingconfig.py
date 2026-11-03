@@ -3024,11 +3024,11 @@ class MeetingConfig(Container):
                     'sort_reversed': True,
                     'showNumberOfItems': True,
                     'tal_condition': "python: tool.userIsAmong(['creators'], cfg=cfg) and "
-                                     "('return_to_proposing_group' in cfg.wf_adaptations or "
-                                     "'return_to_proposing_group_with_all_validations' "
-                                     "in cfg.wf_adaptations or "
-                                     "'return_to_proposing_group_with_last_validation' "
-                                     "in cfg.wf_adaptations)",
+                                     "set(('return_to_proposing_group', "
+                                     "'return_to_proposing_group_with_all_validations', "
+                                     "'return_to_proposing_group_with_before_last_validation', "
+                                     "'return_to_proposing_group_with_last_validation'))."
+                                     "intersection(cfg.wf_adaptations)",
                     'roles_bypassing_talcondition': ['Manager', ]
                 }),
                 # Items to correct to validate
@@ -3045,10 +3045,10 @@ class MeetingConfig(Container):
                     'sort_reversed': True,
                     'showNumberOfItems': True,
                     'tal_condition': "python: cfg.userIsAReviewer() and "
-                                     "('return_to_proposing_group_with_all_validations' "
-                                     "in cfg.wf_adaptations or "
-                                     "'return_to_proposing_group_with_last_validation' "
-                                     "in cfg.wf_adaptations)",
+                                     "set(('return_to_proposing_group_with_all_validations', "
+                                     "'return_to_proposing_group_with_before_last_validation', "
+                                     "'return_to_proposing_group_with_last_validation'))."
+                                     "intersection(cfg.wf_adaptations)",
                     'roles_bypassing_talcondition': ['Manager', ]
                 }),
                 # Validable "Items to correct"
@@ -3124,10 +3124,11 @@ class MeetingConfig(Container):
                     'sort_reversed': True,
                     'showNumberOfItems': False,
                     'tal_condition': "python: tool.isManager(cfg) and "
-                                     "('return_to_proposing_group' in cfg.wf_adaptations or "
-                                     "'return_to_proposing_group_with_all_validations' in "
-                                     "cfg.wf_adaptations or 'return_to_proposing_group_with_last_validation' "
-                                     "in cfg.wf_adaptations)",
+                                     "set(('return_to_proposing_group', "
+                                     "'return_to_proposing_group_with_all_validations', "
+                                     "'return_to_proposing_group_with_before_last_validation', "
+                                     "'return_to_proposing_group_with_last_validation'))."
+                                     "intersection(cfg.wf_adaptations)",
                     'roles_bypassing_talcondition': ['Manager', ]
                 }),
                 # Decided items
@@ -4778,11 +4779,18 @@ class MeetingConfig(Container):
              {'portal_type': item_type,
               'review_state': ['returned_to_proposing_group'],
               'optional_with': ('return_to_proposing_group_with_last_validation',
+                                'return_to_proposing_group_with_before_last_validation',
                                 'return_to_proposing_group_with_all_validations')}),
+            # the last and the before last validation WFAs do not keep the same state
             ('return_to_proposing_group_with_last_validation',
              {'portal_type': item_type,
               'review_state': validation_returned_states,
-              'optional_with': ('return_to_proposing_group_with_all_validations', )})])
+              'optional_with': ('return_to_proposing_group_with_all_validations', )}),
+            ('return_to_proposing_group_with_before_last_validation',
+             {'portal_type': item_type,
+              'review_state': validation_returned_states,
+              'optional_with': ('return_to_proposing_group_with_all_validations', )}),
+        ])
 
         # conflicts
         msg = translate('wa_conflicts', domain='PloneMeeting', context=self.REQUEST)
@@ -4835,8 +4843,9 @@ class MeetingConfig(Container):
                                if v.startswith('presented_item_back_to_')]
         if not item_validation_states:
             if 'reviewers_take_back_validated_item' in values or \
-               'return_to_proposing_group_with_last_validation' in values or \
                'return_to_proposing_group_with_all_validations' in values or \
+               'return_to_proposing_group_with_before_last_validation' in values or \
+               'return_to_proposing_group_with_last_validation' in values or \
                back_from_presented:
                 return msg
 
@@ -4911,6 +4920,7 @@ class MeetingConfig(Container):
             if (catalog.unrestrictedSearchResults(
                     portal_type=item_type, review_state=validation_returned_states)) or \
                (('return_to_proposing_group' not in added) and
+                ('return_to_proposing_group_with_before_last_validation' not in added) and
                 ('return_to_proposing_group_with_last_validation' not in added) and
                     (catalog.unrestrictedSearchResults(
                         portal_type=item_type, review_state='returned_to_proposing_group'))):
@@ -4924,9 +4934,10 @@ class MeetingConfig(Container):
                (not infos['optional_with'] or
                     not set(infos['optional_with']).intersection(added)):
                 # check that no more elements are in removed state
-                if catalog.unrestrictedSearchResults(
-                        portal_type=infos['portal_type'],
-                        review_state=infos['review_state']):
+                brains = catalog.unrestrictedSearchResults(
+                    portal_type=infos['portal_type'],
+                    review_state=infos['review_state'])
+                if brains:
                     return translate(
                         'wa_removed_found_elements_error',
                         mapping={
@@ -4935,7 +4946,7 @@ class MeetingConfig(Container):
                                 domain="PloneMeeting",
                                 context=self.REQUEST),
                             'review_state': translate(
-                                infos['review_state'][-1],
+                                brains[0].review_state,
                                 domain="plone",
                                 context=self.REQUEST)},
                         domain='PloneMeeting',

@@ -107,6 +107,7 @@ class testWFAdaptations(PloneMeetingTestCase):
                     'removed_and_duplicated',
                     'return_to_proposing_group',
                     'return_to_proposing_group_with_all_validations',
+                    'return_to_proposing_group_with_before_last_validation',
                     'return_to_proposing_group_with_last_validation',
                     'reviewers_take_back_validated_item',
                     'transfered',
@@ -228,6 +229,8 @@ class testWFAdaptations(PloneMeetingTestCase):
         self.assertFalse(cfg.validate_workflowAdaptations(
             ('return_to_proposing_group_with_last_validation',)))
         self.assertFalse(cfg.validate_workflowAdaptations(
+            ('return_to_proposing_group_with_before_last_validation',)))
+        self.assertFalse(cfg.validate_workflowAdaptations(
             ('return_to_proposing_group_with_all_validations',)))
         # Only one return_to_proposing_group can be selectable
         self.assertEqual(
@@ -239,6 +242,21 @@ class testWFAdaptations(PloneMeetingTestCase):
             cfg.validate_workflowAdaptations(
                 ('return_to_proposing_group_with_last_validation',
                  'return_to_proposing_group_with_all_validations')),
+            wa_conflicts)
+        self.assertEqual(
+            cfg.validate_workflowAdaptations(
+                ('return_to_proposing_group_with_before_last_validation',
+                 'return_to_proposing_group_with_all_validations')),
+            wa_conflicts)
+        self.assertEqual(
+            cfg.validate_workflowAdaptations(
+                ('return_to_proposing_group_with_before_last_validation',
+                 'return_to_proposing_group_with_last_validation')),
+            wa_conflicts)
+        self.assertEqual(
+            cfg.validate_workflowAdaptations(
+                ('return_to_proposing_group_with_before_last_validation',
+                 'return_to_proposing_group')),
             wa_conflicts)
         self.assertEqual(
             cfg.validate_workflowAdaptations(
@@ -382,6 +400,8 @@ class testWFAdaptations(PloneMeetingTestCase):
         self.assertEqual(cfg.getItemWFValidationLevels(data='state', only_enabled=True),
                          ['itemcreated', 'proposed'])
         self.assertFalse(cfg.validate_workflowAdaptations(('reviewers_take_back_validated_item', )))
+        self.assertFalse(cfg.validate_workflowAdaptations(
+            ('return_to_proposing_group_with_before_last_validation', )))
         self.assertFalse(cfg.validate_workflowAdaptations(('return_to_proposing_group_with_last_validation', )))
         self.assertFalse(cfg.validate_workflowAdaptations(('return_to_proposing_group_with_all_validations', )))
         self.assertFalse(cfg.validate_workflowAdaptations(('presented_item_back_to_itemcreated', )))
@@ -390,6 +410,9 @@ class testWFAdaptations(PloneMeetingTestCase):
         self._disableItemValidationLevel(cfg)
         self.assertEqual(
             cfg.validate_workflowAdaptations(('reviewers_take_back_validated_item', )),
+            wa_dependency)
+        self.assertEqual(
+            cfg.validate_workflowAdaptations(('return_to_proposing_group_with_before_last_validation', )),
             wa_dependency)
         self.assertEqual(
             cfg.validate_workflowAdaptations(('return_to_proposing_group_with_last_validation', )),
@@ -877,6 +900,9 @@ class testWFAdaptations(PloneMeetingTestCase):
         self.do(item, 'return_to_proposing_group')
         self.assertEqual(item.query_state(), 'returned_to_proposing_group')
         self.assertFalse(cfg.validate_workflowAdaptations(('return_to_proposing_group', )))
+        if self._check_wfa_available(['return_to_proposing_group_with_before_last_validation']):
+            self.assertFalse(cfg.validate_workflowAdaptations(
+                ('return_to_proposing_group_with_before_last_validation',)))
         if self._check_wfa_available(['return_to_proposing_group_with_last_validation']):
             self.assertFalse(cfg.validate_workflowAdaptations(('return_to_proposing_group_with_last_validation',)))
         if self._check_wfa_available(['return_to_proposing_group_with_all_validations']):
@@ -897,6 +923,74 @@ class testWFAdaptations(PloneMeetingTestCase):
         self.assertEqual(cfg.validate_workflowAdaptations(()), msg_removed_error)
 
         # make wfAdaptation unselectable
+        self.do(item, 'backTo_itemfrozen_from_returned_to_proposing_group')
+        self.assertFalse(cfg.validate_workflowAdaptations(()))
+
+    def test_pm_Validate_workflowAdaptations_removed_return_to_proposing_group_with_before_last_validation(self):
+        """Test MeetingConfig.validate_workflowAdaptations that manage removal of
+           'return_to_proposing_group_with_before_last_validation': not possible if
+           some items are still in returned_to_proposing_group validation states."""
+        cfg = self.meetingConfig
+        if not self._check_wfa_available(['return_to_proposing_group_with_before_last_validation']):
+            return
+        self._enablePrevalidation(cfg)
+        self.changeUser('pmManager')
+        self._activate_wfas(('return_to_proposing_group_with_before_last_validation',))
+
+        meeting = self.create('Meeting')
+        item = self.create('MeetingItem')
+        self.presentItem(item)
+        self.freezeMeeting(meeting)
+        self.do(item, 'return_to_proposing_group')
+        self.assertEqual(item.query_state(), 'returned_to_proposing_group')
+
+        # no item in a validation state, the WFA may be removed
+        self.assertFalse(cfg.validate_workflowAdaptations(
+            ('return_to_proposing_group_with_before_last_validation',)))
+        if self._check_wfa_available(['return_to_proposing_group']):
+            self.assertFalse(cfg.validate_workflowAdaptations(('return_to_proposing_group',)))
+        if self._check_wfa_available(['return_to_proposing_group_with_all_validations']):
+            self.assertFalse(cfg.validate_workflowAdaptations(
+                ('return_to_proposing_group_with_all_validations',)))
+
+        # send the item to the before last validation state
+        returned_to_proposing_group_before_last_state = \
+            'returned_to_proposing_group_' + self._stateMappingFor('proposed')
+        returned_to_proposing_group_before_last_tr = 'goTo_' + returned_to_proposing_group_before_last_state
+        self.assertEqual(self.transitions(item), [returned_to_proposing_group_before_last_tr])
+        self.do(item, returned_to_proposing_group_before_last_tr)
+        self.assertEqual(item.query_state(), returned_to_proposing_group_before_last_state)
+
+        # an item in a validation state, the WFA may not be removed
+        msg_removed_error = translate(
+            'wa_removed_found_elements_error',
+            domain='PloneMeeting',
+            mapping={
+                'wfa': translate(
+                    'wa_return_to_proposing_group_with_before_last_validation',
+                    domain="PloneMeeting",
+                    context=self.request),
+                'review_state': translate(
+                    returned_to_proposing_group_before_last_state,
+                    domain="plone",
+                    context=self.request)},
+            context=self.request)
+        self.assertEqual(cfg.validate_workflowAdaptations(()), msg_removed_error)
+        if self._check_wfa_available(['return_to_proposing_group']):
+            self.assertEqual(
+                cfg.validate_workflowAdaptations(('return_to_proposing_group',)),
+                msg_removed_error)
+        # 'return_to_proposing_group_with_last_validation' removes this state
+        if self._check_wfa_available(['return_to_proposing_group_with_last_validation']):
+            self.assertEqual(
+                cfg.validate_workflowAdaptations(('return_to_proposing_group_with_last_validation',)),
+                msg_removed_error)
+        # 'return_to_proposing_group_with_all_validations' keeps this state
+        if self._check_wfa_available(['return_to_proposing_group_with_all_validations']):
+            self.assertFalse(cfg.validate_workflowAdaptations(
+                ('return_to_proposing_group_with_all_validations',)))
+
+        # from the before last validation state, the item goes back to the meeting
         self.do(item, 'backTo_itemfrozen_from_returned_to_proposing_group')
         self.assertFalse(cfg.validate_workflowAdaptations(()))
 

@@ -1099,6 +1099,44 @@ class TestContainers(PloneMeetingTestCase):
                          data={"privacy": data["privacy"]})
             self.assertEqual(item.privacy, privacy)
 
+    def test_the_before_last_validation_wfa_is_imported(self):
+        """A 4.3 config can use the WFA
+           'return_to_proposing_group_with_before_last_validation'. Its
+           items can be in the state that this WFA adds."""
+        from plone.restapi.interfaces import IFieldDeserializer
+        from zope.component import getMultiAdapter
+        cfg = self.meetingConfig
+        self._enablePrevalidation(cfg)
+        wfa = "return_to_proposing_group_with_before_last_validation"
+        state_id = "returned_to_proposing_group_" + self._stateMappingFor("proposed")
+        self.changeUser("siteadmin")
+        field = IMeetingConfig["wf_adaptations"]
+        deserializer = getMultiAdapter((field, cfg, self.request),
+                                       IFieldDeserializer)
+        self.assertEqual(list(deserializer([wfa])), [wfa])
+        item_wf = cfg.getItemWorkflow(theObject=True)
+        self.assertFalse(state_id in item_wf.states)
+        data = {"@id": cfg.absolute_url(),
+                "@type": "MeetingConfig",
+                "id": cfg.getId(),
+                "workflowAdaptations": [{"title": wfa, "token": wfa}]}
+        importer = self._importer()
+        data = importer.global_dict_hook(data)
+        importer.global_obj_hook_before_deserializing(cfg, data)
+        item_wf = cfg.getItemWorkflow(theObject=True)
+        self.assertTrue(state_id in item_wf.states)
+        # the workflow history gives the state of an imported item
+        self.changeUser("pmCreator1")
+        item = self.create("MeetingItem")
+        self.changeUser("siteadmin")
+        history = item.workflow_history[item_wf.getId()]
+        item.workflow_history[item_wf.getId()] = history + (
+            dict(history[-1], action="goTo_" + state_id, review_state=state_id), )
+        self.portal.restrictedTraverse("@@import_pm_post_process")()
+        self.assertEqual(api.content.get_state(item), state_id)
+        brain = self.portal.portal_catalog(UID=item.UID())[0]
+        self.assertEqual(brain.review_state, state_id)
+
     def test_a_category_the_config_does_not_have_leaves_the_item(self):
         """A site that ran for ten years holds items whose category was
            deleted, or belongs to another MeetingConfig. An item with no

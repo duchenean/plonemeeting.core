@@ -18,6 +18,7 @@ from imio.helpers.content import pop_from_annotation
 from imio.helpers.content import set_to_annotation
 from imio.helpers.date import formatDate
 from imio.helpers.date import wordizeDate
+from imio.helpers.workflow import get_state_infos
 from imio.helpers.workflow import update_role_mappings_for
 from imio.helpers.xhtml import removeCssClasses
 from imio.helpers.xhtml import unescape_html
@@ -61,3 +62,5 @@ from plonemeeting.core.utils import set_dx_value
 from plonemeeting.core.utils import set_internal_number
 from plonemeeting.core.utils import toHTMLStrikedContent
 from plonemeeting.core.utils import uncapitalize
+# a TAL condition can call utils.set(...)
+from builtins import set

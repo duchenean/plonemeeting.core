@@ -5,6 +5,20 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- New workflow adaptation ``return_to_proposing_group_with_before_last_validation``.
+  An item returned to the proposing group goes back to the meeting from the
+  before last validation level, or from the last one. A MeetingConfig may not
+  switch between this workflow adaptation and
+  ``return_to_proposing_group_with_last_validation`` while an item is in a
+  returned validation state: they do not keep the same state. The P4 to P6 import
+  accepts a MeetingConfig with this workflow adaptation and its items in the
+  state it adds. The TAL conditions of the "items to correct" searches use
+  ``set(...).intersection(cfg.wf_adaptations)``: ``set`` is an allowed type in
+  restricted python, and ``safe_utils`` exposes ``set`` and
+  ``get_state_infos``. ``utils.get_enabled_ordered_wfas`` reads
+  ``config.WF_ADAPTATIONS``.
+  [duchenean]
+
 - The field read and write permissions of the Dexterity schemas are
   registered permission ids (``PloneMeeting.WriteDecision``,
   ``PloneMeeting.WriteRiskyConfig``, ``zope2.View``...). ``configure.zcml``

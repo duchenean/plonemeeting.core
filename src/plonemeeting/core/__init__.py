@@ -56,3 +56,4 @@ def initialize(context):
     allow_module('plonemeeting.core.safe_utils')
     allow_module('plonemeeting.core.browser.meeting')
     allow_type(datetime)
+    allow_type(set)
