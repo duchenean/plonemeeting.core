@@ -1,0 +1,11 @@
+<td class="noPadding"
+    tal:condition="python: not view.useIcons"
+    i18n:domain="PloneMeeting">
+  <tal:comment replace="nothing">The link shows the panel, also when no other action is available.</tal:comment>
+  <tal:hasActions define="dummy view/saveHasActions" />
+  <input type="button"
+         class="apButton apButtonAction apButtonAction_backLink"
+         i18n:attributes="value"
+         value="back"
+         tal:attributes="onClick string:window.open('${view/getBackUrl}', '_parent');" />
+</td>

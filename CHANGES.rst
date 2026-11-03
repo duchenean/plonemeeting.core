@@ -5,6 +5,19 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- Only a Zope admin may delete a POD template of any kind (configurable,
+  style, dashboard, ...) or a ``MeetingConfig``. A site Manager could delete
+  them. A ``Meeting`` that contains items may be deleted by a user with the
+  ``Manager`` role only (``tool.isManager(realManagers=True)``).
+  [duchenean]
+
+- The "Back" link of the elements of the configuration is a button of the
+  actions panel (``ConfigActionsPanelView.renderBackUrl``). These elements use
+  the ``PMContentActionsPanelViewlet``. ``PMConfigActionsPanelViewlet`` and
+  ``actions_panel_config_viewlet.pt`` are removed. The "Back" button of an
+  organization, a person or a held position goes to its contacts dashboard.
+  [duchenean]
+
 - New searches ``searchitemsofmygroupswithneededfollowup`` and
   ``searchitemsofmygroupswithprovidedfollowup``. ``display_as_html`` is
   available in ``safe_utils`` for the TAL expressions. The content import

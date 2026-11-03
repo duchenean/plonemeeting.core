@@ -1094,11 +1094,9 @@ body[class*="itemtemplates"].template-manage-portlets a.link-parent {
     padding-left: 30px;
 }
 
-/* style for the 'Back' link displayed in the elements of the configuration next to the 'de/activate' button
-   We use same height as .apButton height */
-.pm_back_to_tool_link {
-   display: inline;
-   vertical-align: super;
+/* 'Back' button of the actions panel on the elements of the configuration */
+.apButtonAction_backLink {
+    background-image: url("../../++plone++bootstrap-icons/arrow-left.svg");
 }
 
 /* hide metadata tab when editing tool */

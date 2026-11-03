@@ -24,6 +24,7 @@ from datetime import timedelta
 from eea.facetednavigation.widgets.resultsperpage.widget import Widget as ResultsPerPageWidget
 from ftw.labels.interfaces import ILabeling
 from ftw.labels.interfaces import ILabelJar
+from imio.actionspanel.interfaces import IContentDeletable
 from imio.helpers.content import get_vocab
 from imio.helpers.content import get_vocab_values
 from imio.helpers.workflow import get_leading_transitions
@@ -1294,11 +1295,17 @@ class testMeetingConfig(PloneMeetingTestCase):
         # a user can not delete the MeetingConfig
         self.changeUser('pmManager')
         self.assertRaises(Unauthorized, self.tool.manage_delObjects, [cfgId])
+        # a site Manager can not delete it either, only the Zope admin can
+        self.changeUser('siteadmin')
+        self.assertRaises(Unauthorized, self.tool.manage_delObjects, [cfgId])
+        self.assertFalse(IContentDeletable(cfg).mayDelete())
+        self.changeUser('admin')
+        self.assertTrue(IContentDeletable(cfg).mayDelete())
 
         # fails if a meeting exists
         self.changeUser('pmManager')
         meeting = self.create('Meeting')
-        self.changeUser('siteadmin')
+        self.changeUser('admin')
         with self.assertRaises(BeforeDeleteException) as cm:
             self.tool.manage_delObjects([cfgId, ])
         can_not_delete_meetingconfig_meeting = \
@@ -1311,7 +1318,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         # fails if an item exists
         self.changeUser('pmManager')
         item = self.create('MeetingItem')
-        self.changeUser('siteadmin')
+        self.changeUser('admin')
         with self.assertRaises(BeforeDeleteException) as cm:
             self.tool.manage_delObjects([cfgId, ])
         can_not_delete_meetingconfig_meetingitem = \
@@ -1326,7 +1333,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         pmFolder = self.tool.getPloneMeetingFolder(cfgId)
         afileId = pmFolder.invokeFactory('File', id='afile')
         afile = getattr(pmFolder, afileId)
-        self.changeUser('siteadmin')
+        self.changeUser('admin')
         with self.assertRaises(BeforeDeleteException) as cm:
             self.tool.manage_delObjects([cfgId, ])
         can_not_delete_meetingconfig_meetingfolder = \
@@ -1404,6 +1411,11 @@ class testMeetingConfig(PloneMeetingTestCase):
                           if groupId.startswith(newCfgId)]
         self.assertEqual(len(created_groups), 5)
         # remove the MeetingConfig, groups are removed as well
+        # only the Zope admin may delete a MeetingConfig
+        self.assertRaises(Unauthorized,
+                          self.tool.restrictedTraverse('@@delete_givenuid'),
+                          newCfg.UID())
+        self.changeUser('admin')
         self.tool.restrictedTraverse('@@delete_givenuid')(newCfg.UID())
         self.assertFalse(newCfgId in self.tool.objectIds())
         created_groups = [groupId for groupId in self.portal.portal_groups.listGroupIds()
@@ -1857,8 +1869,8 @@ class testMeetingConfig(PloneMeetingTestCase):
         new_pod_template_removed_cfg_modified = cfg.modified()
         self.assertNotEqual(new_pod_template_cfg_modified, new_pod_template_removed_cfg_modified)
 
-    def test_pm_PODTemplateOnlyCreatedModifiedByZopeAdmin(self):
-        """Only a Zope admin can create or modify a PODTemplate of any kind."""
+    def test_pm_PODTemplateOnlyCreatedModifiedDeletedByZopeAdmin(self):
+        """Only a Zope admin can create, modify or delete a PODTemplate of any kind."""
         cfg = self.meetingConfig
         portal_types = ['ConfigurablePODTemplate', 'StyleTemplate', 'DashboardPODTemplate', 'PODTemplate', 'MailingLoopTemplate', 'SubTemplate']
         containers = [self.portal, cfg.podtemplates]
@@ -1882,6 +1894,10 @@ class testMeetingConfig(PloneMeetingTestCase):
                     pm_logger.info(
                         "Could not find an element with portal_type {0} in "
                         "container at {1}".format(portal_type, container.absolute_url_path()))
+                    continue
+                # delete
+                self.assertFalse(IContentDeletable(templates[0]).mayDelete())
+                self.assertRaises(Unauthorized, container.manage_delObjects, [templates[0].getId()])
         # OK as zope admin
         self.changeUser('admin')
         for portal_type in portal_types:
@@ -1903,6 +1919,32 @@ class testMeetingConfig(PloneMeetingTestCase):
                     pm_logger.info(
                         "Could not find an element with portal_type {0} in "
                         "container at {1}".format(portal_type, container.absolute_url_path()))
+                    continue
+                # delete
+                self.assertTrue(IContentDeletable(templates[0]).mayDelete())
+                container.manage_delObjects([templates[0].getId()])
+
+    def test_pm_ConfigActionsPanelBackLink(self):
+        """The actions panel of an element of the configuration renders
+           a "Back" button when it does not use icons."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        pod_template = cfg.podtemplates.objectValues()[0]
+        category = cfg.categories.objectValues()[0]
+        for obj, back_url in (
+                (pod_template, '{0}?pageName=doc#podtemplates'.format(cfg.absolute_url())),
+                (category, '{0}?pageName=data#categories'.format(cfg.absolute_url())),
+                (self.developers, self.portal.contacts.get('orgs-searches').absolute_url())):
+            rendered = obj.restrictedTraverse('@@actions_panel')(useIcons=False)
+            self.assertTrue('apButtonAction_backLink' in rendered)
+            self.assertTrue("window.open('{0}', '_parent')".format(back_url) in rendered)
+            rendered = obj.restrictedTraverse('@@actions_panel')(useIcons=True)
+            self.assertFalse('apButtonAction_backLink' in rendered)
+        # the panel shows the "Back" button when it is the only action
+        self.changeUser('pmManager')
+        rendered = pod_template.restrictedTraverse('@@actions_panel')(useIcons=False)
+        self.assertTrue('apButtonAction_backLink' in rendered)
+        self.assertFalse('apButtonAction_edit' in rendered)
 
     def test_pm_UsedLabelCanNotBeRemoved(self):
         """A ftw.labels label that is used on an item can not be removed."""
