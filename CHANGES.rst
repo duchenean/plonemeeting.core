@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingConfig._check_wf_used_in_config`` compares the complete state id
+  in a state field, so ``accepted`` does not match ``accepted_out_of_meeting``,
+  and a state field does not match a transition id. It reads every value of
+  a multivalued datagrid column. ``ITEM_WF_STATE_ATTRS`` holds
+  ``itemRestrictedCopyGroupsStates``, ``labelsConfig/edit_states`` and
+  ``labelsConfig/view_states`` too. New test ``test_pm_WFAttrsConstantsComplete``.
+  [duchenean]
+
 - The item edit form writes ``manually_linked_items`` with
   ``MeetingItem.setManuallyLinkedItems``, so the linked items link back to
   the item, and an unlinked item loses its links. A z3c.form data manager

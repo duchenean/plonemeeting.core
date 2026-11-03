@@ -43,8 +43,12 @@ from plonemeeting.core.config import DEFAULT_LIST_TYPES
 from plonemeeting.core.config import DEFAULT_MEETING_COLUMNS
 from plonemeeting.core.config import EXECUTE_EXPR_VALUE
 from plonemeeting.core.config import ITEM_ICON_COLORS
+from plonemeeting.core.config import ITEM_WF_STATE_ATTRS
+from plonemeeting.core.config import ITEM_WF_TRANSITION_ATTRS
 from plonemeeting.core.config import ITEMTEMPLATESMANAGERS_GROUP_SUFFIX
 from plonemeeting.core.config import MEETING_REMOVE_MOG_WFA
+from plonemeeting.core.config import MEETING_WF_STATE_ATTRS
+from plonemeeting.core.config import MEETING_WF_TRANSITION_ATTRS
 from plonemeeting.core.config import MEETINGMANAGERS_GROUP_SUFFIX
 from plonemeeting.core.config import NO_TRIGGER_WF_TRANSITION_UNTIL
 from plonemeeting.core.config import PMMessageFactory as _
@@ -53,6 +57,7 @@ from plonemeeting.core.config import TOOL_FOLDER_SEARCHES
 from plonemeeting.core.config import WriteHarmlessConfig
 from plonemeeting.core.config import WriteRiskyConfig
 from plonemeeting.core.content.meeting import default_committees
+from plonemeeting.core.content.meetingconfig import _at_to_dx
 from plonemeeting.core.content.meetingconfig import IMeetingConfig
 from plonemeeting.core.events import _itemAnnexTypes
 from plonemeeting.core.interfaces import IConfigElement
@@ -67,6 +72,7 @@ from zope.event import notify
 from zope.i18n import translate
 from zope.lifecycleevent import Attributes
 from zope.lifecycleevent import ObjectModifiedEvent
+from zope.schema import getFieldsInOrder
 
 
 MC_GROUP_SUFFIXES = (
@@ -2805,6 +2811,112 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertFalse(item.showMeetingManagerReservedField('text_check_list'))
         self.assertTrue(item.attribute_is_used('notes'))
         self.assertFalse(item.mayQuickEdit('notes'))
+
+    def test_pm_WFAttrsConstantsComplete(self):
+        """Every field or datagrid column that uses an item or meeting state or
+           transition vocabulary is in ITEM_WF_STATE_ATTRS,
+           ITEM_WF_TRANSITION_ATTRS, MEETING_WF_STATE_ATTRS or
+           MEETING_WF_TRANSITION_ATTRS."""
+        def _dx_attrs(attrs):
+            return ['/'.join([_at_to_dx(attr.split('/')[0])] + attr.split('/')[1:])
+                    for attr in attrs]
+        vocab_prefix = 'plonemeeting.core.vocabularies.'
+        vocab_to_attrs = {
+            'item_states_vocabulary': _dx_attrs(ITEM_WF_STATE_ATTRS),
+            'item_auto_sent_to_other_mc_states_vocabulary': _dx_attrs(ITEM_WF_STATE_ATTRS),
+            'meeting_states_vocabulary': _dx_attrs(MEETING_WF_STATE_ATTRS),
+            'item_transitions_vocabulary': _dx_attrs(ITEM_WF_TRANSITION_ATTRS),
+            'executable_item_actions_vocabulary': _dx_attrs(ITEM_WF_TRANSITION_ATTRS),
+            'item_events_vocabulary': _dx_attrs(ITEM_WF_TRANSITION_ATTRS),
+            'meeting_transitions_vocabulary': _dx_attrs(MEETING_WF_TRANSITION_ATTRS),
+            'meeting_events_vocabulary': _dx_attrs(MEETING_WF_TRANSITION_ATTRS),
+            'all_transitions_vocabulary': _dx_attrs(
+                ITEM_WF_TRANSITION_ATTRS + MEETING_WF_TRANSITION_ATTRS)}
+
+        def _vocab_name(field):
+            field = getattr(field, 'value_type', None) or field
+            return getattr(field, 'vocabularyName', None)
+
+        checked = []
+        for field_name, field in getFieldsInOrder(IMeetingConfig):
+            row_schema = getattr(getattr(field, 'value_type', None), 'schema', None)
+            if row_schema is not None:
+                candidates = [('{0}/{1}'.format(field_name, col_name), _vocab_name(column))
+                              for col_name, column in getFieldsInOrder(row_schema)]
+            else:
+                candidates = [(field_name, _vocab_name(field))]
+            for attr, vocab in candidates:
+                if not vocab or not vocab.startswith(vocab_prefix):
+                    continue
+                vocab = vocab[len(vocab_prefix):]
+                if vocab in vocab_to_attrs:
+                    checked.append(attr)
+                    self.assertTrue(attr in vocab_to_attrs[vocab],
+                                    '"{0}" using vocabulary "{1}" is not listed'.format(attr, vocab))
+        # the test really checked something
+        self.assertTrue('item_restricted_copy_groups_states' in checked)
+        self.assertTrue('labels_config/view_states' in checked)
+        self.assertTrue('power_observers/meeting_states' in checked)
+
+    def test_pm_CheckWFUsedInConfigStateFields(self):
+        """MeetingConfig._check_wf_used_in_config compares the complete state id
+           in a state field, and checks every state field and state column."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        # no state field uses a state
+        for attr in ITEM_WF_STATE_ATTRS + MEETING_WF_STATE_ATTRS:
+            field_name = _at_to_dx(attr.split('/')[0])
+            if '/' in attr:
+                rows = deepcopy(getattr(cfg, field_name) or [])
+                for row in rows:
+                    row[attr.split('/')[1]] = []
+                setattr(cfg, field_name, rows)
+            else:
+                setattr(cfg, field_name, [])
+        self.assertIsNone(cfg._check_wf_used_in_config(removed_or_disabled_states=['accepted']))
+
+        item_wf = cfg.getItemWorkflow(True)
+
+        def _error(field_label_msgid):
+            return translate(
+                'state_or_transition_can_not_be_removed_in_use_config',
+                domain='PloneMeeting',
+                mapping={
+                    'state_or_transition': translate(
+                        safe_unicode(item_wf.states['accepted'].title),
+                        domain="plone",
+                        context=self.request),
+                    'cfg_field_name': translate(
+                        field_label_msgid,
+                        domain='PloneMeeting',
+                        context=self.request)},
+                context=self.request)
+
+        # a state that contains the removed state id is not in use
+        if self._check_wfa_available(['accepted_out_of_meeting']):
+            self._activate_wfas(('accepted_out_of_meeting', ))
+            item_wf = cfg.getItemWorkflow(True)
+            cfg.item_copy_groups_states = ['accepted_out_of_meeting']
+            self.assertIsNone(cfg._check_wf_used_in_config(removed_or_disabled_states=['accepted']))
+            cfg.item_copy_groups_states = ['accepted']
+            self.assertEqual(cfg._check_wf_used_in_config(removed_or_disabled_states=['accepted']),
+                             _error('PloneMeeting_label_itemCopyGroupsStates'))
+            cfg.item_copy_groups_states = []
+        # restricted copy groups states
+        cfg.item_restricted_copy_groups_states = ['accepted']
+        self.assertEqual(cfg._check_wf_used_in_config(removed_or_disabled_states=['accepted']),
+                         _error('PloneMeeting_label_itemRestrictedCopyGroupsStates'))
+        cfg.item_restricted_copy_groups_states = []
+        # states columns of labels_config
+        for col_name in ('view_states', 'edit_states'):
+            rows = deepcopy(cfg.labels_config)
+            rows[0][col_name] = ['accepted']
+            cfg.labels_config = rows
+            self.assertEqual(cfg._check_wf_used_in_config(removed_or_disabled_states=['accepted']),
+                             _error('PloneMeeting_label_labelsConfig'))
+            rows[0][col_name] = []
+            cfg.labels_config = rows
+        self.assertIsNone(cfg._check_wf_used_in_config(removed_or_disabled_states=['accepted']))
 
     def test_pm_UsingGroupsMeetingAccess(self):
         """Make sure when MeetingConfig.usingGroups is defined that user does not

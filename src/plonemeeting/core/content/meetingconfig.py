@@ -4616,24 +4616,37 @@ class MeetingConfig(Container):
         for attr in cfg_item_wf_attrs + cfg_meeting_wf_attrs:
             # if attr contains a "/" it means it is a column of a datagridfield
             dx_attr = _at_to_dx(attr.split("/")[0])
-            # manage case where item state direclty equal value
-            # or value contains item state, like 'suffix_profile_prereviewers'
             values = getattr(self, dx_attr) or []
             # guard against string value (AT LinesField coerced strings to tuples; DX stores as-is)
             if isinstance(values, six.string_types):
                 values = [values]
             if "/" in attr:
                 col_name = attr.split("/")[1]
-                values = [row[col_name] for row in values]
-                # manage multivalued columns (str is iterable in Py3, exclude it)
-                if values and isinstance(values[0], (list, tuple)):
-                    values = itertools.chain.from_iterable(values)
-            crossed_states = [v for v in values
-                              for r in removed_or_disabled_states
-                              if r in v]
-            crossed_transitions = [v for v in values
-                                   for r in removed_or_disabled_transitions
-                                   if r in v]
+                # Make one list of the column values of every row.
+                # A multivalued column gives a list for each row.
+                col_values = [row.get(col_name) for row in values]
+                values = []
+                for col_value in col_values:
+                    if isinstance(col_value, (list, tuple)):
+                        values.extend(col_value)
+                    elif col_value:
+                        values.append(col_value)
+            if attr in ITEM_WF_STATE_ATTRS or attr in MEETING_WF_STATE_ATTRS:
+                # A state field stores complete state ids.
+                # Compare the complete id, so 'accepted' does not match 'accepted_out_of_meeting'.
+                crossed_states = [v for v in values
+                                  if v in removed_or_disabled_states]
+                crossed_transitions = []
+            else:
+                # A transition field value can contain a transition id
+                # ('item_state_changed_accept', 'MeetingItem.accept') or a state id
+                # ('backTo_itemfrozen_from_returned_to_proposing_group').
+                crossed_states = [v for v in values
+                                  for r in removed_or_disabled_states
+                                  if r in v]
+                crossed_transitions = [v for v in values
+                                       for r in removed_or_disabled_transitions
+                                       if r in v]
             if crossed_states or crossed_transitions:
                 crossed_value = (crossed_states + crossed_transitions)[0]
                 if attr in cfg_item_wf_attrs and not crossed_value.startswith("Meeting."):
