@@ -1577,11 +1577,11 @@ class testAnnexes(PloneMeetingTestCase):
         annex_infos = get_categorized_elements(item, uids=[annex.UID()])
         annex_content = CategorizedContent(item, annex_infos[0])
         column = ActionsColumn(self.portal, self.request, self)
-        self.assertFalse('@@historyview' in column.renderCell(annex_content))
+        self.assertFalse('@@contenthistorypopup' in column.renderCell(annex_content))
         self.changeUser('pmManager')
-        self.assertFalse('@@historyview' in column.renderCell(annex_content))
+        self.assertFalse('@@contenthistorypopup' in column.renderCell(annex_content))
         self.changeUser('admin')
-        self.assertTrue('@@historyview' in column.renderCell(annex_content))
+        self.assertTrue('@@contenthistorypopup' in column.renderCell(annex_content))
 
     def test_pm_annex_pretty_link_column_escaped(self):
         """The various elements displayed in PrettyLinkColumn are escaped to

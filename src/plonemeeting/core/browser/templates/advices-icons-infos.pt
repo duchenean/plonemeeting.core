@@ -124,8 +124,8 @@
                         <a title="History"
                            i18n:domain="plone"
                            i18n:attributes="title"
-                           href="@@historyview"
-                           tal:attributes="href string:${obj_absolute_url}/@@historyview">
+                           href="@@contenthistorypopup"
+                           tal:attributes="href string:${obj_absolute_url}/@@contenthistorypopup">
                             <img src="++resource++imio.actionspanel/history.gif"
                                  tal:attributes="src string:${portal_url}/++resource++imio.actionspanel/history.gif"/>
                         </a>
