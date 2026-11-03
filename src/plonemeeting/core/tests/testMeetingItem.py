@@ -9445,6 +9445,37 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertFalse(item.show_field('groups_in_charge_notes'))
         self.assertFalse(item.mayQuickEdit('groups_in_charge_notes'))
 
+    def test_pm_show_field_with_privacy_viewable(self):
+        """A field of an item that is not privacy viewable is not shown."""
+        # power observers may view the field "groups_in_charge_notes"
+        # but may not access the secret items
+        cfg = self.meetingConfig
+        self._enableField(['privacy', 'groups_in_charge_notes'])
+        self._setPowerObserverStates(states=(self._stateMappingFor('itemcreated'), ))
+        cfg.restrict_access_to_secret_items = True
+        cfg.restrict_access_to_secret_items_to = ("powerobservers", )
+        self._setupItemFieldsConfig(
+            'groups_in_charge_notes',
+            view='python: utils.isPowerObserverForCfg(cfg)')
+        # create one public and two secret items
+        self.changeUser('pmCreator1')
+        public_item = self.create('MeetingItem')
+        secret_item = self.create('MeetingItem', privacy="secret")
+        secret_info_item = self.create('MeetingItem', privacy="secret_info")
+        self.changeUser('powerobserver1')
+        self.assertTrue(self.hasPermission(View, public_item))
+        self.assertTrue(self.hasPermission(View, secret_item))
+        self.assertTrue(self.hasPermission(View, secret_info_item))
+        self.assertTrue(public_item.show_field('groups_in_charge_notes'))
+        self.assertFalse(secret_item.show_field('groups_in_charge_notes'))
+        self.assertFalse(secret_info_item.show_field('groups_in_charge_notes'))
+        self.assertTrue(public_item.show_field(
+            'groups_in_charge_notes', check_is_privacy_viewable=False))
+        self.assertTrue(secret_item.show_field(
+            'groups_in_charge_notes', check_is_privacy_viewable=False))
+        self.assertTrue(secret_info_item.show_field(
+            'groups_in_charge_notes', check_is_privacy_viewable=False))
+
 
 def test_suite():
     from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite

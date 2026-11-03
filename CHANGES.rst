@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.show_field`` has the parameter
+  ``check_is_privacy_viewable=True``. A field of an item that is not privacy
+  viewable (``MeetingConfig.restrict_access_to_secret_items``) is not shown,
+  also in a POD template or another indirect access. ``mode`` is now the third
+  parameter. ``MeetingItem._isPrivacyViewablePreCheck`` holds the checks that
+  ``isPrivacyViewable`` and its cachekey share.
+  [duchenean]
+
 - ``MeetingItem.privacy`` has 4 new values: ``public_info``,
   ``public_advice``, ``secret_info`` and ``secret_advice``. A ``secret_*``
   item is secret like a ``secret`` item. The "sent to" icon of an item uses
