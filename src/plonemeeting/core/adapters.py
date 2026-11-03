@@ -5,6 +5,7 @@
 
 from __future__ import absolute_import, print_function
 
+from Acquisition import aq_base
 from appy.utils import No
 from appy.utils.diff import HtmlDiff
 from collective.compoundcriterion.adapters import NegativePersonalLabelsAdapter
@@ -119,10 +120,10 @@ class AnnexContentDeletableAdapter(APContentDeletableAdapter):
             if 'Owner' in member.getRolesInContext(self.context):
                 return True
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
         # check 'Delete objects' permission
-        mayDelete = super(AnnexContentDeletableAdapter, self).mayDelete()
+        mayDelete = super(AnnexContentDeletableAdapter, self).mayDelete(initiator=initiator)
         if not mayDelete:
             parent = self.context.getParentNode()
             # able to delete an annex/annexDecision if able to edit the parent
@@ -138,16 +139,20 @@ class AdviceContentDeletableAdapter(APContentDeletableAdapter):
       Manage the mayDelete for meetingadvice.
       Must have 'Delete objects' on the item.
       If advice was historized (advice was asked_again at least once), advice
-      is not deletable.
+      is not deletable, except with its item when the item is deleted.
     """
     def __init__(self, context):
         self.context = context
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
         # check 'Delete objects' permission
-        mayDelete = super(AdviceContentDeletableAdapter, self).mayDelete()
+        mayDelete = super(AdviceContentDeletableAdapter, self).mayDelete(initiator=initiator)
         if mayDelete:
+            # The user deletes the item. The item adapter checked this delete.
+            item = self.context.aq_inner.aq_parent
+            if initiator is not None and aq_base(initiator) is aq_base(item):
+                return mayDelete
             tool = api.portal.get_tool('portal_plonemeeting')
             if not tool.isManager(realManagers=True) and \
                getLastAction(getAdapter(self.context, IImioHistory, 'advice_given')):
@@ -159,25 +164,31 @@ class MeetingItemContentDeletableAdapter(APContentDeletableAdapter):
     """
       Manage the mayDelete for MeetingItem.
       Must have 'Delete objects' on the item.
+      When MeetingConfig.item_with_given_advice_is_not_deletable is True, an item
+      that is not in the initial state of its workflow and contains given advices
+      may only be deleted by a MeetingManager.
     """
     def __init__(self, context):
         self.context = context
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
         # check 'Delete objects' permission
-        mayDelete = super(MeetingItemContentDeletableAdapter, self).mayDelete()
+        mayDelete = super(MeetingItemContentDeletableAdapter, self).mayDelete(initiator=initiator)
         if mayDelete:
-            # check itemWithGivenAdviceIsNotDeletable
             tool = api.portal.get_tool('portal_plonemeeting')
             cfg = tool.getMeetingConfig(self.context)
             if cfg.item_with_given_advice_is_not_deletable and not tool.isManager(cfg):
-                # do we have any given advice?
-                # do not consider advices that are inherited
-                given_advices = [advice for advice in self.context.adviceIndex.values() if
-                                 not advice['inherited'] and not advice['type'] == NOT_GIVEN_ADVICE_VALUE]
-                if given_advices:
-                    return False
+                wfTool = api.portal.get_tool('portal_workflow')
+                item_wf = wfTool.getWorkflowsFor(self.context)[0]
+                if self.context.query_state() != item_wf.initial_state:
+                    # do we have any given advice?
+                    # do not consider advices that are inherited
+                    given_advices = [
+                        advice for advice in self.context.adviceIndex.values()
+                        if not advice['inherited'] and not advice['type'] == NOT_GIVEN_ADVICE_VALUE]
+                    if given_advices:
+                        return False
         return mayDelete
 
 
@@ -191,9 +202,9 @@ class MeetingContentDeletableAdapter(APContentDeletableAdapter):
     def __init__(self, context):
         self.context = context
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
-        res = super(MeetingContentDeletableAdapter, self).mayDelete()
+        res = super(MeetingContentDeletableAdapter, self).mayDelete(initiator=initiator)
         if res:
             if self.context.number_of_items() != 0:
                 tool = api.portal.get_tool('portal_plonemeeting')
@@ -210,9 +221,9 @@ class OrgContentDeletableAdapter(APContentDeletableAdapter):
     def __init__(self, context):
         self.context = context
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
-        if not super(OrgContentDeletableAdapter, self).mayDelete():
+        if not super(OrgContentDeletableAdapter, self).mayDelete(initiator=initiator):
             return False
 
         if self.context == get_own_organization():
@@ -229,9 +240,9 @@ class PODTemplateContentDeletableAdapter(APContentDeletableAdapter):
     def __init__(self, context):
         self.context = context
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
-        res = super(PODTemplateContentDeletableAdapter, self).mayDelete()
+        res = super(PODTemplateContentDeletableAdapter, self).mayDelete(initiator=initiator)
         if res and not check_zope_admin():
             res = False
         return res
@@ -244,9 +255,9 @@ class MeetingConfigContentDeletableAdapter(APContentDeletableAdapter):
     def __init__(self, context):
         self.context = context
 
-    def mayDelete(self, **kwargs):
+    def mayDelete(self, initiator=None, **kwargs):
         '''See docstring in interfaces.py.'''
-        res = super(MeetingConfigContentDeletableAdapter, self).mayDelete()
+        res = super(MeetingConfigContentDeletableAdapter, self).mayDelete(initiator=initiator)
         if res and not check_zope_admin():
             res = False
         return res

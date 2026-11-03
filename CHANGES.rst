@@ -5,6 +5,22 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- An item that contains a given advice may be deleted. The deletion raised
+  ``Unauthorized``, because ``AdviceContentDeletableAdapter`` refused the given
+  advice. Each ``IContentDeletable`` adapter takes the ``initiator`` of the
+  delete and passes it to its parent class. The advice adapter accepts a given
+  advice only when its item is the ``initiator``. A direct delete of a given
+  advice (``@@delete_givenuid``, ``manage_delObjects`` or a ``plone.restapi``
+  ``DELETE``) is refused. When
+  ``MeetingConfig.item_with_given_advice_is_not_deletable`` is True, an item in
+  the initial state of its workflow may be deleted, also with given advices.
+  [duchenean]
+
+- The generation links send the POD template form with ``GET`` to
+  ``@@document-generation``. ``PMUtils`` does not escape the vocabulary values
+  for ``@@document-generation`` either.
+  [duchenean]
+
 - Only a Zope admin may delete a POD template of any kind (configurable,
   style, dashboard, ...) or a ``MeetingConfig``. A site Manager could delete
   them. A ``Meeting`` that contains items may be deleted by a user with the

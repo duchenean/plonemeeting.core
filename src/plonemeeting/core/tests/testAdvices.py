@@ -13,9 +13,11 @@ from collective.iconifiedcategory.utils import get_categorized_elements
 from datetime import datetime
 from datetime import timedelta
 from DateTime import DateTime
+from imio.actionspanel.interfaces import IContentDeletable
 from imio.helpers.cache import cleanRamCacheFor
 from imio.helpers.content import get_user_fullname
 from imio.helpers.content import richtextval
+from imio.helpers.content import uuidToObject
 from imio.history.interfaces import IImioHistory
 from imio.history.utils import getLastAction
 from imio.history.utils import getLastWFAction
@@ -2593,6 +2595,35 @@ class testAdvices(PloneMeetingTestCase):
         # some values are initialized when view is called (__call__)
         advices_icons_infos(adviceType=u'negative')
         self.assertFalse(advices_icons_infos.mayDelete(vendors_advice))
+
+    def test_pm_HistorizedAdviceNotDeletableDirectly(self):
+        """A historized advice is deleted with its item only.
+           A direct delete is refused, through @@delete_givenuid or through
+           manage_delObjects (a plone.restapi DELETE uses it)."""
+        item, dev_advice = self._setUpHistorizedAdvice()
+        self.changeUser('pmCreator1')
+        dev_advice.restrictedTraverse('@@change-advice-asked-again')()
+        self.assertTrue(getLastAction(getAdapter(dev_advice, IImioHistory, 'advice_given')))
+        # the adviser has the permission, the adapter refuses the delete
+        self.changeUser('pmAdviser1')
+        self.assertTrue(self.hasPermission(DeleteObjects, dev_advice))
+        adapter = IContentDeletable(dev_advice)
+        self.assertFalse(adapter.mayDelete())
+        self.assertFalse(adapter.mayDelete(initiator=dev_advice))
+        self.assertTrue(adapter.mayDelete(initiator=item))
+        self.assertRaises(Unauthorized,
+                          item.restrictedTraverse('@@delete_givenuid'),
+                          dev_advice.UID())
+        self.assertRaises(Unauthorized, item.manage_delObjects, [dev_advice.getId()])
+        self.assertTrue(dev_advice.getId() in item.objectIds())
+        # the advice is deleted with its item
+        self.changeUser('pmCreator1')
+        self.assertTrue(IContentDeletable(item).mayDelete())
+        item_uid = item.UID()
+        advice_uid = dev_advice.UID()
+        self.portal.restrictedTraverse('@@delete_givenuid')(item_uid)
+        self.assertIsNone(uuidToObject(item_uid, unrestricted=True))
+        self.assertIsNone(uuidToObject(advice_uid, unrestricted=True))
 
     def test_pm_AdviceHistorizedPreviewAccess(self):
         """By default only (Meeting)Managers may access an historized advice preview."""

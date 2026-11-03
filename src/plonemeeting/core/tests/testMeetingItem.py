@@ -31,6 +31,7 @@ from imio.helpers.content import richtextval
 from imio.helpers.content import uuidToObject
 from imio.helpers.utils import create_image_content
 from imio.history.interfaces import IImioHistory
+from imio.history.utils import getLastAction
 from imio.history.utils import getLastWFAction
 from imio.prettylink.interfaces import IPrettyLink
 # P6 migration: AMQP integration to be reimplemented in Stage D.
@@ -8180,44 +8181,87 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertTrue(item.item_reference)
 
     def test_pm_ItemNotDeletableWhenContainingGivenAdvices(self):
-        """If MeetingConfig.itemWithGivenAdviceIsNotDeletable is True,
-           an item containing given advices will not be deletable."""
+        """If MeetingConfig.item_with_given_advice_is_not_deletable is True,
+           an item that contains given advices is not deletable, except
+           in the initial state of the item workflow.
+           An item that is deletable is deleted with its given advices."""
         cfg = self.meetingConfig
+        # make sure a custom profile does not enable the "only_creator_may_delete" WFA
+        self._activate_wfas(())
         cfg.item_with_given_advice_is_not_deletable = True
         cfg.use_advices = True
-        cfg.setItemAdviceStates(['itemcreated'])
-        cfg.item_advice_edit_states = ['itemcreated']
-        cfg.item_advice_view_states = ['itemcreated']
-        self.changeUser('pmCreator1')
-        itemWithoutAdvice = self.create('MeetingItem')
-        itemWithNotGivenAdvice = self.create('MeetingItem')
-        itemWithNotGivenAdvice.optional_advisers = (self.vendors_uid, )
-        itemWithGivenAdvice = self.create('MeetingItem')
-        itemWithGivenAdvice.optional_advisers = (self.vendors_uid, )
-        itemWithGivenAdvice._update_after_edit()
-        self.changeUser('pmReviewer2')
-        createContentInContainer(itemWithGivenAdvice,
-                                 'meetingadvice',
-                                 **{'advice_group': self.vendors_uid,
-                                    'advice_type': u'positive',
-                                    'advice_hide_during_redaction': False,
-                                    'advice_comment': richtextval(u'My comment')})
-        # an item containing inherited advices may be deleted
-        self.changeUser('pmCreator1')
-        itemWithInheritedGivenAdvices = itemWithGivenAdvice.clone(
-            setCurrentAsPredecessor=True, inheritAdvices=True)
+        cfg.item_advice_states = [self._stateMappingFor('proposed')]
+        cfg.item_advice_edit_states = [self._stateMappingFor('proposed')]
+        cfg.item_advice_view_states = [self._stateMappingFor('proposed')]
+
+        def _create_items():
+            self.changeUser('pmCreator1')
+            itemWithoutAdvice = self.create('MeetingItem')
+            self.proposeItem(itemWithoutAdvice)
+            itemWithNotGivenAdvice = self.create('MeetingItem', optional_advisers=(self.vendors_uid, ))
+            self.proposeItem(itemWithNotGivenAdvice)
+            itemWithGivenAdvice = self.create('MeetingItem', optional_advisers=(self.vendors_uid, ))
+            self.proposeItem(itemWithGivenAdvice)
+            self.changeUser('pmReviewer2')
+            createContentInContainer(itemWithGivenAdvice,
+                                     'meetingadvice',
+                                     **{'advice_group': self.vendors_uid,
+                                        'advice_type': u'positive',
+                                        'advice_hide_during_redaction': False,
+                                        'advice_comment': richtextval(u'My comment')})
+            # an item containing inherited advices may be deleted
+            self.changeUser('pmCreator1')
+            itemWithInheritedGivenAdvices = itemWithGivenAdvice.clone(
+                setCurrentAsPredecessor=True, inheritAdvices=True)
+            self.proposeItem(itemWithInheritedGivenAdvices)
+            return [itemWithoutAdvice, itemWithNotGivenAdvice,
+                    itemWithGivenAdvice, itemWithInheritedGivenAdvices]
+
+        # we create 2 groups of items because we delete them with each config value
+        items1 = _create_items()
+        items2 = _create_items()
+        itemWithGivenAdvice1 = items1[2]
+        itemWithGivenAdvice2 = items2[2]
 
         # checks
+        self.changeUser('pmReviewer1')
         cfg.item_with_given_advice_is_not_deletable = False
-        self.assertTrue(IContentDeletable(itemWithoutAdvice).mayDelete())
-        self.assertTrue(IContentDeletable(itemWithNotGivenAdvice).mayDelete())
-        self.assertTrue(IContentDeletable(itemWithGivenAdvice).mayDelete())
-        self.assertTrue(IContentDeletable(itemWithInheritedGivenAdvices).mayDelete())
+        for item in items1 + items2:
+            self.assertTrue(IContentDeletable(item).mayDelete())
         cfg.item_with_given_advice_is_not_deletable = True
-        self.assertTrue(IContentDeletable(itemWithoutAdvice).mayDelete())
-        self.assertTrue(IContentDeletable(itemWithNotGivenAdvice).mayDelete())
-        self.assertFalse(IContentDeletable(itemWithGivenAdvice).mayDelete())
-        self.assertTrue(IContentDeletable(itemWithInheritedGivenAdvices).mayDelete())
+        for item in items1 + items2:
+            if item in (itemWithGivenAdvice1, itemWithGivenAdvice2):
+                self.assertFalse(IContentDeletable(item).mayDelete())
+            else:
+                self.assertTrue(IContentDeletable(item).mayDelete())
+        # when set back to "itemcreated", item is always deletable
+        # the advice is historized when the item leaves the advice states
+        for item in items1 + items2:
+            self.backToState(item, 'itemcreated')
+        advice1 = itemWithGivenAdvice1.getAdviceObj(self.vendors_uid)
+        advice2 = itemWithGivenAdvice2.getAdviceObj(self.vendors_uid)
+        self.assertTrue(getLastAction(getAdapter(advice1, IImioHistory, 'advice_given')))
+        self.assertTrue(getLastAction(getAdapter(advice2, IImioHistory, 'advice_given')))
+        self.changeUser('pmCreator1')
+        # the given advice may not be deleted alone
+        self.assertFalse(IContentDeletable(advice1).mayDelete())
+        cfg.item_with_given_advice_is_not_deletable = False
+        for item in items1:
+            self.assertTrue(IContentDeletable(item).mayDelete())
+        # actually delete items, given advices are deleted with their item
+        for item in items1:
+            item_uid = item.UID()
+            self.portal.restrictedTraverse('@@delete_givenuid')(item_uid)
+            self.assertFalse(uuidToObject(item_uid, unrestricted=True))
+        self.assertFalse(uuidToObject(advice1.UID(), unrestricted=True))
+        cfg.item_with_given_advice_is_not_deletable = True
+        for item in items2:
+            self.assertTrue(IContentDeletable(item).mayDelete())
+        for item in items2:
+            item_uid = item.UID()
+            self.portal.restrictedTraverse('@@delete_givenuid')(item_uid)
+            self.assertFalse(uuidToObject(item_uid, unrestricted=True))
+        self.assertFalse(uuidToObject(advice2.UID(), unrestricted=True))
 
     def test_pm_ShowObservations(self):
         """By default, MeetingItem.showObservations returns True but
