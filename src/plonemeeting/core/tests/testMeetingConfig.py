@@ -1984,28 +1984,45 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertFalse('apButtonAction_edit' in rendered)
 
     def test_pm_UsedLabelCanNotBeRemoved(self):
-        """A ftw.labels label that is used on an item can not be removed."""
+        """A ftw.labels label that is used on an item or in the MeetingConfig can not be removed."""
         self._enableField('labels')
         cfg = self.meetingConfig
         self.changeUser('pmManager')
         item = self.create('MeetingItem')
+        label_id = 'personal-label'
         # add a label
         labelingview = item.restrictedTraverse('@@labeling')
-        self.request.form['activate_labels'] = ['label']
-        labelingview.update()
+        self.request.form['label_id'] = label_id
+        self.request.form['active'] = 'False'
+        labelingview.pers_update()
         item_labeling = ILabeling(item)
-        self.assertEqual(item_labeling.storage, {'label': []})
+        self.assertEqual(item_labeling.storage, {label_id: ['pmManager']})
         jar = ILabelJar(cfg)
-        self.assertTrue('label' in jar.storage)
+        self.assertTrue(label_id in jar.storage)
         # trying to remove a used label will redirect and show a message
         # but the label is not removed
-        jar.remove(label_id='label')
-        self.assertTrue('label' in jar.storage)
-        self.request.form['activate_labels'] = []
-        labelingview.update()
+        jar.remove(label_id=label_id)
+        self.assertTrue(label_id in jar.storage)
+        self.request.form['active'] = 'True'
+        labelingview.pers_update()
         self.assertEqual(item_labeling.storage, {})
-        self.assertTrue(jar.remove(label_id='label'))
-        self.assertFalse('label' in jar.storage)
+        self.assertTrue(jar.remove(label_id=label_id))
+        self.assertFalse(label_id in jar.storage)
+        # same if used in MeetingConfig.labels_config
+        label_id = 'label'
+        config = list(cfg.labels_config)
+        new_config = deepcopy(config[0])
+        new_config['label_id'] = label_id
+        config.append(new_config)
+        cfg.labels_config = config
+        self.assertTrue(label_id in jar.storage)
+        # try to remove, still there
+        jar.remove(label_id=label_id)
+        self.assertTrue(label_id in jar.storage)
+        # remove from labels_config, will be removable from jar
+        cfg.labels_config = [config[0]]
+        jar.remove(label_id=label_id)
+        self.assertFalse(label_id in jar.storage)
 
     def test_pm_ConfigModifiedWhenFTWLabelManaged(self):
         """MeetingConfig is modified when a label is added/updated/removed.

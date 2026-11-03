@@ -5,6 +5,10 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- A label used in ``MeetingConfig.labels_config`` can not be removed from the
+  label jar.
+  [duchenean]
+
 - An image in a rich text field of a meeting content gets
   ``loading="lazy"``. The ``resolveuid_and_caption`` output filter is
   overridden for ``IMeetingContent``. It keeps a ``loading`` value that is
