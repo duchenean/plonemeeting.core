@@ -3598,6 +3598,31 @@ BooleanVocabularyFactory = BooleanVocabulary()
 
 
 @implementer(IVocabularyFactory)
+class LabelsConfigUpdateLocalRolesVocabulary(object):
+    """Vocabulary for the labels_config.update_local_roles column:
+       - '0': no update (default);
+       - '1': update the local roles;
+       - '2': update the labels access cache only."""
+
+    def __call__(self, context):
+        """The terms do not depend on p_context.
+           p_context can be a row of the DataGridField."""
+        request = getattr(context, 'REQUEST', None) or getRequest()
+        terms = []
+        for value, msgid in (('0', 'boolean_value_false'),
+                             ('1', 'boolean_value_true'),
+                             ('2', 'labels_config_update_labels_access_cache')):
+            terms.append(
+                SimpleTerm(value,
+                           value,
+                           translate(msgid, domain='PloneMeeting', context=request)))
+        return SimpleVocabulary(terms)
+
+
+LabelsConfigUpdateLocalRolesVocabularyFactory = LabelsConfigUpdateLocalRolesVocabulary()
+
+
+@implementer(IVocabularyFactory)
 class CommitteesEnabledVocabulary(object):
     """Vocabulary for committees.enabled column.
     Replaces AT instance method: MeetingConfig.listCommitteesEnabled

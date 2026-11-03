@@ -748,7 +748,7 @@ class ILabelsConfigRowSchema(Interface):
     update_local_roles = schema.Choice(
         title=_(u'Labels config update local roles?'),
         description=_(u'labels_config_update_local_roles_col_description'),
-        vocabulary=u'plonemeeting.core.vocabularies.boolean_vocabulary',
+        vocabulary=u'plonemeeting.core.vocabularies.labels_config_update_local_roles_vocabulary',
         required=False,
     )
 

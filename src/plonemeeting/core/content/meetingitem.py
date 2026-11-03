@@ -4767,8 +4767,9 @@ class MeetingItem(Container):
 
     def _bypass_write_perm_check_for(self, fieldName):
         """See docstring in interfaces.py"""
-        item = self.getSelf()
-        return item.adapted().show_field(fieldName, mode='edit')
+        if fieldName in CONFIGURABLE_FIELD_NAMES:
+            item = self.getSelf()
+            return item.adapted().show_field(fieldName, mode='edit')
 
     def _bypass_quick_edit_notify_modified_for(self, fieldName):
         """See docstring in interfaces.py"""
@@ -7287,7 +7288,7 @@ class MeetingItem(Container):
             cache = getattr(self, ITEM_LABELS_ACCESS_CACHE_ATTR)
             cache.update(
                 compute_labels_access(
-                    adapter, cfg, item=self, item_state=self.query_state()))
+                    adapter, cfg, item=self, item_state=item_state))
 
     def _updateCommitteeEditorsLocalRoles(self, cfg, item_state):
         '''Add local roles depending on MeetingConfig.committees.'''
@@ -8330,20 +8331,24 @@ class MeetingItem(Container):
     def may_view_follow_up(self,
                            field_name='needed_follow_up',
                            label_ids=('needed-follow-up', 'provided-follow-up'),
+                           restricted=False,
                            suffixes=[]):
-        """Helper methods for default view access to followUp related fields."""
+        """Helper methods for default view access to followUp related fields.
+           MeetingManagers may always view the fields.
+           When p_restricted is True, members of the proposing group may view
+           the fields, only the members of p_suffixes if given.
+           When p_restricted is False, users who may view one of the
+           p_label_ids labels may view the fields."""
         tool = api.portal.get_tool('portal_plonemeeting')
         cfg = tool.getMeetingConfig(self)
         if tool.isManager(realManagers=True):
             return True
-        is_manager = tool.isManager(cfg)
-        # same condition for any field
-        # must have relevant labels and MeetingManager or proposing group member
-        if (not fieldIsEmpty(field_name, self) or
-            get_labels(self, label_ids=label_ids)) and \
-           (is_manager or tool.user_is_in_org(
-                org_uid=self.getProposingGroup(), suffixes=suffixes)):
+        if tool.isManager(cfg):
             return True
+        if restricted:
+            return tool.user_is_in_org(
+                org_uid=self.getProposingGroup(), suffixes=suffixes)
+        return bool(get_labels(self, label_ids=label_ids, only_viewable=True))
 
     def may_edit_follow_up(self,
                            field_name='needed_follow_up',

@@ -5,6 +5,21 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The access to the follow-up fields follows the follow-up labels.
+  ``MeetingItem.may_view_follow_up``, used in
+  ``MeetingConfig.item_fields_config``, gives access to the users who may view
+  the ``needed-follow-up`` or ``provided-follow-up`` label, and to the
+  MeetingManagers. With ``restricted=True``, it gives access to the members of
+  the proposing group instead (to ``suffixes`` if given).
+  ``ftw_labels.utils.get_labels`` takes ``only_viewable`` and
+  ``only_editable``. ``MeetingItem._bypass_write_perm_check_for`` applies to
+  ``CONFIGURABLE_FIELD_NAMES`` only. ``utils._base_extra_expr_ctx`` gives
+  ``obj``. The labels access cache stores booleans.
+  ``MeetingConfig.labels_config.update_local_roles`` takes a third value,
+  ``2``: it updates the labels access cache only, which is enough for a label
+  whose access depends on another label. A Plone 4 row with ``2`` is valid.
+  [duchenean]
+
 - A user who may only view an item does not get the permission to add images
   to it. ``groups_in_charge_notes``, ``needed_follow_up`` and
   ``provided_follow_up`` have the ``View`` write permission, because

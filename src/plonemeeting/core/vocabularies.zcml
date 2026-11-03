@@ -187,6 +187,8 @@
   <!-- MeetingConfig DX schema vocabularies (delegates to MeetingConfig list* methods) -->
   <utility component=".vocabularies.BooleanVocabularyFactory"
            name="plonemeeting.core.vocabularies.boolean_vocabulary" />
+  <utility component=".vocabularies.LabelsConfigUpdateLocalRolesVocabularyFactory"
+           name="plonemeeting.core.vocabularies.labels_config_update_local_roles_vocabulary" />
   <utility component=".vocabularies.CommitteesEnabledVocabularyFactory"
            name="plonemeeting.core.vocabularies.committees_enabled_vocabulary" />
   <utility component=".vocabularies.AnnexesBatchActionsVocabularyFactory"
