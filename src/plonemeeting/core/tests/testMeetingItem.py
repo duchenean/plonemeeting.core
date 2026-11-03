@@ -7722,6 +7722,29 @@ class testMeetingItem(PloneMeetingTestCase):
             )
             in IPrettyLink(item2).getLink())
 
+    def test_pm_SentToOtherMCIconUsesTheBasePrivacy(self):
+        """An "info" or "advice" privacy has no icon of its own.
+           The "sent to" icon uses the icon of the base privacy."""
+        cfg = self.meetingConfig
+        cfg2 = self.meetingConfig2
+        cfg2_id = cfg2.getId()
+        self._enableField('privacy', cfg=cfg2)
+        cfg.setItemManualSentToOtherMCStates([self._stateMappingFor('itemcreated')])
+        self.changeUser('pmManager')
+        item = self.create('MeetingItem')
+        item.other_meeting_configs_clonable_to = (cfg2_id, )
+        item2 = item.cloneToOtherMeetingConfig(cfg2_id)
+        for privacy, icon in (('public', 'clone_to_other_mc_public.png'),
+                              ('public_info', 'clone_to_other_mc_public.png'),
+                              ('public_advice', 'clone_to_other_mc_public.png'),
+                              ('secret_heading', 'clone_to_other_mc_secret_heading.png'),
+                              ('secret_info', 'clone_to_other_mc_secret.png'),
+                              ('secret_advice', 'clone_to_other_mc_secret.png')):
+            item2.privacy = privacy
+            item2.reindexObject()
+            icons = [name for name, msg in IPrettyLink(item)._leadingIcons()]
+            self.assertTrue(icon in icons, (privacy, icons))
+
     def test_pm_GetLinkCachingInvalidatedWhenItemSentToAnotherMC(self):
         """The imio.prettylink getLink caching is overrided and is invalidated when the
            predecessor from another MC is modified.  Indeed an icon displays informations

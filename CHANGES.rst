@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.privacy`` has 4 new values: ``public_info``,
+  ``public_advice``, ``secret_info`` and ``secret_advice``. A ``secret_*``
+  item is secret like a ``secret`` item. The "sent to" icon of an item uses
+  the icon of the base privacy (``public`` or ``secret``). The P4 to P6 import
+  accepts these values in ``MeetingConfig.selectable_privacies`` and on the
+  items. When the MeetingConfig does not offer the value of an item any more,
+  the import uses the base privacy.
+  [duchenean]
+
 - The advice popup shows the proposing group comment also when the advice is
   hidden during redaction.
   [duchenean]

@@ -527,7 +527,11 @@ class ItemPrettyLinkAdapter(PrettyLinkAdapter):
             iconName = emergency and "clone_to_other_mc_emergency" or "clone_to_other_mc"
             # manage the otherMeetingConfigsClonableToPrivacy
             if 'privacy' in clonedToOtherMC.used_item_attributes:
-                iconName += "_{0}".format(clonedBrain.privacy)
+                # an "info" or "advice" privacy uses the icon of its base privacy
+                icon_privacy = clonedBrain.privacy
+                if not icon_privacy.endswith('_heading'):
+                    icon_privacy = icon_privacy.split('_')[0]
+                iconName += "_{0}".format(icon_privacy)
                 msg = msg + u' ({0})'.format(translate(clonedBrain.privacy,
                                                        domain="PloneMeeting",
                                                        context=self.request))

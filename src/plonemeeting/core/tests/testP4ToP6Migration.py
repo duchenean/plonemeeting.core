@@ -1017,6 +1017,45 @@ class TestContainers(PloneMeetingTestCase):
         data["privacy"] = {"title": u"Closed door", "token": "secret"}
         self._importer().global_obj_hook_before_deserializing(item, data)
         self.assertEqual(data["privacy"], "secret")
+        # an info or advice privacy falls back to its base privacy
+        for privacy, fallback in (("public_info", "public"),
+                                  ("public_advice", "public"),
+                                  ("secret_info", "secret"),
+                                  ("secret_advice", "secret")):
+            data["privacy"] = {"title": privacy, "token": privacy}
+            self._importer().global_obj_hook_before_deserializing(item, data)
+            self.assertEqual(data["privacy"], fallback)
+
+    def test_the_info_and_advice_privacies_are_imported(self):
+        """A 4.3 MeetingConfig and its items can use the "info" and
+           "advice" privacies."""
+        from plone.restapi.interfaces import IDeserializeFromJson
+        from plone.restapi.interfaces import IFieldDeserializer
+        from zope.component import getMultiAdapter
+        cfg = self.meetingConfig
+        privacies = ["public", "public_info", "public_advice",
+                     "secret", "secret_info", "secret_advice"]
+        self.changeUser("siteadmin")
+        field = IMeetingConfig["selectable_privacies"]
+        deserializer = getMultiAdapter((field, cfg, self.request),
+                                       IFieldDeserializer)
+        self.assertEqual(deserializer(privacies), privacies)
+        cfg.selectable_privacies = privacies
+        self.changeUser("pmCreator1")
+        item = self.create("MeetingItem")
+        self.changeUser("siteadmin")
+        for privacy in privacies:
+            data = {"@id": item.absolute_url(),
+                    "@type": item.portal_type,
+                    "id": item.getId(),
+                    "privacy": {"title": privacy, "token": privacy}}
+            self._importer().global_obj_hook_before_deserializing(item, data)
+            self.assertEqual(data["privacy"], privacy)
+            deserializer = getMultiAdapter((item, self.request),
+                                           IDeserializeFromJson)
+            deserializer(validate_all=False,
+                         data={"privacy": data["privacy"]})
+            self.assertEqual(item.privacy, privacy)
 
     def test_a_category_the_config_does_not_have_leaves_the_item(self):
         """A site that ran for ten years holds items whose category was

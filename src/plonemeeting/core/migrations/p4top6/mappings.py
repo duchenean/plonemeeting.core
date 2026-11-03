@@ -501,12 +501,16 @@ MEETINGCONFIG_RAW_FIELDS = ("used_poll_types",
                             "historized_item_attributes")
 
 # A value the new site does not offer, and the value to use instead.
-# A 4.3 MeetingConfig can drop a privacy while items keep it; a heading
-# privacy is a sub-kind of the base one, so the base one is kept and the
-# item stays as closed as it was.
+# A 4.3 MeetingConfig can drop a privacy while items keep it; a heading,
+# info or advice privacy is a sub-kind of the base one, so the base one
+# is kept and the item stays as closed as it was.
 CHOICE_FALLBACKS = {
     "privacy": {"public_heading": "public",
-                "secret_heading": "secret"},
+                "public_info": "public",
+                "public_advice": "public",
+                "secret_heading": "secret",
+                "secret_info": "secret",
+                "secret_advice": "secret"},
 }
 
 
