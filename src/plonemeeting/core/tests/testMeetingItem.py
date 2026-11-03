@@ -6879,6 +6879,40 @@ class testMeetingItem(PloneMeetingTestCase):
         image_resolveuid = "resolveuid/%s" % newItem.objectValues()[0].UID()
         self.assertEqual(newItem.decision.raw, text_pattern % image_resolveuid)
 
+    def test_pm_ItemTemplateAnnex(self):
+        """We can use (decision) annexes in an item template and in a recurring
+           item. They are duplicated into the item created from it."""
+        # add annexes to the default item template
+        cfg = self.meetingConfig
+        self.changeUser('templatemanager1')
+        default_template = cfg.itemtemplates.get(ITEM_DEFAULT_TEMPLATE_ID)
+        self.assertTrue(self.tool.showAnnexesTab(default_template))
+        self.addAnnex(default_template)
+        self.addAnnex(default_template, relatedTo='item_decision')
+        # add annexes to the default recurring item
+        self.changeUser('siteadmin')
+        recurring_item = cfg.recurringitems.objectValues()[0]
+        self.assertTrue(self.tool.showAnnexesTab(recurring_item))
+        self.addAnnex(recurring_item)
+        self.addAnnex(recurring_item, relatedTo='item_decision')
+        # the decision annexes section is shown on the recurring item
+        view = recurring_item.restrictedTraverse('@@categorized-annexes')
+        view._update()
+        self.assertTrue(view.showDecisionAnnexesSection())
+        # create an item using the default_template
+        self.changeUser('pmCreator1')
+        pm_folder = self.getMeetingFolder()
+        view = pm_folder.restrictedTraverse('@@createitemfromtemplate')
+        new_item = view.createItemFromTemplate(default_template.UID())
+        self.assertEqual(len(get_annexes(new_item, portal_types=['annex'])), 1)
+        self.assertEqual(len(get_annexes(new_item, portal_types=['annexDecision'])), 1)
+        # create a meeting, the recurring item has annexes
+        self.changeUser('pmManager')
+        meeting = self.create('Meeting')
+        rec_item = meeting.get_items(ordered=True)[0]
+        self.assertEqual(len(get_annexes(rec_item, portal_types=['annex'])), 1)
+        self.assertEqual(len(get_annexes(rec_item, portal_types=['annexDecision'])), 1)
+
     def test_pm_ItemTemplateDefaultProposingGroup(self):
         """If a primary_organization is defined for a userid, then it is used
            as default proposingGroup when creating an item from a template for

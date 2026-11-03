@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- An item template and a recurring item can hold annexes and decision
+  annexes. The item created from them gets a copy of these annexes. A copy
+  in the same MeetingConfig keeps the annex types of its annexes. The
+  decision annexes section is shown on an item template and a recurring
+  item. The P4 to P6 import creates the annexes of the item templates and
+  recurring items.
+  [duchenean]
+
 - ``after_scan_change_annex_type_to`` of an annex type offers the annex
   types of the same kind: item and item decision annex types, meeting annex
   types or advice annex types (new vocabulary

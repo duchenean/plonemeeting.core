@@ -114,7 +114,8 @@ class CategorizedAnnexesView(CategorizedTabView):
     def showDecisionAnnexesSection(self):
         """Check if context contains decisionAnnexes or if there
            are some decisionAnnex annex types available in the configuration."""
-        if self.context.__class__.__name__ == 'MeetingItem' and \
+        # item templates and recurring items keep the 'MeetingItem' meta_type
+        if self.context.meta_type == 'MeetingItem' and \
             (get_annexes(self.context, portal_types=['annexDecision']) or
              self._showAddAnnexDecision or len(self.annexDecision_vocab)):
             return True

@@ -1166,6 +1166,60 @@ class TestContainers(PloneMeetingTestCase):
         brain = self.portal.portal_catalog(UID=item.UID())[0]
         self.assertEqual(brain.review_state, state_id)
 
+    def test_the_annexes_of_item_templates_and_recurring_items_are_imported(self):
+        """A 4.3 item template or recurring item can hold annexes and
+           decision annexes. collective.exportimport creates them in it."""
+        from base64 import b64encode
+        from collective.iconifiedcategory.utils import calculate_category_id
+        from plonemeeting.core.config import ITEM_DEFAULT_TEMPLATE_ID
+        from plonemeeting.core.utils import get_annexes
+        from uuid import uuid4
+        cfg = self.meetingConfig
+        self.changeUser("siteadmin")
+        template = cfg.itemtemplates.get(ITEM_DEFAULT_TEMPLATE_ID)
+        recurring_item = cfg.recurringitems.objectValues()[0]
+        annex_types = {
+            "annex": cfg.annexes_types.item_annexes.get(self.annexFileType),
+            "annexDecision": cfg.annexes_types.item_decision_annexes.get(
+                self.annexFileTypeDecision)}
+        annex_file = self._annex_file_content()
+        data = []
+        for container in (template, recurring_item):
+            for portal_type, annex_type in annex_types.items():
+                annex_id = "imported-%s" % portal_type.lower()
+                data.append({
+                    "@id": "%s/%s" % (container.absolute_url(), annex_id),
+                    "@type": portal_type,
+                    "UID": uuid4().hex,
+                    "id": annex_id,
+                    "title": u"Imported %s" % portal_type,
+                    "content_category": {
+                        "title": annex_type.Title(),
+                        "token": calculate_category_id(annex_type)},
+                    "file": {"data": b64encode(annex_file.data).decode(),
+                             "encoding": "base64",
+                             "filename": annex_file.filename,
+                             "content-type": "application/pdf"},
+                    "parent": {"@id": container.absolute_url(),
+                               "@type": container.portal_type,
+                               "UID": container.UID()}})
+        importer = self._importer()
+        importer.portal = self.portal
+        importer.limit = None
+        importer.commit = None
+        importer.handle_existing_content = 0
+        importer.import_old_revisions = False
+        importer.import_to_current_folder = False
+        added = importer.import_new_content(data)
+        importer.finish()
+        self.assertEqual(len(added), 4)
+        for container in (template, recurring_item):
+            for portal_type in ("annex", "annexDecision"):
+                annexes = get_annexes(container, portal_types=[portal_type])
+                self.assertEqual([annex.getId() for annex in annexes],
+                                 ["imported-%s" % portal_type.lower()])
+                self.assertEqual(annexes[0].file.data, annex_file.data)
+
     def test_a_category_the_config_does_not_have_leaves_the_item(self):
         """A site that ran for ten years holds items whose category was
            deleted, or belongs to another MeetingConfig. An item with no
