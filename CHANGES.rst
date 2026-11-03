@@ -5,6 +5,11 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.show_field`` returns True for a Manager when the field is used,
+  so a Manager may view and edit every field of
+  ``MeetingConfig.item_fields_config``.
+  [duchenean]
+
 - The access to the follow-up fields follows the follow-up labels.
   ``MeetingItem.may_view_follow_up``, used in
   ``MeetingConfig.item_fields_config``, gives access to the users who may view

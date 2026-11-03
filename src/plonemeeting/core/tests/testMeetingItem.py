@@ -9333,22 +9333,38 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertTrue(item.show_field('groups_in_charge_notes'))
         # even if item editable, field can be not editable if condition if False
         self.assertFalse(item.mayQuickEdit('groups_in_charge_notes'))
+        # bypass for Manager
+        self.changeUser('siteadmin')
+        self.assertTrue(item.show_field('groups_in_charge_notes') and
+                        item.mayQuickEdit('groups_in_charge_notes'))
         # group in charge can view and edit
         self.changeUser('pmObserver2')
         self.assertTrue(self.hasPermission(View, item))
         self.assertTrue(item.show_field('groups_in_charge_notes'))
         self.assertTrue(item.mayQuickEdit('groups_in_charge_notes'))
+        # bypass for Manager
+        self.changeUser('siteadmin')
+        self.assertTrue(item.show_field('groups_in_charge_notes') and
+                        item.mayQuickEdit('groups_in_charge_notes'))
         # with no group in charge
         self.changeUser('pmCreator1')
         item.groups_in_charge = []
         self.assertTrue(item.show_field('groups_in_charge_notes'))
         self.assertFalse(item.mayQuickEdit('groups_in_charge_notes'))
+        # bypass for Manager
+        self.changeUser('siteadmin')
+        self.assertTrue(item.show_field('groups_in_charge_notes') and
+                        item.mayQuickEdit('groups_in_charge_notes'))
         # make proposing group only able to edit
         self.changeUser('pmObserver2')
         self._setupItemFieldsConfig(
             'groups_in_charge_notes',
             edit='python: tool.user_is_in_org(org_uid=item.getProposingGroup())')
         self.assertFalse(item.mayQuickEdit('groups_in_charge_notes'))
+        # bypass for Manager
+        self.changeUser('siteadmin')
+        self.assertTrue(item.show_field('groups_in_charge_notes') and
+                        item.mayQuickEdit('groups_in_charge_notes'))
         self.changeUser('pmCreator1')
         self.assertTrue(item.mayQuickEdit('groups_in_charge_notes'))
         # wrong condition, will raise if used
@@ -9356,6 +9372,10 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertRaises(NameError, item.mayQuickEdit, 'groups_in_charge_notes')
         # does not raise if not used
         self._enableField(['groups_in_charge_notes'], enable=False)
+        self.assertFalse(item.mayQuickEdit('groups_in_charge_notes'))
+        # bypass for Manager not working if field not enabled
+        self.changeUser('siteadmin')
+        self.assertFalse(item.show_field('groups_in_charge_notes'))
         self.assertFalse(item.mayQuickEdit('groups_in_charge_notes'))
 
 

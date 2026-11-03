@@ -2309,8 +2309,11 @@ class MeetingItem(Container):
         '''See doc in interfaces.py.'''
         item = self.getSelf()
         if item.attribute_is_used(field_name):
-            # evaluate TAL expression
             tool = api.portal.get_tool('portal_plonemeeting')
+            # a Manager may always view and edit a used field
+            if tool.isManager(realManagers=True):
+                return True
+            # evaluate TAL expression
             cfg = tool.getMeetingConfig(item)
             return cfg.eval_tal_expr_for_field(item, field_name, mode=mode)
 
