@@ -5,6 +5,11 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.setManuallyLinkedItems`` ignores the UID of an item that does
+  not exist, for example an item removed between its selection and the save.
+  It gets the linked items with ``uuidToObject(unrestricted=True)``.
+  [duchenean]
+
 - An item template and a recurring item can hold annexes and decision
   annexes. The item created from them gets a copy of these annexes. A copy
   in the same MeetingConfig keeps the annex types of its annexes. The

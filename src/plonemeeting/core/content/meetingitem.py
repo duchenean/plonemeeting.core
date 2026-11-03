@@ -2836,57 +2836,48 @@ class MeetingItem(Container):
 
     def setManuallyLinkedItems(self, value, caching=True, **kwargs):
         '''Overrides the field 'manually_linked_items' mutator so we synchronize
-           field manuallyLinkedItems of every linked items...
-           We are using ZCatalog.unrestrictedSearchResults and ZCatalog.unrestrictedSearchResults
-           because current member could update manually linked items in which some are not viewable.'''
-        stored = self.manually_linked_items
+           field manually_linked_items of every linked items...
+           We are using uuidToObject with unrestricted=True because current member
+           could update manually linked items in which some are not viewable.'''
+        stored = self.manually_linked_items or []
         # value sometimes contains an empty string ''...
         if value is None:
             value = ()
-        if '' in value:
-            value.remove('')
+        value = [v for v in value if v]
 
-        # save value that will be actually stored on self as it will not be value
-        # if some extra uids are appended to it because linking to an item
-        # that is already linked to other items
-        valueToStore = list(value)
         # only compute if something changed
         if not set(stored) == set(value):
-
-            # we will use unrestrictedSearchResults because in the case a user update manually linked items
-            # and in already selected items, there is an item he can not view, it will be found in the catalog
-            unrestrictedSearch = api.portal.get_tool('portal_catalog').unrestrictedSearchResults
-            item_infos = {}
+            # use uuidToObject with unrestricted=True because the current user
+            # may not view every linked item
+            cached_item_infos = {}
 
             def _get_item_infos(item_uid):
                 """Return meeting_date and item_created data for given p_item_uid."""
-                if not caching or item_uid not in item_infos:
-                    item = self if item_uid == self.UID() else None
-                    if item is None:
-                        brains = unrestrictedSearch(UID=item_uid)
-                        if brains:
-                            # there could be no brains when created from restapi call
-                            # as new item is still not indexed
-                            item = brains[0]._unrestrictedGetObject()
+                if not caching or item_uid not in cached_item_infos:
+                    item = self if item_uid == self.UID() else uuidToObject(item_uid, unrestricted=True)
                     if item:
                         meeting = item.getMeeting()
-                        item_infos[item_uid] = {
+                        cached_item_infos[item_uid] = {
                             'item': item,
                             'meeting_date': meeting and meeting.date or None,
                             'item_created': item.created()}
                     else:
-                        item_infos[item_uid] = None
-                return item_infos[item_uid]
+                        cached_item_infos[item_uid] = None
+                return cached_item_infos[item_uid]
+
+            # an item may be removed between its selection and the save
+            # do not store the UID of an item that does not exist
+            value = [v for v in value if _get_item_infos(v)]
 
             # sorting method, items will be sorted by meeting date descending
             # then, for items that are not in a meeting date, by creation date
-            def _sortByMeetingDate(xUid, yUid):
+            def _sortByMeetingDate(x_uid, y_uid):
                 '''Sort method that will sort items by meetingDate.
                    x and y are uids of items to sort.'''
-                item1_infos = _get_item_infos(xUid)
+                item1_infos = _get_item_infos(x_uid)
                 item1_created = item1_infos['item_created']
                 item1_meeting_date = item1_infos['meeting_date']
-                item2_infos = _get_item_infos(yUid)
+                item2_infos = _get_item_infos(y_uid)
                 item2_created = item2_infos['item_created']
                 item2_meeting_date = item2_infos['meeting_date']
                 if item1_meeting_date and item2_meeting_date:
@@ -2918,8 +2909,8 @@ class MeetingItem(Container):
             # do not forget newUids
             newLinkedUids = newLinkedUids + newUids
             # we will also store this for self
-            valueToStore = list(set(valueToStore).union(newLinkedUids))
-            valueToStore.sort(key=cmp_to_key(_sortByMeetingDate))
+            value = list(set(value).union(newLinkedUids))
+            value.sort(key=cmp_to_key(_sortByMeetingDate))
             # for every linked items, also keep back link to self
             newLinkedUids.append(self.UID())
             # now update every item (newLinkedUids + value)
@@ -2942,10 +2933,9 @@ class MeetingItem(Container):
             # now if links were removed, remove linked items on every removed items...
             removedUids = set(stored).difference(set(value))
             for removedUid in removedUids:
-                removedItemBrains = unrestrictedSearch(UID=removedUid)
-                if not removedItemBrains:
+                removedItem = uuidToObject(removedUid, unrestricted=True)
+                if not removedItem:
                     continue
-                removedItem = removedItemBrains[0]._unrestrictedGetObject()
                 removedItem.manually_linked_items = []
                 # make change in linkedItem.at_ordered_refs until it is fixed in Products.Archetypes
                 removedItem._p_changed = True
@@ -2956,7 +2946,7 @@ class MeetingItem(Container):
             self.REQUEST.set('manuallyLinkedItems_newLinkedUids', newLinkedUids)
             self.REQUEST.set('manuallyLinkedItems_removedUids', removedUids)
 
-            self.manually_linked_items = valueToStore
+            self.manually_linked_items = value
             # make change in linkedItem.at_ordered_refs until it is fixed in Products.Archetypes
             self._p_changed = True
 
