@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``categorized-childs-infos`` view is registered per content type
+  (item, meeting, advice). It decides who may download a "preview only" annex
+  (``show_preview=2``). On an item, the MeetingManagers and the members of the
+  proposing group may download it. On a meeting, only the MeetingManagers may
+  download it. On an advice, the MeetingManagers and the advisers of the advice
+  group may download it.
+  [duchenean]
+
 - An item that contains a given advice may be deleted. The deletion raised
   ``Unauthorized``, because ``AdviceContentDeletableAdapter`` refused the given
   advice. Each ``IContentDeletable`` adapter takes the ``initiator`` of the

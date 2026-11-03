@@ -1312,7 +1312,8 @@ class testAnnexes(PloneMeetingTestCase):
         form_annex_widget_terms = [term.token for term in form_annex_widget.terms]
         self.assertEqual(
             form_annex_widget_terms,
-            ['{0}-annexes_types_-_meeting_annexes_-_meeting-annex'.format(cfgId)])
+            ['{0}-annexes_types_-_meeting_annexes_-_meeting-annex'.format(cfgId),
+             '{0}-annexes_types_-_meeting_annexes_-_preview-hide-download-annex'.format(cfgId)])
 
     def test_pm_AdviceAnnexFormVocabularies(self):
         """This is essentially done to make sure ++add++annex works
@@ -1330,7 +1331,8 @@ class testAnnexes(PloneMeetingTestCase):
         self.assertEqual(
             form_annex_widget_terms,
             ['{0}-annexes_types_-_advice_annexes_-_advice-annex'.format(cfgId),
-             '{0}-annexes_types_-_advice_annexes_-_advice-legal-analysis'.format(cfgId)])
+             '{0}-annexes_types_-_advice_annexes_-_advice-legal-analysis'.format(cfgId),
+             '{0}-annexes_types_-_advice_annexes_-_preview-hide-download-annex'.format(cfgId)])
 
     def test_pm_UpdateCategorizedElements(self):
         """The actions "update_categorized_elements" from collective.iconifiedcategory
@@ -1829,13 +1831,22 @@ class testAnnexes(PloneMeetingTestCase):
     def test_pm_AnnexShowPreview(self):
         """Test when show_preview is defined on annex type."""
         cfg = self.meetingConfig
+        self._removeConfigObjectsFor(cfg)
         self._enableField('copy_groups')
         cfgItemWF = self.wfTool.getWorkflowsFor(cfg.getItemTypeName())[0]
         item_initial_state = self.wfTool[cfgItemWF.getId()].initial_state
         cfg.item_copy_groups_states = (item_initial_state,)
         cfg.selectable_copy_groups = (self.vendors_creators,)
+        cfg.item_advice_states = (item_initial_state,)
+        cfg.item_advice_edit_states = (item_initial_state,)
+
+        # item annex
         self.changeUser('pmCreator1')
-        item = self.create('MeetingItem', copyGroups=(self.vendors_creators, ))
+        item = self.create(
+            'MeetingItem',
+            copy_groups=(self.vendors_creators, ),
+            optional_advisers=(self.vendors_uid, ))
+        item.update_local_roles()
         annex0 = self.addAnnex(item)
         # must be PDF
         self.assertRaises(Invalid, self.addAnnex, item, annexType='preview-annex')
@@ -1893,6 +1904,24 @@ class testAnnexes(PloneMeetingTestCase):
         data = form.handleApply(form, None)
         m = magic.Magic()
         self.assertTrue(m.from_buffer(data).startswith('Zip archive data, at least v2.0 to extract'))
+
+        # meeting annex, only a MeetingManager may download it
+        self.changeUser('pmManager')
+        meeting = self.create('Meeting')
+        meeting_annex = self.addAnnex(meeting, annexType='preview-hide-download-annex')
+        self.assertTrue(meeting_annex.show_download())
+        self.changeUser('pmCreator1')
+        self.assertFalse(meeting_annex.show_download())
+
+        # advice annex, the advisers of the advice group may download it
+        self.changeUser('pmReviewer2')
+        advice = self.add_advice(item)
+        advice_annex = self.addAnnex(advice, annexType='preview-hide-download-annex')
+        self.assertTrue(advice_annex.show_download())
+        self.changeUser('pmCreator1')
+        self.assertFalse(advice_annex.show_download())
+        self.changeUser('pmManager')
+        self.assertTrue(advice_annex.show_download())
 
     def test_pm_AnonymousCanNotDownloadAnnex(self):
         """As we overrided can_view to let user download not viewable annexes

@@ -1289,10 +1289,24 @@
             layer="collective.iconifiedcategory.interfaces.ICollectiveIconifiedCategoryLayer"
             template="browser/templates/categorized-childs.pt" />
         <browser:page
-            for="plonemeeting.core.interfaces.IMeetingContent"
+            for="plonemeeting.core.content.meeting.IMeeting"
             name="categorized-childs-infos"
             permission="zope2.Public"
-            class="plonemeeting.core.browser.annexes.PMCategorizedChildInfosView"
+            class="plonemeeting.core.browser.annexes.MeetingCategorizedChildInfosView"
+            layer="collective.iconifiedcategory.interfaces.ICollectiveIconifiedCategoryLayer"
+            template="browser/templates/categorized-childs-infos.pt" />
+        <browser:page
+            for="plonemeeting.core.interfaces.IMeetingItem"
+            name="categorized-childs-infos"
+            permission="zope2.Public"
+            class="plonemeeting.core.browser.annexes.ItemCategorizedChildInfosView"
+            layer="collective.iconifiedcategory.interfaces.ICollectiveIconifiedCategoryLayer"
+            template="browser/templates/categorized-childs-infos.pt" />
+        <browser:page
+            for="plonemeeting.core.content.advice.IMeetingAdvice"
+            name="categorized-childs-infos"
+            permission="zope2.Public"
+            class="plonemeeting.core.browser.annexes.AdviceCategorizedChildInfosView"
             layer="collective.iconifiedcategory.interfaces.ICollectiveIconifiedCategoryLayer"
             template="browser/templates/categorized-childs-infos.pt" />
         <browser:page
