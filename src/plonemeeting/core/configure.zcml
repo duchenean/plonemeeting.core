@@ -38,6 +38,7 @@
   <!-- P6 migration: collective.js.tablednd uses removed includeDependencies directive -->
   <!-- <include package="collective.js.tablednd" /> -->
   <include package="collective.js.fancytree" />
+  <include package="collective.js.iframeresizer" />
   <include package="collective.js.jqueryui" />
   <include package="collective.messagesviewlet" />
   <include zcml:condition="installed collective.solr" package="collective.solr" />

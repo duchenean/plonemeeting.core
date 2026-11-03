@@ -67,6 +67,7 @@ setup(name='plonemeeting.core',
           # 'collective.datagridcolumns',  # P6 migration: AT DataGridField column types, no longer needed
           # 'collective.dexteritytextindexer',  # P6 migration: merged into plone.app.dexterity.textindexer
           'collective.js.fancytree',
+          'collective.js.iframeresizer',
           'collective.js.jqueryui',
           # 'collective.js.tablednd',  # P6 migration: uses removed includeDependencies directive
           'collective.iconifieddocumentactions',
