@@ -43,6 +43,7 @@ from plone.app.testing import logout
 from plone.app.testing.bbb import _createMemberarea
 from plone.dexterity.utils import createContentInContainer
 from plone.memoize.instance import Memojito
+from plone.namedfile.file import NamedBlobImage
 import plonemeeting.core as products_plonemeeting
 from Products.CMFCore.permissions import AddPortalContent
 from Products.CMFCore.permissions import ModifyPortalContent
@@ -7065,6 +7066,71 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertTrue(self.hasPermission("plone.app.contenttypes: Add Image", item))
         self.assertTrue(self.hasPermission(AddPortalContent, item))
         item.invokeFactory('Image', id='img5', title='Image5', file=data)
+
+    def test_pm_ItemAddImagePermissionConfigurableFields(self):
+        """A field of MeetingConfig.item_fields_config has the "View" write
+           permission. It does not give the permission to add images to users
+           who may only view the item. A user who may edit such a field may
+           store the images of this field in the item."""
+        cfg = self.meetingConfig
+        self._setupFollowUp(cfg)
+        self._enableField('copy_groups')
+        cfg.selectable_copy_groups = (self.vendors_reviewers, )
+        cfg.setItemCopyGroupsStates(('itemcreated', 'accepted', ))
+        file_path = path.join(path.dirname(__file__), 'dot.gif')
+        with open(file_path, 'rb') as file_handler:
+            data = file_handler.read()
+        self._removeConfigObjectsFor(cfg)
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem',
+                           decision=self.decisionText,
+                           copyGroups=(self.vendors_reviewers, ))
+        # the copy group may view the item but may not add images
+        self.changeUser('pmReviewer2')
+        self.assertTrue(self.hasPermission(View, item))
+        self.assertFalse(self.hasPermission("plone.app.contenttypes: Add Image", item))
+        self.assertFalse(self.hasPermission(AddPortalContent, item))
+        self.assertRaises(Unauthorized,
+                          item.invokeFactory, 'Image', id='img', title='Image', file=data)
+        # decide the item in a closed meeting
+        self.changeUser('pmManager')
+        labelingview = item.restrictedTraverse('@@labeling')
+        self.request.form['activate_labels'] = ['needed-follow-up']
+        labelingview.update()
+        meeting = self.create('Meeting')
+        self.presentItem(item)
+        self.closeMeeting(meeting)
+        self.assertEqual(item.query_state(), "accepted")
+        for user_id in ('pmReviewer2', 'pmCreator1'):
+            self.changeUser(user_id)
+            self.assertTrue(self.hasPermission(View, item))
+            self.assertFalse(
+                self.hasPermission("plone.app.contenttypes: Add Image", item))
+        # the proposing group may edit the provided follow-up
+        self.changeUser('siteadmin')
+        image = self.portal.get(self.portal.invokeFactory(
+            'Image', id='follow-up.gif', title='Image'))
+        image.image = NamedBlobImage(data=data, filename='follow-up.gif')
+        self.changeUser('pmCreator1')
+        self.assertFalse(self.hasPermission(ModifyPortalContent, item))
+        self.assertTrue(item.mayQuickEdit('provided_follow_up'))
+        item.setFieldFromAjax(
+            'provided_follow_up',
+            '<p>Image <img src="{0}"/>.</p>'.format(image.absolute_url()))
+        self.assertTrue('follow-up.gif' in item.objectIds())
+        self.assertEqual(
+            item.provided_follow_up.raw,
+            '<p>Image <img src="resolveuid/{0}">.</p>'.format(
+                item.get('follow-up.gif').UID()))
+        self.assertFalse(self.hasPermission("plone.app.contenttypes: Add Image", item))
+        # the copy group may not edit the provided follow-up
+        self.changeUser('pmReviewer2')
+        self.assertFalse(item.mayQuickEdit('provided_follow_up'))
+        self.assertRaises(Unauthorized,
+                          item.setFieldFromAjax,
+                          'provided_follow_up',
+                          '<p>Image <img src="{0}"/>.</p>'.format(image.absolute_url()))
+        self.assertEqual(item.objectIds(), ['follow-up.gif'])
 
     def test_pm_ItemExternalImagesStoredLocally(self):
         """External images are stored locally."""

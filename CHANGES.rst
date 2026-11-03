@@ -5,6 +5,17 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- A user who may only view an item does not get the permission to add images
+  to it. ``groups_in_charge_notes``, ``needed_follow_up`` and
+  ``provided_follow_up`` have the ``View`` write permission, because
+  ``MeetingConfig.item_fields_config`` decides who may edit them, and
+  ``utils._addManagedPermissions`` gave ``Add Image`` and ``Add portal content``
+  to every role with that permission. It ignores the ``View`` write permission
+  now. A user who may edit one of these fields through
+  ``item_fields_config`` can have no permission to add images, so the quick
+  edit stores the images of the field in the item for this user.
+  [duchenean]
+
 - ``CONFIGURABLE_FIELD_NAMES`` holds the Dexterity names of the item fields
   (``groups_in_charge_notes``, ``needed_follow_up``, ``provided_follow_up``).
   The ``MeetingConfig.item_fields_config`` vocabulary was empty, so its edit

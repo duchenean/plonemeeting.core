@@ -66,6 +66,7 @@ from imio.helpers.security import fplog
 from imio.helpers.workflow import get_leading_transitions
 from imio.helpers.workflow import get_transitions
 from imio.helpers.xhtml import is_html
+from imio.helpers.xhtml import storeImagesLocally
 from imio.history.utils import add_event_to_wf_history
 from imio.history.utils import get_all_history_attr
 from imio.history.utils import getLastWFAction
@@ -76,6 +77,7 @@ from OFS.ObjectManager import BeforeDeleteException
 from persistent.list import PersistentList
 from persistent.mapping import PersistentMapping
 from plone import api
+from plone.app.contenttypes.permissions import AddImage
 from plone.app.textfield import RichText
 from plone.app.textfield.value import RichTextValue
 from plone.autoform import directives as form
@@ -8205,7 +8207,19 @@ class MeetingItem(Container):
             self.update_local_roles(invalidate=True)
         # historize given advices if necessary
         self._historizeAdvicesOnItemEdit()
+        fieldValue = self._store_images_of_configurable_field(fieldName, fieldValue)
         return set_field_from_ajax(self, fieldName, fieldValue, **kwargs)
+
+    def _store_images_of_configurable_field(self, field_name, value):
+        '''MeetingConfig.item_fields_config gives edit access to p_field_name.
+           This editor can have no permission to add images to the item.
+           Store the images of p_value in the item for this editor.'''
+        if field_name not in CONFIGURABLE_FIELD_NAMES or \
+           _checkPermission(AddImage, self) or \
+           not self.mayQuickEdit(field_name):
+            return value
+        with api.env.adopt_roles(['Manager']):
+            return storeImagesLocally(self, value, force_resolve_uid=True)
 
     security.declarePublic('getFieldVersion')
 

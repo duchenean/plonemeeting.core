@@ -1989,6 +1989,11 @@ def _addManagedPermissions(obj):
 
         roles = []
         for write_perm in write_perms:
+            # The "View" write permission does not give edit access.
+            # MeetingConfig.item_fields_config gives edit access to the field,
+            # for each user. Thus "View" does not give the permission to add images.
+            if write_perm in (View, 'zope2.View'):
+                continue
             try:
                 write_perm_roles = Permission(write_perm, {}, obj).getRoles()
             except ValueError:
