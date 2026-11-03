@@ -3864,6 +3864,37 @@ class testAdvices(PloneMeetingTestCase):
         self.assertFalse(advices_icons_infos_view_item2.showLinkToInherited(item1))
         self.assertFalse('data-advice_id' in advices_icons_infos_view_item2(adviceType='positive'))
 
+    def test_pm_AdviceProposingGroupCommentShownWhenAdviceHidden(self):
+        """The advice popup shows the proposing group comment to the proposing
+           group, also when the advice is hidden during redaction."""
+        cfg = self.meetingConfig
+        cfg.item_advice_states = [self._stateMappingFor('itemcreated')]
+        cfg.item_advice_edit_states = [self._stateMappingFor('itemcreated')]
+        cfg.item_advice_view_states = [self._stateMappingFor('itemcreated')]
+        cfg.enable_advice_proposing_group_comment = True
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem', optional_advisers=(self.vendors_uid, ))
+        item.update_local_roles()
+        # add a proposing group comment
+        comment = u"Proposing group comment"
+        self.request['advice_id'] = six.text_type(self.vendors_uid)
+        self.request.form['form.widgets.advice_uid'] = six.text_type(self.vendors_uid)
+        self.request.form['form.widgets.proposing_group_comment'] = comment
+        form = item.restrictedTraverse('@@advice_proposing_group_comment_form').form_instance
+        form.update()
+        form.handleSave(form, None)
+        self.assertEqual(item.adviceIndex[self.vendors_uid]['proposing_group_comment'], comment)
+        # the adviser gives an advice hidden during redaction
+        self.changeUser('pmReviewer2')
+        self.add_advice(item, advice_comment=u"Advice comment", advice_hide_during_redaction=True)
+        self.assertTrue(item.adviceIndex[self.vendors_uid]['hidden_during_redaction'])
+        # the proposing group sees the comment but not the advice
+        self.changeUser('pmCreator1')
+        rendered = item.restrictedTraverse('@@advices-icons-infos')(
+            adviceType=u'hidden_during_redaction')
+        self.assertIn(comment, rendered)
+        self.assertNotIn(u"Advice comment", rendered)
+
     def test_pm_AdviceAuthorDisplayedInAdviceInfos(self):
         """Test that the advice creator is displayed on the @@advices-icons-infos."""
         cfg = self.meetingConfig

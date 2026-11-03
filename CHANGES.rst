@@ -5,6 +5,10 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The advice popup shows the proposing group comment also when the advice is
+  hidden during redaction.
+  [duchenean]
+
 - ``PMCategorizedObjectInfoAdapter._reader_groups`` reads the organization of
   a ``MeetingConfig.custom_advisers`` row from the ``org`` key. With
   ``reader_advices`` and no item, the label listing and the labels faceted
