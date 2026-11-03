@@ -5,6 +5,17 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The copy groups batch action proposes only
+  ``MeetingConfig.selectable_copy_groups``. It proposed the selectable
+  restricted copy groups too, so an item editor could give an early read access
+  to a restricted copy group. The batch action is not available when there are
+  no selectable copy groups (only automatic copy groups). The new batch action
+  ``update-restricted-copy-groups-batch-action`` updates the
+  ``restricted_copy_groups`` of the selected items. It is available to the
+  MeetingManagers only. ``BaseUpdateCopyGroupsBatchActionForm`` is the base
+  class of both.
+  [duchenean]
+
 - The ``categorized-childs-infos`` view is registered per content type
   (item, meeting, advice). It decides who may download a "preview only" annex
   (``show_preview=2``). On an item, the MeetingManagers and the members of the

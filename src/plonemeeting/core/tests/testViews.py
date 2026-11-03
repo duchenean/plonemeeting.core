@@ -2139,6 +2139,14 @@ class testViews(PloneMeetingTestCase):
         self._enableField('copy_groups')
         self.assertTrue(searches_items.unrestrictedTraverse(
             '@@update-copy-groups-batch-action').available())
+        # not available when no selectable copy groups (only auto copy groups)
+        selectable_copy_groups = cfg.selectable_copy_groups
+        cfg.selectable_copy_groups = []
+        self.assertFalse(searches_items.unrestrictedTraverse(
+            '@@update-copy-groups-batch-action').available())
+        cfg.selectable_copy_groups = selectable_copy_groups
+        self.assertTrue(searches_items.unrestrictedTraverse(
+            '@@update-copy-groups-batch-action').available())
 
         # not available to non operational users
         self.changeUser('powerobserver1')
@@ -2177,6 +2185,75 @@ class testViews(PloneMeetingTestCase):
         self.assertEqual(item2.getCopyGroups(), (self.vendors_reviewers, ))
         # adapted elements were reindexed
         self.assertTrue(self.catalog(getCopyGroups=self.vendors_reviewers, UID=item1_uid))
+
+    def test_pm_UpdateCopyGroupsBatchActionFormOnlySelectableCopyGroups(self):
+        """The copy groups batch action only proposes the selectable copy groups,
+           not the selectable restricted copy groups."""
+        cfg = self.meetingConfig
+        cfg.item_copy_groups_states = ('itemcreated', )
+        cfg.selectable_copy_groups = [self.developers_reviewers]
+        cfg.selectable_restricted_copy_groups = [self.vendors_observers]
+        self._enableField('copy_groups')
+        self._enableField('restricted_copy_groups')
+        self.changeUser('pmCreator1')
+        searches_items = self.getMeetingFolder().searches_items
+        item = self.create('MeetingItem')
+        self.request.form['form.widgets.uids'] = item.UID()
+        form = searches_items.restrictedTraverse('@@update-copy-groups-batch-action')
+        form.update()
+        self.assertEqual(
+            [term.value for term in form.widgets['added_values'].terms.terms._terms],
+            [self.developers_reviewers])
+
+    def test_pm_UpdateRestrictedCopyGroupsBatchActionForm(self):
+        """This will update restricted_copy_groups for selected items."""
+        cfg = self.meetingConfig
+        cfg.item_restricted_copy_groups_states = ('itemcreated', )
+        cfg.selectable_restricted_copy_groups = [self.developers_observers, self.vendors_observers]
+        # not available when not using restricted_copy_groups
+        self.changeUser('pmManager')
+        searches_items = self.getMeetingFolder().searches_items
+        self.assertFalse(searches_items.unrestrictedTraverse(
+            '@@update-restricted-copy-groups-batch-action').available())
+        # enable restricted_copy_groups
+        self._enableField('restricted_copy_groups')
+        self.assertTrue(searches_items.unrestrictedTraverse(
+            '@@update-restricted-copy-groups-batch-action').available())
+        # not available when no selectable restricted copy groups
+        cfg.selectable_restricted_copy_groups = []
+        self.assertFalse(searches_items.unrestrictedTraverse(
+            '@@update-restricted-copy-groups-batch-action').available())
+        cfg.selectable_restricted_copy_groups = [self.developers_observers, self.vendors_observers]
+        # not available to non MeetingManagers
+        self.changeUser('pmCreator1')
+        self.assertFalse(self.getMeetingFolder().searches_items.unrestrictedTraverse(
+            '@@update-restricted-copy-groups-batch-action').available())
+
+        # create 2 items
+        self.changeUser('pmManager')
+        item1 = self.create('MeetingItem', restricted_copy_groups=[self.developers_observers])
+        item1_uid = item1.UID()
+        item2 = self.create('MeetingItem', restricted_copy_groups=[self.vendors_observers])
+        item2_uid = item2.UID()
+        self.request.form['form.widgets.uids'] = ','.join([item1_uid, item2_uid])
+        form = searches_items.restrictedTraverse('@@update-restricted-copy-groups-batch-action')
+        form.update()
+        # only selectable restricted copy groups are proposed
+        self.assertEqual(
+            [term.value for term in form.widgets['added_values'].terms.terms._terms],
+            [self.developers_observers, self.vendors_observers])
+        # add vendors
+        self.request['form.widgets.action_choice'] = 'add'
+        self.request['form.widgets.added_values'] = [self.vendors_observers]
+        self.assertFalse(self.vendors_observers in item1.__ac_local_roles__)
+        form.handleApply(form, None)
+        # was added
+        self.assertEqual(
+            list(item1.restricted_copy_groups), [self.developers_observers, self.vendors_observers])
+        # local_roles are set
+        self.assertTrue(self.vendors_observers in item1.__ac_local_roles__)
+        # already selected, not changed
+        self.assertEqual(list(item2.restricted_copy_groups), [self.vendors_observers])
 
     def test_pm_UpdateCommitteesBatchActionForm(self):
         """This will update copyGroups for selected items."""
