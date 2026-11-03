@@ -6,33 +6,9 @@ from collective.contact.core.content.organization import IOrganization
 from collective.contact.plonegroup.utils import get_own_organization
 from collective.contact.widget.source import ContactSource
 from collective.contact.widget.source import ContactSourceBinder
-from plone.app.layout.navigation.interfaces import INavigationQueryBuilder
-from plone.base.navigationroot import get_navigation_root
-from plone.formwidget.contenttree.interfaces import IContentSource
 from zope.component import adapter
-from zope.interface import Interface
-from zope.interface import implementer
 from zope.lifecycleevent.interfaces import IObjectMovedEvent
 from zope.lifecycleevent.interfaces import IObjectRemovedEvent
-
-
-@adapter(Interface, IContentSource)
-@implementer(INavigationQueryBuilder)
-class Plone6NavigationQueryBuilder(object):
-    """Plone 6-compatible INavigationQueryBuilder for ContentSource.
-
-    plone.formwidget.contenttree's QueryBuilder uses portal_properties
-    which was removed in Plone 6. This minimal replacement just builds
-    a path query from the navigation root.
-    """
-
-    def __init__(self, context, source):
-        self.context = context
-        self.source = source
-
-    def __call__(self):
-        root_path = get_navigation_root(self.context)
-        return {'path': {'query': root_path, 'depth': 1}}
 
 
 @adapter(IOrganization, IObjectMovedEvent)

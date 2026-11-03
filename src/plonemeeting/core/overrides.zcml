@@ -272,9 +272,4 @@
         provides="zope.formlib.namedtemplate.INamedTemplate" />
     -->
 
-    <!-- Plone 6-compatible INavigationQueryBuilder for ContactSource-based sources.
-         plone.formwidget.contenttree's QueryBuilder uses portal_properties which
-         was removed in Plone 6. -->
-    <adapter factory=".content.source.Plone6NavigationQueryBuilder" />
-
 </configure>
