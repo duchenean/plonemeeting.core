@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``preferred_meeting`` vocabulary of an item shows the meeting title,
+  with its category, and the meeting state. The state of a stored preferred
+  meeting that does not accept items anymore comes from ``query_state()``.
+  ``MeetingItem.listMeetingsAcceptingItems`` returns the terms of this
+  vocabulary.
+  [duchenean]
+
 - Add the 2027 holidays.
   [duchenean]
 

@@ -4092,12 +4092,25 @@ class testMeetingType(PloneMeetingTestCase):
         meeting = self.create('Meeting', date=datetime(2023, 6, 13, 15, 00), category='mcategory1')
         self.assertEqual(
             meeting.get_category(True), cfg.meetingcategories.mcategory1)
-        self.assertEqual(meeting.title, u'MC1 - 13 june 2023 (15:00)')
-        self.assertTrue("title='MC1 - 13/06/2023 (15:00)'" in meeting.get_pretty_link())
+        self.assertEqual(meeting.title, u'MCat\xe91 - 13 june 2023 (15:00)')
+        self.assertEqual(meeting.Title(), u'MCat\xe91 - 13 june 2023 (15:00)')
+        self.assertTrue(u"title='MCat\xe91 - 13/06/2023 (15:00)'" in meeting.get_pretty_link())
+        # category is displayed in item.preferred_meeting
+        item = self.create('MeetingItem')
+        self.assertEqual(list(item.listMeetingsAcceptingItems().values()),
+                         ['Any meeting', u'MCat\xe91 - 13 june 2023 (15:00) (Created)'])
+        # works also when the meeting selected on the item
+        # does not accept items anymore
+        item.preferred_meeting = meeting.UID()
+        self.closeMeeting(meeting)
+        self.assertEqual(meeting.query_state(), "closed")
+        self.assertEqual(list(item.listMeetingsAcceptingItems().values()),
+                         ['Any meeting', u'MCat\xe91 - 13 june 2023 (15:00) (Closed)'])
         # when no category_id, it is not displayed
         meeting.category = 'mcategory3'
         notify(ObjectModifiedEvent(meeting))
         self.assertEqual(meeting.title, u'13 june 2023 (15:00)')
+        self.assertEqual(meeting.Title(), u'13 june 2023 (15:00)')
         self.assertTrue("title='13/06/2023 (15:00)'" in meeting.get_pretty_link())
 
 

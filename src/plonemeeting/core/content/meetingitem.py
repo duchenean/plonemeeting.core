@@ -3590,44 +3590,11 @@ class MeetingItem(Container):
     security.declarePrivate('listMeetingsAcceptingItems')
 
     def listMeetingsAcceptingItems(self):
-        '''Returns the (Display)list of meetings returned by
-           MeetingConfig.getMeetingsAcceptingItems.'''
-        res = []
-        tool = api.portal.get_tool('portal_plonemeeting')
-        cfg = tool.getMeetingConfig(self)
-
-        # while passing empty review_states, it is computed depending
-        # on fact that current user isManager or not
-        for meetingBrain in cfg.getMeetingsAcceptingItems(review_states=[]):
-            meetingDate = tool.format_date(meetingBrain.meeting_date, with_hour=True)
-            meetingState = translate(meetingBrain.review_state,
-                                     domain="plone",
-                                     context=self.REQUEST)
-            res.append((meetingBrain.UID,
-                        u"{0} ({1})".format(meetingDate,
-                                            meetingState)))
-        # if one preferred meeting was already defined on self, add it
-        # to the vocabulary or editing an older item could loose that information
-        preferredMeetingUID = self.getPreferredMeeting()
-        # add it if we actually have a preferredMeetingUID stored
-        # and if it is not yet in the vocabulary!
-        if preferredMeetingUID and \
-           preferredMeetingUID != ITEM_NO_PREFERRED_MEETING_VALUE and \
-           preferredMeetingUID not in [meetingInfo[0] for meetingInfo in res]:
-            # check that stored preferredMeeting still exists, if it
-            # is the case, add it the the vocabulary
-            brain = uuidToCatalogBrain(preferredMeetingUID, unrestricted=True)
-            if brain:
-                preferredMeetingDate = tool.format_date(
-                    brain.meeting_date, with_hour=True)
-                preferredMeetingState = translate(brain.review_state,
-                                                  domain="plone",
-                                                  context=self.REQUEST)
-                res.append((brain.UID,
-                            u"{0} ({1})".format(preferredMeetingDate, preferredMeetingState)))
-        res.reverse()
-        res.insert(0, (ITEM_NO_PREFERRED_MEETING_VALUE, 'Any meeting'))
-        return OrderedDict(res)
+        '''Returns the terms of the preferred_meeting vocabulary
+           as an OrderedDict {meeting UID: label}.'''
+        vocab = get_vocab(
+            self, 'plonemeeting.core.vocabularies.item_meetings_accepting_items_vocabulary')
+        return OrderedDict([(term.value, term.title) for term in vocab])
 
     security.declarePrivate('listMeetingTransitions')
 

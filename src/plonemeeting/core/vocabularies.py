@@ -4642,51 +4642,44 @@ ItemTagsVocabularyFactory = ItemTagsVocabulary()
 class ItemMeetingsAcceptingItemsVocabulary(object):
     """Vocabulary for ``MeetingItem.preferred_meeting``.
 
-    Replaces AT method ``MeetingItem.listMeetingsAcceptingItems``. Lists
-    the meetings of the same MeetingConfig that are still accepting
+    Lists the meetings of the same MeetingConfig that are still accepting
     items, plus a leading ``ITEM_NO_PREFERRED_MEETING_VALUE`` entry.
+    A term shows the meeting title (with its category) and its state.
     Falls back to the currently stored preferred meeting if it is no
     longer in the active set, so editing an old item does not lose the
     information.
     """
 
     def __call__(self, context):
-        from plonemeeting.core.config import ITEM_NO_PREFERRED_MEETING_VALUE
         tool = api.portal.get_tool('portal_plonemeeting')
         cfg = tool.getMeetingConfig(context)
         if cfg is None:
             return SimpleVocabulary([])
 
+        request = getattr(context, 'REQUEST', None)
         terms = []
         seen = set()
         # while passing empty review_states, the AT helper computes
         # them based on current user permissions.
         for brain in cfg.getMeetingsAcceptingItems(review_states=[]):
+            meeting = brain.getObject()
             label = u"{0} ({1})".format(
-                tool.format_date(brain.meeting_date, with_hour=True),
-                translate(brain.review_state, domain='plone',
-                          context=getattr(context, 'REQUEST', None)),
-            )
+                meeting.Title(),
+                translate(brain.review_state, domain='plone', context=request))
             terms.append(SimpleTerm(value=brain.UID, token=brain.UID, title=label))
             seen.add(brain.UID)
 
-        # Preserve the stored preferred meeting if it isn't in the active
-        # set anymore. ``preferred_meeting`` is the DX attribute (post-swap);
-        # AT items still expose it via getPreferredMeeting().
+        # Keep the stored preferred meeting when it is not in the active set.
         preferred = getattr(context, 'preferred_meeting', None)
-        if preferred is None and hasattr(context, 'getPreferredMeeting'):
-            preferred = context.getPreferredMeeting()
         if preferred and preferred != ITEM_NO_PREFERRED_MEETING_VALUE \
                 and preferred not in seen:
-            from imio.helpers.content import uuidToCatalogBrain
-            brain = uuidToCatalogBrain(preferred, unrestricted=True)
-            if brain:
+            preferred_meeting = uuidToObject(preferred, unrestricted=True)
+            if preferred_meeting is not None:
                 label = u"{0} ({1})".format(
-                    tool.format_date(brain.meeting_date, with_hour=True),
-                    translate(brain.review_state, domain='plone',
-                              context=getattr(context, 'REQUEST', None)),
-                )
-                terms.append(SimpleTerm(value=brain.UID, token=brain.UID,
+                    preferred_meeting.Title(),
+                    translate(preferred_meeting.query_state(),
+                              domain='plone', context=request))
+                terms.append(SimpleTerm(value=preferred, token=preferred,
                                         title=label))
 
         terms.reverse()
