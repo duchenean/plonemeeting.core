@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The field ``organization.as_restricted_copy_group_on`` has the write
+  permission ``PloneMeeting.manage_internal_organization_fields``, like
+  ``as_copy_group_on``. The edit form of an organization outside own_org does
+  not show it anymore.
+  [duchenean]
+
 - New batch action ``update-proposing-group-batch-action``
   (``UpdateProposingGroupBatchActionForm``) on the items dashboards, only for
   real ``Managers``. It updates the ``proposing_group`` of the selected items,

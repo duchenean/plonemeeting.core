@@ -142,7 +142,7 @@ class IPMOrganization(IOrganization):
     )
 
     form.read_permission(as_restricted_copy_group_on='PloneMeeting.manage_internal_organization_fields')
-    form.write_permission(as_copy_group_on='PloneMeeting.manage_internal_organization_fields')
+    form.write_permission(as_restricted_copy_group_on='PloneMeeting.manage_internal_organization_fields')
     as_restricted_copy_group_on = schema.TextLine(
         title=_("PloneMeeting_label_asRestrictedCopyGroupOn"),
         description=_("as_restricted_copy_group_on_descr"),

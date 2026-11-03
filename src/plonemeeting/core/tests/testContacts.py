@@ -2878,6 +2878,42 @@ class testContacts(PloneMeetingTestCase):
         self.backToState(item1, 'validated')
         self.assertFalse(item1_uid in meeting.item_attendees_order)
 
+    def test_pm_OrganizationInternalFieldsPermissions(self):
+        """Every internal field of an organization has a read and a write
+           permission. The edit form shows them only for an organization
+           in own_org, where a Manager has this permission."""
+        from plone.autoform.interfaces import READ_PERMISSIONS_KEY
+        from plone.autoform.interfaces import WRITE_PERMISSIONS_KEY
+        from plone.supermodel.utils import mergedTaggedValueDict
+        from plonemeeting.core.content.organization import IPMOrganization
+        read_perms = mergedTaggedValueDict(IPMOrganization, READ_PERMISSIONS_KEY)
+        write_perms = mergedTaggedValueDict(IPMOrganization, WRITE_PERMISSIONS_KEY)
+        self.assertEqual(read_perms, write_perms)
+        for field_name in ('as_copy_group_on', 'as_restricted_copy_group_on'):
+            self.assertEqual(write_perms[field_name],
+                             'PloneMeeting.manage_internal_organization_fields')
+
+        def _edit_form_fields(org):
+            form = org.restrictedTraverse('@@edit').form_instance
+            form.update()
+            names = set(form.fields.keys())
+            for group in form.groups:
+                names.update(group.fields.keys())
+            return names
+
+        self.changeUser('siteadmin')
+        fields = _edit_form_fields(self.developers)
+        self.assertTrue('as_copy_group_on' in fields)
+        self.assertTrue('as_restricted_copy_group_on' in fields)
+        outside_org = api.content.create(
+            container=self.portal.contacts,
+            type='organization',
+            id='org-outside-own-org',
+            title='Organization outside own org')
+        fields = _edit_form_fields(outside_org)
+        self.assertFalse('as_copy_group_on' in fields)
+        self.assertFalse('as_restricted_copy_group_on' in fields)
+
 
 def test_suite():
     from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite
