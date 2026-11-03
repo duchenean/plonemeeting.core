@@ -1055,6 +1055,32 @@ class TestContainers(PloneMeetingTestCase):
         self.assertEqual(constrains["locally_allowed_types"], ["Folder"])
         self.assertEqual(constrains["immediately_addable_types"], [])
 
+    def test_a_search_condition_tests_the_dexterity_field_names(self):
+        """A 4.3 search tests the Archetypes name of an item field.
+           cfg.getUsedItemAttributes() returns the Dexterity names."""
+        cfg = self.meetingConfig
+        self.changeUser("siteadmin")
+        self._enableField("needed_follow_up")
+        data = {"@id": "http://nohost/plone/portal_plonemeeting/cfg/searches/"
+                       "searches_items/searchitemswithneededfollowup",
+                "@type": "DashboardCollection",
+                "id": "searchitemswithneededfollowup",
+                "tal_condition": "python: 'neededFollowUp' in cfg.getUsedItemAttributes() "
+                                 "and tool.get_orgs_for_user(omitted_suffixes=['observers', ])"}
+        res = self._importer().global_dict_hook(data)
+        self.assertEqual(
+            res["tal_condition"],
+            "python: 'needed_follow_up' in cfg.getUsedItemAttributes() "
+            "and tool.get_orgs_for_user(omitted_suffixes=['observers', ])")
+        self.assertTrue("needed_follow_up" in cfg.getUsedItemAttributes())
+        # a search with no condition is left alone
+        data = {"@id": "http://nohost/plone/portal_plonemeeting/cfg/searches/"
+                       "searches_items/searchallitems",
+                "@type": "DashboardCollection",
+                "id": "searchallitems",
+                "tal_condition": ""}
+        self.assertEqual(self._importer().global_dict_hook(data)["tal_condition"], "")
+
     def test_a_tag_the_config_dropped_leaves_the_item(self):
         """An item keeps a tag the MeetingConfig does not offer any
            more. The other tags of the item stay."""

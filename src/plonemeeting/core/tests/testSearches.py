@@ -1361,6 +1361,44 @@ class testSearches(PloneMeetingTestCase):
         # there may not be 2 same query aliases
         self.assertEqual(sorted(query_aliases), sorted(set(query_aliases)))
 
+    def test_pm_SearchItemsOfMyGroupsWithFollowUp(self):
+        """Test the searches "searchitemsofmygroupswithneededfollowup" and
+           "searchitemsofmygroupswithprovidedfollowup"."""
+        from collective.behavior.talcondition.utils import _evaluateExpression
+        from plonemeeting.core.utils import _base_extra_expr_ctx
+        cfg = self.meetingConfig
+        self._setupFollowUp(cfg)
+        searches_items = cfg.searches.searches_items
+        needed = searches_items.searchitemsofmygroupswithneededfollowup
+        provided = searches_items.searchitemsofmygroupswithprovidedfollowup
+        self.changeUser('pmCreator1')
+        item1 = self.create('MeetingItem')
+        self.changeUser('pmCreator2')
+        item2 = self.create('MeetingItem')
+        self.changeUser('siteadmin')
+        ILabeling(item1).update(['needed-follow-up'])
+        ILabeling(item2).update(['needed-follow-up', 'provided-follow-up'])
+        item1.reindexObject(idxs=['labels'])
+        item2.reindexObject(idxs=['labels'])
+        self.changeUser('pmCreator1')
+        for collection in (needed, provided):
+            self.assertTrue(_evaluateExpression(
+                collection,
+                expression=collection.tal_condition,
+                extra_expr_ctx=_base_extra_expr_ctx(collection)))
+        self.assertEqual([brain.UID for brain in needed.results()], [item1.UID()])
+        self.assertEqual(len(provided.results()), 0)
+        self.changeUser('pmCreator2')
+        self.assertEqual([brain.UID for brain in needed.results()], [item2.UID()])
+        self.assertEqual([brain.UID for brain in provided.results()], [item2.UID()])
+        # not shown when the follow-up fields are not used
+        self._enableField(['needed_follow_up', 'provided_follow_up'], enable=False)
+        for collection in (needed, provided):
+            self.assertFalse(_evaluateExpression(
+                collection,
+                expression=collection.tal_condition,
+                extra_expr_ctx=_base_extra_expr_ctx(collection)))
+
     def test_pm_SearchItemsOfMyCommitteesAndItemsOfMyCommitteesEditable(self):
         '''Test the 'items-of-my-committees' and 'items-of-my-committees-editable'
            adapters that should return a list of items current user is committee

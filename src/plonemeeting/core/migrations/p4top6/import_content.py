@@ -810,6 +810,12 @@ class PMImportContent(ImportContent):
                 item, mappings.MEETINGITEM_PLAIN_TEXT_FIELDS)
             for name in mappings.MEETINGITEM_DROP_AT_IMPORT:
                 item.pop(name, None)
+        elif portal_type == "DashboardCollection":
+            # a search condition can test a MeetingItem field name, as in
+            # "python: 'neededFollowUp' in cfg.getUsedItemAttributes()"
+            if item.get("tal_condition"):
+                item["tal_condition"] = _rename_quoted_names(
+                    item["tal_condition"], mappings.MEETINGITEM_AT_TO_DX)
         elif portal_type == "directory":
             self._import_directory(item)
         # Meeting* (non item), meetingadvice, annex/annexDecision and

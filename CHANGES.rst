@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- New searches ``searchitemsofmygroupswithneededfollowup`` and
+  ``searchitemsofmygroupswithprovidedfollowup``. ``display_as_html`` is
+  available in ``safe_utils`` for the TAL expressions. The content import
+  renames the quoted item field names in the ``tal_condition`` of a search, as
+  in ``'neededFollowUp' in cfg.getUsedItemAttributes()``.
+  [duchenean]
+
 - ``MeetingItem.show_field`` returns True for a Manager when the field is used,
   so a Manager may view and edit every field of
   ``MeetingConfig.item_fields_config``.

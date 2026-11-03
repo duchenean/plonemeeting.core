@@ -32,6 +32,7 @@ from plonemeeting.core.browser.views import print_votes
 from plonemeeting.core.ftw_labels.utils import get_labels
 from plonemeeting.core.utils import cleanMemoize
 from plonemeeting.core.utils import cropHTML
+from plonemeeting.core.utils import display_as_html
 from plonemeeting.core.utils import down_or_up_wf
 from plonemeeting.core.utils import escape
 from plonemeeting.core.utils import field_is_empty
