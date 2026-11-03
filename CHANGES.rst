@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- New batch action ``update-proposing-group-batch-action``
+  (``UpdateProposingGroupBatchActionForm``) on the items dashboards, only for
+  real ``Managers``. It updates the ``proposing_group`` of the selected items,
+  or their ``proposing_group_with_group_in_charge`` when this field is used.
+  The selected items must have the same proposing group.
+  [duchenean]
+
 - When ``MeetingConfig.folder_title`` changes, the title of every member
   meeting folder of this config changes too. ``onConfigEdited`` does it when
   the modified event is about ``folder_title``, or has no attribute

@@ -402,6 +402,10 @@ class UserProposingGroupsVocabulary(object):
     def _user_proposing_group_terms(self, context, tool, cfg):
         """ """
         orgs = self._get_selectable_orgs(context, tool, cfg)
+        return self._terms_for_orgs(orgs)
+
+    def _terms_for_orgs(self, orgs):
+        """Return the term values and the terms for the given p_orgs."""
         terms = []
         term_values = []
         for org in orgs:
@@ -465,8 +469,13 @@ class UserProposingGroupsWithGroupsInChargeVocabulary(UserProposingGroupsVocabul
     """ """
 
     def _user_proposing_group_terms(self, context, tool, cfg):
-        """ """
+        """Not cached because it depends on the groups_in_charge of the organizations."""
         orgs = self._get_selectable_orgs(context, tool, cfg)
+        return self._terms_for_orgs(orgs)
+
+    def _terms_for_orgs(self, orgs):
+        """Return the term values and the terms for the given p_orgs.
+           A term is a combination of a proposing group and a group in charge."""
         terms = []
         term_values = []
         active_org_uids = get_registry_organizations()

@@ -60,12 +60,14 @@ from plonemeeting.core.utils import get_advice_alive_states
 from plonemeeting.core.utils import get_annexes
 from plonemeeting.core.utils import get_dx_widget
 from plonemeeting.core.utils import getAvailableMailingLists
+from plonemeeting.core.utils import hasHistory
 from plonemeeting.core.utils import set_field_from_ajax
 from Products.statusmessages.interfaces import IStatusMessage
 from z3c.form.interfaces import DISPLAY_MODE
 from z3c.form.interfaces import INPUT_MODE
 from zope.component import getAdapter
 from zope.component import getMultiAdapter
+from zope.component import queryMultiAdapter
 from zExceptions import Forbidden
 from zope.event import notify
 from zope.i18n import translate
@@ -2412,6 +2414,134 @@ class testViews(PloneMeetingTestCase):
         self.assertEqual(get_annexes(item), [annex])
         form.handleApply(form, None)
         self.assertEqual(get_annexes(item), [])
+
+    def test_pm_UpdateProposingGroupBatchActionForm(self):
+        """This will update the proposing_group of selected items."""
+        cfg = self.meetingConfig
+        cfg.historized_item_attributes = ('proposing_group', )
+        cfg.record_item_history_states = ('itemcreated', )
+        # groups_in_charge defined on the proposing group are updated
+        cfg.include_groups_in_charge_defined_on_proposing_group = True
+        self.vendors.groups_in_charge = (self.developers_uid, )
+        # only available to real Managers
+        self.changeUser('pmCreator1')
+        searches_items = self.getMeetingFolder().searches_items
+        self.assertFalse(searches_items.unrestrictedTraverse(
+            '@@update-proposing-group-batch-action').available())
+        self.changeUser('pmManager')
+        searches_items = self.getMeetingFolder().searches_items
+        self.assertFalse(searches_items.unrestrictedTraverse(
+            '@@update-proposing-group-batch-action').available())
+        # the view is protected by "Manage portal"
+        self.assertRaises(Unauthorized,
+                          searches_items.restrictedTraverse,
+                          '@@update-proposing-group-batch-action')
+        # create 3 items
+        item1 = self.create('MeetingItem', proposing_group=self.developers_uid)
+        item2 = self.create('MeetingItem', proposing_group=self.developers_uid)
+        vendors_item = self.create('MeetingItem', proposing_group=self.vendors_uid)
+        self.changeUser('siteadmin')
+        searches_items = self.getMeetingFolder().searches_items
+        self.assertTrue(searches_items.unrestrictedTraverse(
+            '@@update-proposing-group-batch-action').available())
+        # selected items must have the same proposing group
+        self.request.form['form.widgets.uids'] = u','.join([item1.UID(), vendors_item.UID()])
+        form = searches_items.restrictedTraverse('@@update-proposing-group-batch-action')
+        form.update()
+        self.assertFalse(form.do_apply)
+        self.assertFalse('proposing_group' in form.fields)
+        self.assertTrue('must have the same proposing group' in form.description)
+        self.assertRaises(Unauthorized, form.handleApply, form, None)
+        # same proposing group
+        self.assertFalse(self.vendors_creators in item1.__ac_local_roles__)
+        self.assertEqual(item1.getGroupsInCharge(), [])
+        self.request.form['form.widgets.uids'] = u','.join([item1.UID(), item2.UID()])
+        form = searches_items.restrictedTraverse('@@update-proposing-group-batch-action')
+        form.update()
+        self.assertTrue(form.do_apply)
+        self.assertTrue('proposing_group' in form.fields)
+        self.assertFalse('must have the same proposing group' in form.description)
+        self.request['form.widgets.proposing_group'] = [self.vendors_uid]
+        form.handleApply(form, None)
+        self.assertEqual(item1.getProposingGroup(), self.vendors_uid)
+        self.assertEqual(item2.getProposingGroup(), self.vendors_uid)
+        # local roles updated
+        self.assertTrue(self.vendors_creators in item1.__ac_local_roles__)
+        self.assertFalse(self.developers_creators in item1.__ac_local_roles__)
+        # groups_in_charge updated
+        self.assertEqual(item1.getGroupsInCharge(), [self.developers_uid])
+        # reindexed
+        self.assertTrue(self.catalog.unrestrictedSearchResults(
+            getProposingGroup=self.vendors_uid, UID=item1.UID()))
+        self.assertTrue(self.catalog.unrestrictedSearchResults(
+            getGroupsInCharge=self.developers_uid, UID=item1.UID()))
+        # data change historized
+        self.assertTrue(hasHistory(item1, 'proposing_group'))
+        self.assertTrue(hasHistory(item2, 'proposing_group'))
+        self.assertFalse(hasHistory(vendors_item, 'proposing_group'))
+
+        # the item reference is computed again when it uses the proposing_group
+        # the item reference is computed when the meeting is at least frozen
+        self._removeConfigObjectsFor(cfg)
+        cfg.item_reference_format = (
+            "python: here.restrictedTraverse('@@pm_unrestricted_methods').getLinkedMeetingDateStr() + '/' + "
+            "str(here.getProposingGroup(True).get_acronym().upper()) + '/' + "
+            "here.getItemNumber(for_display=True)")
+        self.changeUser('pmManager')
+        item3 = self.create('MeetingItem', proposing_group=self.developers_uid)
+        meeting = self.create('Meeting', date=datetime(2026, 10, 28))
+        self.presentItem(item3)
+        self.freezeMeeting(meeting)
+        self.assertEqual(item3.getItemReference(), '20261028/DEVEL/1')
+        # not available on the meeting
+        self.assertIsNone(queryMultiAdapter(
+            (meeting, self.request), name='update-proposing-group-batch-action'))
+        self.changeUser('siteadmin')
+        self.request.form['form.widgets.uids'] = item3.UID()
+        form = searches_items.restrictedTraverse('@@update-proposing-group-batch-action')
+        form.update()
+        self.assertTrue(form.do_apply)
+        self.request['form.widgets.proposing_group'] = [self.vendors_uid]
+        form.handleApply(form, None)
+        self.assertEqual(item3.getProposingGroup(), self.vendors_uid)
+        self.assertEqual(item3.getItemReference(), '20261028/DEVIL/1')
+
+        # also works with proposing_group_with_group_in_charge
+        self._enableField('proposing_group_with_group_in_charge')
+        cfg.historized_item_attributes = ('proposing_group_with_group_in_charge', )
+        self.developers.groups_in_charge = (self.vendors_uid, )
+        dev_ven = '{0}__groupincharge__{1}'.format(self.developers_uid, self.vendors_uid)
+        ven_dev = '{0}__groupincharge__{1}'.format(self.vendors_uid, self.developers_uid)
+        self.changeUser('pmManager')
+        item4 = self.create('MeetingItem')
+        item4.setProposingGroupWithGroupInCharge(dev_ven)
+        item4._update_after_edit(idxs=['getProposingGroup', 'getGroupsInCharge'])
+        self.changeUser('siteadmin')
+        self.assertEqual(item4.getProposingGroup(), self.developers_uid)
+        self.assertEqual(item4.getGroupsInCharge(), [self.vendors_uid])
+        # the check uses the proposing_group, item1 is now a vendors item
+        self.request.form['form.widgets.uids'] = u','.join([item1.UID(), item4.UID()])
+        form = searches_items.restrictedTraverse('@@update-proposing-group-batch-action')
+        form.update()
+        self.assertFalse(form.do_apply)
+        self.assertFalse('proposing_group' in form.fields)
+        self.request.form['form.widgets.uids'] = item4.UID()
+        form = searches_items.restrictedTraverse('@@update-proposing-group-batch-action')
+        form.update()
+        self.assertTrue(form.do_apply)
+        self.assertEqual(form.fields['proposing_group'].field.title,
+                         u'PloneMeeting_label_proposingGroupWithGroupInCharge')
+        self.assertEqual(
+            sorted([term.value for term in form.widgets['proposing_group'].terms.terms._terms]),
+            sorted([dev_ven, ven_dev]))
+        self.request['form.widgets.proposing_group'] = [ven_dev]
+        form.handleApply(form, None)
+        self.assertEqual(item4.proposing_group_with_group_in_charge, ven_dev)
+        self.assertEqual(item4.getProposingGroup(), self.vendors_uid)
+        self.assertEqual(item4.getGroupsInCharge(), [self.developers_uid])
+        self.assertTrue(self.vendors_creators in item4.__ac_local_roles__)
+        self.assertFalse(self.developers_creators in item4.__ac_local_roles__)
+        self.assertTrue(hasHistory(item4, 'proposing_group_with_group_in_charge'))
 
     def test_pm_DownloadAnnexesBatchActionForm(self):
         """Batch action to download annexes of a given annex_type for selected elements."""

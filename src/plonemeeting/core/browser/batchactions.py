@@ -9,6 +9,8 @@ from collective.eeafaceted.batchactions.browser.views import BaseBatchActionForm
 from collective.eeafaceted.batchactions.browser.views import DeleteBatchActionForm
 from collective.eeafaceted.batchactions.browser.views import LabelsBatchActionForm
 from collective.eeafaceted.batchactions.browser.views import TransitionBatchActionForm
+from collective.eeafaceted.batchactions.utils import cannot_modify_field_msg
+from collective.eeafaceted.batchactions.utils import is_permitted
 from collective.eeafaceted.batchactions.utils import listify_uids
 from collective.z3cform.select2.widget.widget import SingleSelect2FieldWidget
 from imio.actionspanel.interfaces import IContentDeletable
@@ -16,6 +18,8 @@ from imio.actionspanel.utils import unrestrictedRemoveGivenObject
 from imio.annex.browser.views import ConcatenateAnnexesBatchActionForm
 from imio.annex.browser.views import DownloadAnnexesBatchActionForm
 from imio.helpers.content import get_vocab
+from natsort import humansorted
+from operator import attrgetter
 from plone import api
 from plone.app.textfield import RichText
 from Products.CMFCore.permissions import ManagePortal
@@ -24,10 +28,13 @@ from plonemeeting.core import logger
 from plonemeeting.core.config import NO_COMMITTEE
 from plonemeeting.core.config import PMMessageFactory as _
 from plonemeeting.core.content.advice import _advice_type_default
+from plonemeeting.core.content.meetingitem import IMeetingItem
 from plonemeeting.core.ftw_labels.utils import filter_access_global_labels
 from plonemeeting.core.utils import _add_advice
+from plonemeeting.core.utils import addDataChange
 from plonemeeting.core.utils import displaying_available_items
 from plonemeeting.core.utils import is_operational_user
+from plonemeeting.core.utils import rememberPreviousData
 from plonemeeting.core.widgets.pm_richtext import PMRichTextFieldWidget
 from z3c.form.browser.radio import RadioFieldWidget
 from z3c.form.field import Fields
@@ -35,6 +42,7 @@ from zope import schema
 from zope.i18n import translate
 from zope.interface import provider
 from zope.schema._bootstrapinterfaces import IContextAwareDefaultFactory
+from zope.schema.vocabulary import SimpleVocabulary
 
 
 #
@@ -242,6 +250,87 @@ class UpdateCommitteesBatchActionForm(PMBaseARUOBatchActionForm):
 
     def _vocabulary(self):
         return 'plonemeeting.core.vocabularies.item_selectable_committees_vocabulary'
+
+
+class UpdateProposingGroupBatchActionForm(BaseBatchActionForm):
+    """Update the proposing_group of selected items, only available to real Managers."""
+
+    label = _CEBA("Update proposing group for selected elements")
+    available_permission = ManagePortal
+    button_with_icon = False
+
+    def __init__(self, context, request):
+        super(UpdateProposingGroupBatchActionForm, self).__init__(context, request)
+        self.tool = api.portal.get_tool('portal_plonemeeting')
+        self.cfg = self.tool.getMeetingConfig(context)
+
+    @property
+    def field_name(self):
+        """The fields proposing_group and proposing_group_with_group_in_charge
+           are exclusive."""
+        if 'proposing_group_with_group_in_charge' in self.cfg.used_item_attributes:
+            return 'proposing_group_with_group_in_charge'
+        return 'proposing_group'
+
+    def _vocabulary(self):
+        """Every organization selectable in the MeetingConfig."""
+        orgs = self.tool.get_selectable_orgs(self.cfg, only_selectable=False)
+        # use the vocabulary factory of the item field
+        vocab_name = IMeetingItem[self.field_name].vocabularyName
+        factory = get_vocab(self.context, vocab_name, only_factory=True)
+        term_values, terms = factory._terms_for_orgs(orgs)
+        if 'proposing_group' not in self.cfg.item_fields_to_keep_config_sorting_for:
+            terms = humansorted(terms, key=attrgetter('title'))
+        return SimpleVocabulary(terms)
+
+    @property
+    def description(self):
+        """Warn when the selected items do not have the same proposing group."""
+        description = super(UpdateProposingGroupBatchActionForm, self).description
+        if not getattr(self, 'same_proposing_group', True):
+            description = translate(description, context=self.request) + translate(
+                'proposing_group_batch_action_different_proposing_groups',
+                domain='PloneMeeting',
+                context=self.request,
+                default=u"<p class='discreet'><strong>Warning</strong>, selected elements "
+                        u"must have the same proposing group, modify your selection.</p>")
+        return description
+
+    def _update(self):
+        # The selected items must have the same proposing group.
+        # The check uses getProposingGroup, also with proposing_group_with_group_in_charge.
+        self.same_proposing_group = len(set([brain.getProposingGroup for brain in self.brains])) <= 1
+        self.do_apply = self.same_proposing_group and is_permitted(self.brains)
+        if not self.same_proposing_group:
+            return
+        self.fields += Fields(schema.Choice(
+            __name__='proposing_group',
+            title=IMeetingItem[self.field_name].title,
+            description=(not self.do_apply and cannot_modify_field_msg or u''),
+            vocabulary=self._vocabulary(),
+            required=self.do_apply))
+        self.fields["proposing_group"].widgetFactory = SingleSelect2FieldWidget
+
+    def _apply(self, **data):
+        """ """
+        value = data['proposing_group']
+        for brain in self.brains:
+            item = brain.getObject()
+            if getattr(item, self.field_name) == value:
+                continue
+            # remember the previous data to add a data change to the history
+            item._v_previousData = rememberPreviousData(item, self.field_name)
+            # the setters mark in the REQUEST what needs an update
+            # (groups_in_charge, committees, item reference)
+            if self.field_name == 'proposing_group_with_group_in_charge':
+                item.setProposingGroupWithGroupInCharge(value)
+            else:
+                item.setProposingGroup(value)
+            indexes = ['getProposingGroup', 'getGroupsInCharge']
+            indexes += item.update_committees()
+            # update groups_in_charge and local roles, then call onEdit
+            item._update_after_edit(idxs=indexes)
+            addDataChange(item)
 
 
 @provider(IContextAwareDefaultFactory)

@@ -368,6 +368,11 @@
         permission="zope2.View" />
     <browser:page
         for="plonemeeting.core.interfaces.IMeetingItemDashboardBatchActionsMarker"
+        name="update-proposing-group-batch-action"
+        class=".batchactions.UpdateProposingGroupBatchActionForm"
+        permission="cmf.ManagePortal" />
+    <browser:page
+        for="plonemeeting.core.interfaces.IMeetingItemDashboardBatchActionsMarker"
         name="labels-batch-action"
         class=".batchactions.PMLabelsBatchActionForm"
         permission="zope2.View" />
