@@ -11,13 +11,13 @@ from imio.helpers.security import fplog
 from persistent.mapping import PersistentMapping
 from plone import api
 from plone.autoform.directives import widget
-from plone.restapi.deserializer import boolean_value
 from Products.Five import BrowserView
 from plonemeeting.core.browser.itemattendee import BaseAttendeeForm
 from plonemeeting.core.browser.itemattendee import IBaseAttendee
 from plonemeeting.core.config import NOT_ENCODED_VOTE_VALUE
 from plonemeeting.core.config import NOT_VOTABLE_LINKED_TO_VALUE
 from plonemeeting.core.config import PMMessageFactory as _
+from plonemeeting.core.utils import boolean_value
 from plonemeeting.core.utils import get_context_with_request
 from plonemeeting.core.utils import notifyModifiedAndReindex
 from plonemeeting.core.widgets.pm_number import PMNumberFieldWidget

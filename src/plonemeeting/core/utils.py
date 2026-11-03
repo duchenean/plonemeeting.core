@@ -3133,3 +3133,12 @@ class AdviceAfterModifyEvent(ObjectEvent):
 
     def __init__(self, object):
         self.object = object
+
+
+def boolean_value(value):
+    """Return False for a false value, else True.
+
+    The value is often a string from a request or from a setting.
+    Only False, 0, "0", "false" and "False" give False.
+    """
+    return value not in {False, "false", "False", "0", 0}

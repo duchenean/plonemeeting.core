@@ -61,6 +61,9 @@ setup(name='plonemeeting.core',
           # imio.annex only loads the package when it is installed. It
           # holds the fields of a scanned annex, not the AMQP transport.
           'collective.dms.scanbehavior',
+          # the annex preview and the annexes to print use it. The annex
+          # packages do not require it.
+          'collective.documentviewer',
           # 'collective.datagridcolumns',  # P6 migration: AT DataGridField column types, no longer needed
           # 'collective.dexteritytextindexer',  # P6 migration: merged into plone.app.dexterity.textindexer
           'collective.js.fancytree',

@@ -47,7 +47,6 @@ from plone.app.portlets.portlets import navigation
 from plone.memoize import ram
 from plone.portlets.interfaces import IPortletAssignmentMapping
 from plone.portlets.interfaces import IPortletManager
-from plone.restapi.deserializer import boolean_value
 from Products.Archetypes.atapi import BooleanField
 from Products.Archetypes.atapi import DisplayList
 from Products.Archetypes.atapi import InAndOutWidget
@@ -122,6 +121,7 @@ from plonemeeting.core.model.adaptations import _getValidationReturnedStates
 from plonemeeting.core.model.adaptations import _performWorkflowAdaptations
 from plonemeeting.core.profiles import MeetingConfigDescriptor
 from plonemeeting.core.utils import _base_extra_expr_ctx
+from plonemeeting.core.utils import boolean_value
 from plonemeeting.core.utils import computeCertifiedSignatures
 from plonemeeting.core.utils import createOrUpdatePloneGroup
 from plonemeeting.core.utils import duplicate_workflow

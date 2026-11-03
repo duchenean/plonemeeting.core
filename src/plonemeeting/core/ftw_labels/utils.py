@@ -9,8 +9,8 @@ from collective.behavior.talcondition.utils import _evaluateExpression
 from collective.iconifiedcategory.interfaces import IIconifiedInfos
 from ftw.labels.interfaces import ILabeling
 from imio.helpers.cache import get_plone_groups_for_user
-from plone.restapi.deserializer import boolean_value
 from plonemeeting.core.utils import _base_extra_expr_ctx
+from plonemeeting.core.utils import boolean_value
 from zope.component import getAdapter
 
 
