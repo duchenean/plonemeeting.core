@@ -5,6 +5,9 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- Add the 2027 holidays.
+  [duchenean]
+
 - An unused category can be removed when a used classifier has the same id,
   and the other way round.
   [duchenean]
