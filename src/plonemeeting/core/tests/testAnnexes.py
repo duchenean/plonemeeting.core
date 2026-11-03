@@ -1804,18 +1804,18 @@ class testAnnexes(PloneMeetingTestCase):
         self.request.set('typeupload', 'annex')
         rendered = item.restrictedTraverse('@@quickupload-form')()
         self.assertTrue('form.widgets.content_category' in rendered)
-        self.assertTrue('annexes_types-item_annexes-financial-analysis' in rendered)
+        self.assertTrue('annexes_types_-_item_annexes_-_financial-analysis' in rendered)
         self.request.set('typeupload', 'annexDecision')
         rendered = item.restrictedTraverse('@@quickupload-form')()
         self.assertTrue('form.widgets.content_category' in rendered)
-        self.assertTrue('annexes_types-item_decision_annexes-decision-annex' in rendered)
+        self.assertTrue('annexes_types_-_item_decision_annexes_-_decision-annex' in rendered)
         # Meeting
         self.changeUser('pmManager')
         meeting = self.create('Meeting')
         self.request.set('typeupload', 'annex')
         rendered = meeting.restrictedTraverse('@@quickupload-form')()
         self.assertTrue('form.widgets.content_category' in rendered)
-        self.assertTrue('annexes_types-meeting_annexes-meeting-annex' in rendered)
+        self.assertTrue('annexes_types_-_meeting_annexes_-_meeting-annex' in rendered)
         # Folder
         # when using portlet quickupload to manage a "Documents" folder
         self.changeUser('siteadmin')
