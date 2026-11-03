@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``printXhtml(anonymize=...)`` passes a dict to
+  ``imio.helpers.xhtml.replace_content`` as it is, so every parameter of
+  ``replace_content`` is available. With ``new_css_class``, the anonymized
+  elements get another CSS class, and a style mapping of a POD template can
+  render them in a specific style.
+  [duchenean]
+
 - ``MeetingItem.Title`` has the parameter ``anonymize=None``. With
   ``anonymize=True``, the text between ``[[`` and ``]]`` is replaced by
   ``[[DGPR]]``. With ``anonymize=False``, only the ``[[`` and ``]]`` are

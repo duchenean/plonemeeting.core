@@ -747,7 +747,9 @@ class BaseDGHV(object):
                    use_appy_pod_preprocessor=False,
                    clean=True):
         """p_anonymize may be a boolean (False/True), then it will use default values,
-           or a dict with specific "css_class" and "new_content" values."""
+           or a dict of parameters for imio.helpers.xhtml.replace_content:
+           "css_class" (required), "new_content", "new_content_link",
+           "new_css_class", ..."""
         return convert2xhtml(obj=context,
                              xhtmlContents=xhtmlContents,
                              image_src_to_paths=image_src_to_paths,

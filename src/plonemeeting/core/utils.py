@@ -2815,22 +2815,13 @@ def convert2xhtml(obj,
     if addCSSClass:
         xhtmlFinal = addClassToContent(xhtmlFinal, addCSSClass)
 
-    # manage anonymize_css_class
+    # manage anonymize
     if anonymize:
+        # anonymize is True or a dict of replace_content parameters.
+        # True uses the "pm-anonymize" CSS class.
         if anonymize is True:
-            css_class = "pm-anonymize"
-            new_content = u""
-            new_content_link = {}
-        else:
-            css_class = anonymize["css_class"]
-            new_content = anonymize.get("new_content", u"")
-            new_content_link = anonymize.get("new_content_link", u"")
-
-        xhtmlFinal = replace_content(
-            xhtmlFinal,
-            css_class=css_class,
-            new_content=new_content,
-            new_content_link=new_content_link)
+            anonymize = {"css_class": "pm-anonymize"}
+        xhtmlFinal = replace_content(xhtmlFinal, **anonymize)
 
     if clean:
         xhtmlFinal = separate_images(xhtmlFinal)
