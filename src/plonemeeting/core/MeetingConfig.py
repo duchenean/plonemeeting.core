@@ -6417,7 +6417,7 @@ class MeetingConfig(OrderedBaseFolder, BrowserDefaultMixin):
         for iColumn in DEFAULT_ITEM_COLUMNS:
             itemColumns.insert(iColumn['position'], iColumn['name'])
 
-        vocab_factory = getUtility(IVocabularyFactory, "plone.app.contenttypes.metadatafields")
+        vocab_factory = getUtility(IVocabularyFactory, "plone.app.vocabularies.MetadataFields")
         for collection in self.searches.searches_items.objectValues():
             # bypass old collections, necessary for migration from old DashboardCollection to new ones
             if IDashboardCollection.providedBy(collection):
