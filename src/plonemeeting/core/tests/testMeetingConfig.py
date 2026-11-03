@@ -2831,6 +2831,28 @@ class testMeetingConfig(PloneMeetingTestCase):
             voc = factory(NO_VALUE)
             self.assertTrue(hasattr(voc, 'by_token'))
 
+    def test_pm_ItemFieldsConfigVocabulary(self):
+        """MeetingConfig.item_fields_config lists the Dexterity names of the
+           configurable item fields. The default config validates."""
+        from plonemeeting.core.content.meetingconfig import IMeetingConfig
+        from zope.schema.interfaces import ValidationError
+        cfg = self.meetingConfig
+        self.request['PUBLISHED'] = cfg
+        vocab = get_vocab(
+            cfg, 'plonemeeting.core.vocabularies.item_fields_config_vocabulary')
+        self.assertEqual(
+            sorted(vocab.by_token),
+            ['groups_in_charge_notes', 'needed_follow_up', 'provided_follow_up'])
+        self.assertEqual(
+            sorted(row['name'] for row in cfg.item_fields_config),
+            ['groups_in_charge_notes', 'needed_follow_up', 'provided_follow_up'])
+        field = IMeetingConfig['item_fields_config'].bind(cfg)
+        field.validate(list(cfg.item_fields_config))
+        # an Archetypes field name is refused
+        wrong_config = deepcopy(list(cfg.item_fields_config))
+        wrong_config[0]['name'] = 'neededFollowUp'
+        self.assertRaises(ValidationError, field.validate, wrong_config)
+
 
 def test_suite():
     from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite

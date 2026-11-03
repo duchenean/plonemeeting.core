@@ -517,6 +517,36 @@ def _rename_column_values(item, column_map, name_map):
     return item
 
 
+def _rename_quoted_names(expression, name_map):
+    """Rename the field names that p_expression gives as quoted strings.
+
+       Only a whole quoted string is renamed: 'neededFollowUp' becomes
+       'needed_follow_up', 'neededFollowUpText' does not change."""
+    if not expression or not isinstance(expression, str):
+        return expression
+    pattern = re.compile(r"""(['"])(%s)\1""" % "|".join(
+        re.escape(name) for name in name_map))
+    return pattern.sub(
+        lambda match: match.group(1) + name_map[match.group(2)] + match.group(1),
+        expression)
+
+
+def _rename_column_expressions(item, column_map, name_map):
+    """Rename the quoted field names in the TAL expressions of a DataGrid
+       column."""
+    for field_name, columns in column_map.items():
+        rows = item.get(field_name)
+        if not rows:
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            for column in columns:
+                if column in row:
+                    row[column] = _rename_quoted_names(row[column], name_map)
+    return item
+
+
 def _rename_prefixed_values(item, field_names, name_map):
     """The same, for values that read "MeetingItem.<field name>"."""
     for name in field_names:
@@ -762,6 +792,9 @@ class PMImportContent(ImportContent):
                 item, mappings.MEETINGCONFIG_PREFIXED_ITEM_FIELD_FIELDS, names)
             item = _rename_column_values(
                 item, mappings.MEETINGCONFIG_ITEM_FIELD_NAME_COLUMNS, names)
+            item = _rename_column_expressions(
+                item, mappings.MEETINGCONFIG_ITEM_FIELD_EXPR_COLUMNS,
+                mappings.MEETINGITEM_AT_TO_DX)
             raw = {}
             for name in (mappings.MEETINGCONFIG_RAW_GRIDS +
                          mappings.MEETINGCONFIG_RAW_FIELDS):

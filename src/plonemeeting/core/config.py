@@ -461,7 +461,7 @@ MEETING_ATTENDEES_ATTRS = (
     # place to store item votes
     'item_votes')
 
-CONFIGURABLE_FIELD_NAMES = ['groupsInChargeNotes', 'neededFollowUp', 'providedFollowUp']
+CONFIGURABLE_FIELD_NAMES = ['groups_in_charge_notes', 'needed_follow_up', 'provided_follow_up']
 
 
 def registerClasses():

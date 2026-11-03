@@ -459,6 +459,11 @@ MEETINGCONFIG_PREFIXED_ITEM_FIELD_FIELDS = (
 # ... and the DataGrid column that holds one.
 MEETINGCONFIG_ITEM_FIELD_NAME_COLUMNS = {"item_fields_config": ("name", )}
 
+# DataGrid columns that hold a TAL expression. An expression can give a
+# MeetingItem field name as a quoted string, as in
+# "python: item.may_edit_follow_up('neededFollowUp')".
+MEETINGCONFIG_ITEM_FIELD_EXPR_COLUMNS = {"item_fields_config": ("view", "edit")}
+
 # Values of the fields above that are not field names: they place a
 # field somewhere else in the item view.
 MEETINGITEM_EXTRA_ATTRIBUTE_NAMES = {

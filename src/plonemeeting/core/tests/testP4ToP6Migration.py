@@ -56,7 +56,8 @@ class TestMappingInvariants(unittest.TestCase):
                       mappings.MEETINGCONFIG_RAW_FIELDS,
                       mappings.MEETINGCONFIG_ITEM_FIELD_NAME_FIELDS,
                       mappings.MEETINGCONFIG_PREFIXED_ITEM_FIELD_FIELDS,
-                      tuple(mappings.MEETINGCONFIG_ITEM_FIELD_NAME_COLUMNS)):
+                      tuple(mappings.MEETINGCONFIG_ITEM_FIELD_NAME_COLUMNS),
+                      tuple(mappings.MEETINGCONFIG_ITEM_FIELD_EXPR_COLUMNS)):
             self.assertEqual(set(table) - schema_names, set())
 
     def test_row_key_map_grids_exist(self):
@@ -263,6 +264,30 @@ class TestValueRenaming(unittest.TestCase):
         self.assertEqual(res["item_fields_config"][0]["name"],
                          "needed_follow_up")
         self.assertEqual(res["item_fields_config"][0]["view"], "python: True")
+
+    def test_rename_column_expressions(self):
+        from plonemeeting.core.migrations.p4top6.import_content import _rename_column_expressions
+
+        item = {"item_fields_config": [
+            {"name": "needed_follow_up",
+             "view": "python: item.may_view_follow_up()",
+             "edit": "python: item.may_edit_follow_up('neededFollowUp')"},
+            {"name": "provided_follow_up",
+             "view": 'python: "providedFollowUp" in cfg.getUsedItemAttributes()',
+             "edit": "python: item.may_edit_follow_up('providedFollowUpText')"}]}
+        res = _rename_column_expressions(
+            item, mappings.MEETINGCONFIG_ITEM_FIELD_EXPR_COLUMNS,
+            mappings.MEETINGITEM_AT_TO_DX)
+        rows = res["item_fields_config"]
+        self.assertEqual(rows[0]["view"], "python: item.may_view_follow_up()")
+        self.assertEqual(rows[0]["edit"],
+                         "python: item.may_edit_follow_up('needed_follow_up')")
+        self.assertEqual(
+            rows[1]["view"],
+            'python: "provided_follow_up" in cfg.getUsedItemAttributes()')
+        # only a whole quoted name is renamed
+        self.assertEqual(rows[1]["edit"],
+                         "python: item.may_edit_follow_up('providedFollowUpText')")
 
 
 class TestUidRemapping(unittest.TestCase):

@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``CONFIGURABLE_FIELD_NAMES`` holds the Dexterity names of the item fields
+  (``groups_in_charge_notes``, ``needed_follow_up``, ``provided_follow_up``).
+  The ``MeetingConfig.item_fields_config`` vocabulary was empty, so its edit
+  form refused every row. The content import also renames the quoted field
+  names in the ``view`` and ``edit`` expressions of
+  ``item_fields_config``, as in ``item.may_edit_follow_up('neededFollowUp')``.
+  [duchenean]
+
 - The quick edit of a rich text field works again, with TinyMCE. The pencil of
   a field on an item, a meeting or an advice replaces the field with a TinyMCE
   editor from ``@@richtext-edit``. Its buttons save the field with the new
