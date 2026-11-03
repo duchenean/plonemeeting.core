@@ -27,6 +27,7 @@ from ftw.labels.interfaces import ILabelJar
 from imio.actionspanel.interfaces import IContentDeletable
 from imio.helpers.content import get_vocab
 from imio.helpers.content import get_vocab_values
+from imio.helpers.content import uuidToCatalogBrain
 from imio.helpers.workflow import get_leading_transitions
 from OFS.ObjectManager import BeforeDeleteException
 from plone import api
@@ -52,6 +53,7 @@ from plonemeeting.core.config import TOOL_FOLDER_SEARCHES
 from plonemeeting.core.config import WriteHarmlessConfig
 from plonemeeting.core.config import WriteRiskyConfig
 from plonemeeting.core.content.meeting import default_committees
+from plonemeeting.core.content.meetingconfig import IMeetingConfig
 from plonemeeting.core.events import _itemAnnexTypes
 from plonemeeting.core.interfaces import IConfigElement
 from plonemeeting.core.config import DUPLICATE_SHORT_NAME
@@ -63,6 +65,7 @@ from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import sendMailIfRelevant
 from zope.event import notify
 from zope.i18n import translate
+from zope.lifecycleevent import Attributes
 from zope.lifecycleevent import ObjectModifiedEvent
 
 
@@ -2990,6 +2993,38 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertEqual(
             get_vocab_values(cfg.annexes_types.meeting_annexes, vocab_name),
             meeting_annex_type_values)
+
+    def test_pm_UpdateFolderTitle(self):
+        """When MeetingConfig.folder_title changes, the title of every member
+           meeting folder of this config changes too."""
+        cfg = self.meetingConfig
+        cfg_id = cfg.getId()
+        # create every member config folder
+        for member_folder_id in self.portal.Members.objectIds():
+            self.changeUser(member_folder_id)
+            self.tool.getPloneMeetingFolder(cfg_id)
+        self.assertTrue(cfg._get_all_meeting_folders())
+        for member_folder in self.portal.Members.objectValues():
+            self.assertEqual(member_folder.mymeetings.get(cfg_id).Title(), cfg.folder_title)
+        old_title = cfg.folder_title
+        # a change of another field does not update the folders
+        cfg.folder_title = u'Another title h\xe9h\xe9'
+        notify(ObjectModifiedEvent(cfg, Attributes(IMeetingConfig, 'short_name')))
+        for member_folder in self.portal.Members.objectValues():
+            self.assertEqual(member_folder.mymeetings.get(cfg_id).Title(), old_title)
+        # a change of folder_title updates every member meeting folder
+        notify(ObjectModifiedEvent(cfg, Attributes(IMeetingConfig, 'folder_title')))
+        for member_folder in self.portal.Members.objectValues():
+            folder = member_folder.mymeetings.get(cfg_id)
+            self.assertEqual(folder.Title(), u'Another title h\xe9h\xe9')
+            self.assertEqual(
+                uuidToCatalogBrain(folder.UID(), unrestricted=True).Title,
+                u'Another title h\xe9h\xe9')
+        # an event without descriptions also updates the folders
+        cfg.folder_title = old_title
+        notify(ObjectModifiedEvent(cfg))
+        for member_folder in self.portal.Members.objectValues():
+            self.assertEqual(member_folder.mymeetings.get(cfg_id).Title(), old_title)
 
 
 def test_suite():

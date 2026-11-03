@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- When ``MeetingConfig.folder_title`` changes, the title of every member
+  meeting folder of this config changes too. ``onConfigEdited`` does it when
+  the modified event is about ``folder_title``, or has no attribute
+  descriptions. ``MeetingConfig._get_all_meeting_folders`` works without a
+  ``Members`` folder.
+  [duchenean]
+
 - The ``preferred_meeting`` vocabulary of an item shows the meeting title,
   with its category, and the meeting state. The state of a stored preferred
   meeting that does not accept items anymore comes from ``query_state()``.

@@ -88,6 +88,7 @@ from zope.i18n import translate
 from zope.interface import alsoProvides
 from zope.interface import noLongerProvides
 from zope.lifecycleevent import IObjectRemovedEvent
+from zope.lifecycleevent.interfaces import IAttributes
 
 import logging
 import os
@@ -570,6 +571,16 @@ def onConfigInitialized(cfg, event):
     cfg.adapted().onEdit(isCreated=True)
 
 
+def _field_may_have_changed(event, field_name):
+    '''Tell if the modified p_event may be about the field p_field_name.
+       An event without attribute descriptions may be about every field.'''
+    descriptions = [description for description in getattr(event, 'descriptions', ())
+                    if IAttributes.providedBy(description)]
+    if not descriptions:
+        return True
+    return any(field_name in description.attributes for description in descriptions)
+
+
 def onConfigEdited(cfg, event):
     '''Trigger upon each MeetingConfig edition (except the first).'''
     # ContainerModifiedEvent fires when child objects are added/removed inside the config.
@@ -583,6 +594,9 @@ def onConfigEdited(cfg, event):
     cleanVocabularyCacheFor()
     # Update title of every linked Plone groups
     cfg._createOrUpdateAllPloneGroups()
+    # Update title of every member meeting folder
+    if _field_may_have_changed(event, 'folder_title'):
+        cfg._update_meeting_folders_title()
     # Update portal types
     cfg.registerPortalTypes()
     # Update customViewFields defined on DashboardCollections

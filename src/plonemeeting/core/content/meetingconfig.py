@@ -5581,6 +5581,8 @@ class MeetingConfig(Container):
                     portalType.icon_expr_object = Expression(portalType.icon_expr)
                     catalog = api.portal.get_tool('portal_catalog')
                     brains = catalog.unrestrictedSearchResults(portal_type=portal_type)
+                    extras = 'number_of_elements={0} portal_type={1}'.format(len(brains), portalType.id)
+                    fplog('update_item_icon_color', extras=extras)
                     pghandler = ZLogHandler(steps=1000)
                     pghandler.init(
                         'Updating items icon color ({0})...'.format(metaTypeName), len(brains))
@@ -6745,7 +6747,10 @@ class MeetingConfig(Container):
         """Return every meeting folders for this MeetingConfig."""
         folders = []
         portal = api.portal.get()
-        for userFolder in portal.Members.objectValues():
+        members = portal.get('Members')
+        if members is None:
+            return folders
+        for userFolder in members.objectValues():
             mymeetings = getattr(userFolder, 'mymeetings', None)
             if not mymeetings:
                 continue
@@ -6754,6 +6759,19 @@ class MeetingConfig(Container):
                 continue
             folders.append(meetingFolder)
         return folders
+
+    def _update_meeting_folders_title(self):
+        """Give the folder_title to every member meeting folder of this config."""
+        folders = [folder for folder in self._get_all_meeting_folders()
+                   if folder.Title() != self.folder_title]
+        if not folders:
+            return
+        extras = 'number_of_elements={0} MeetingConfig={1} old_folder_title={2} new_folder_title={3}'.format(
+            len(folders), self.getId(), folders[0].Title(), self.folder_title)
+        fplog('update_members_folder_title', extras=extras)
+        for folder in folders:
+            folder.setTitle(self.folder_title)
+            folder.reindexObject(idxs=['Title', 'sortable_title'])
 
     def _synchSearches(self, folder=None):
         """Synchronize the searches for a given meetingFolder p_folder, if it is not given,
