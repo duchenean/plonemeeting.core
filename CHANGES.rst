@@ -5,6 +5,10 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- An unused category can be removed when a used classifier has the same id,
+  and the other way round.
+  [duchenean]
+
 - ``MeetingConfig.listAllTransitions`` is sorted in human order.
   ``MeetingConfig._check_wf_used_in_config`` does not fail when a transition
   id contains a removed state id, for example
