@@ -7242,18 +7242,17 @@ class MeetingConfig(Container):
                 confidential_profiles.append('{0}{1}'.format(READERPREFIX, suffix))
         for suffix in get_item_validation_wf_suffixes(self):
             confidential_profiles.append('{0}{1}'.format(PROPOSINGGROUPPREFIX, suffix))
+        fct_titles = {fct['fct_id']: fct['fct_title'] for fct in get_registry_functions(as_copy=False)}
 
         res = []
         po_row_ids = [po_infos['row_id'] for po_infos in self.power_observers]
         for profile in confidential_profiles:
             if profile.startswith(PROPOSINGGROUPPREFIX):
+                suffix = profile.replace(PROPOSINGGROUPPREFIX, '')
                 res.append(
                     (profile,
                      translate('visible_for_{0}'.format(PROPOSINGGROUPPREFIX),
-                               mapping={'meeting_group_suffix':
-                                        translate(profile.replace(PROPOSINGGROUPPREFIX, ''),
-                                                  domain="PloneMeeting",
-                                                  context=self.REQUEST)},
+                               mapping={'meeting_group_suffix': fct_titles.get(suffix, suffix)},
                                domain="PloneMeeting",
                                context=self.REQUEST,
                                default=u"Visible for {0}".format(profile))))
@@ -7545,18 +7544,17 @@ class MeetingConfig(Container):
                 confidential_profiles.append('{0}{1}'.format(READERPREFIX, suffix))
         for suffix in get_item_validation_wf_suffixes(self):
             confidential_profiles.append('{0}{1}'.format(PROPOSINGGROUPPREFIX, suffix))
+        fct_titles = {fct['fct_id']: fct['fct_title'] for fct in get_registry_functions(as_copy=False)}
 
         res = []
         po_row_ids = [po_infos['row_id'] for po_infos in self.power_observers]
         for profile in confidential_profiles:
             if profile.startswith(PROPOSINGGROUPPREFIX):
+                suffix = profile.replace(PROPOSINGGROUPPREFIX, '')
                 res.append(
                     (profile,
                      translate('visible_for_{0}'.format(PROPOSINGGROUPPREFIX),
-                               mapping={'meeting_group_suffix':
-                                        translate(profile.replace(PROPOSINGGROUPPREFIX, ''),
-                                                  domain="PloneMeeting",
-                                                  context=self.REQUEST)},
+                               mapping={'meeting_group_suffix': fct_titles.get(suffix, suffix)},
                                domain="PloneMeeting",
                                context=self.REQUEST,
                                default=u"Visible for {0}".format(profile))))
@@ -7593,17 +7591,16 @@ class MeetingConfig(Container):
                                  for po_infos in self.power_observers]
         for suffix in get_item_validation_wf_suffixes(self):
             confidential_profiles.append('{0}{1}'.format(SUFFIXPROFILEPREFIX, suffix))
+        fct_titles = {fct['fct_id']: fct['fct_title'] for fct in get_registry_functions(as_copy=False)}
 
         res = []
         for profile in confidential_profiles:
             if profile.startswith(SUFFIXPROFILEPREFIX):
+                suffix = profile.replace(SUFFIXPROFILEPREFIX, '')
                 res.append(
                     (profile,
                      translate('visible_for_{0}'.format(SUFFIXPROFILEPREFIX),
-                               mapping={'meeting_group_suffix':
-                                        translate(profile.replace(SUFFIXPROFILEPREFIX, ''),
-                                                  domain="PloneMeeting",
-                                                  context=self.REQUEST)},
+                               mapping={'meeting_group_suffix': fct_titles.get(suffix, suffix)},
                                domain="PloneMeeting",
                                context=self.REQUEST,
                                default=u"Visible for {0}".format(profile))))

@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingConfig.listItemAttributeVisibleFor``,
+  ``listAdviceAnnexConfidentialVisibleFor`` and
+  ``listMeetingAnnexConfidentialVisibleFor`` show the title of the plonegroup
+  function for a proposing group suffix. The item view shows the committee
+  observations, the committee transcript, the in and out moves and the notes,
+  in this order.
+  [duchenean]
+
 - ``MeetingItem.setManuallyLinkedItems`` ignores the UID of an item that does
   not exist, for example an item removed between its selection and the save.
   It gets the linked items with ``uuidToObject(unrestricted=True)``.
