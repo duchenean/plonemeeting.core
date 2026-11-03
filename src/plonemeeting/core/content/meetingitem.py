@@ -7642,11 +7642,15 @@ class MeetingItem(Container):
         # we check that used values on original item are still useable for cloned item
         # in case configuration changed since original item was created
         dest_cfg = tool.getMeetingConfig(newItem)
+        clonableTo = [mc['meeting_config'] for mc in dest_cfg.meeting_configs_to_clone_to]
+        # keep only the MeetingConfigs the item may still be sent to.
+        # A list comprehension keeps the order of the values.
         if 'other_meeting_configs_clonable_to' in copyFields:
-            clonableTo = set([mc['meeting_config'] for mc in dest_cfg.meeting_configs_to_clone_to])
-            # make sure we only have selectable otherMeetingConfigsClonableTo
-            newItem.other_meeting_configs_clonable_to = \
-                tuple(set(self.other_meeting_configs_clonable_to).intersection(clonableTo))
+            newItem.other_meeting_configs_clonable_to = tuple(
+                [v for v in (self.other_meeting_configs_clonable_to or ()) if v in clonableTo])
+        if 'other_meeting_configs_clonable_to_privacy' in copyFields:
+            newItem.other_meeting_configs_clonable_to_privacy = tuple(
+                [v for v in (self.other_meeting_configs_clonable_to_privacy or ()) if v in clonableTo])
         if 'copy_groups' in copyFields:
             copyGroups = list(self.copy_groups)
             selectableCopyGroups = 'copy_groups' in dest_cfg.used_item_attributes and \

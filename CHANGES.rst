@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- When an item is duplicated, ``other_meeting_configs_clonable_to_privacy``
+  keeps only the MeetingConfigs the item may still be sent to, like
+  ``other_meeting_configs_clonable_to``. Both fields keep the order of their
+  values.
+  [duchenean]
+
 - ``printXhtml(anonymize=...)`` passes a dict to
   ``imio.helpers.xhtml.replace_content`` as it is, so every parameter of
   ``replace_content`` is available. With ``new_css_class``, the anonymized
