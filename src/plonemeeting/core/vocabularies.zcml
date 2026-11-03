@@ -123,6 +123,8 @@
            component=".vocabularies.PMAttendeeRedefinePositionTypesVocabularyFactory" />
   <utility name="plonemeeting.core.vocabularies.item_annex_types_vocabulary"
            component=".vocabularies.ItemAnnexTypesVocabularyFactory" />
+  <utility name="plonemeeting.core.vocabularies.content_annex_types_vocabulary"
+           component=".vocabularies.ContentAnnexTypesVocabularyFactory" />
   <utility name="plonemeeting.core.vocabularies.icon_item_annex_types_vocabulary"
            component=".vocabularies.IconItemAnnexTypesVocabularyFactory" />
   <utility name="plonemeeting.core.vocabularies.every_annex_types_vocabulary"

@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``after_scan_change_annex_type_to`` of an annex type offers the annex
+  types of the same kind: item and item decision annex types, meeting annex
+  types or advice annex types (new vocabulary
+  ``plonemeeting.core.vocabularies.content_annex_types_vocabulary``). The
+  ``ContentCategory`` and ``ContentSubcategory`` types (meeting and advice
+  annex types) have a dynamic schema again, so their schema policy adds this
+  field. The P4 to P6 import applies this field of every annex type in a
+  second pass.
+  [duchenean]
+
 - New workflow adaptation ``return_to_proposing_group_with_before_last_validation``.
   An item returned to the proposing group goes back to the meeting from the
   before last validation level, or from the last one. A MeetingConfig may not

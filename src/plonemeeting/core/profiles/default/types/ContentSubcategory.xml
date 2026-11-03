@@ -1,5 +1,12 @@
 <?xml version="1.0"?>
 <object name="ContentSubcategory" meta_type="Dexterity FTI" i18n:domain="collective.iconifiedcategory"
    xmlns:i18n="http://xml.zope.org/namespaces/i18n">
+  <!-- a dynamic schema, so the schema policy adds the PloneMeeting fields -->
+  <property name="schema"></property>
+  <property name="model_source">
+      &lt;model xmlns="http://namespaces.plone.org/supermodel/schema"&gt;
+        &lt;schema/&gt;
+      &lt;/model&gt;
+  </property>
   <property name="schema_policy">schema_policy_pm_content_subcategory</property>
 </object>

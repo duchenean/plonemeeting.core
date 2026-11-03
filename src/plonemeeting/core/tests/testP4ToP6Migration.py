@@ -901,6 +901,35 @@ class TestDeferredFields(PloneMeetingTestCase):
         self.assertEqual(item.preferred_meeting, "whatever")
         self.assertEqual(deferred_store(), {})
 
+    def test_a_meeting_annex_type_defers_the_annex_type_it_changes_to(self):
+        """A meeting or advice annex type can point at an annex type of
+           its group that the import writes after it."""
+        from plonemeeting.core.migrations.p4top6.import_content import \
+            apply_deferred_fields
+        from plonemeeting.core.migrations.p4top6.import_content import \
+            deferred_store
+        cfg = self.meetingConfig
+        self.changeUser("siteadmin")
+        annex_type = cfg.annexes_types.meeting_annexes.get("meeting-annex")
+        other_annex_type = self.addAnnexType(
+            "other-meeting-annex", relatedTo="meeting")
+        data = {"@id": annex_type.absolute_url(),
+                "@type": annex_type.portal_type,
+                "id": annex_type.getId(),
+                "UID": annex_type.UID(),
+                "after_scan_change_annex_type_to": {
+                    "title": u"Other meeting annex",
+                    "token": other_annex_type.UID()}}
+        res = self._importer().global_dict_hook(data)
+        self.assertTrue("after_scan_change_annex_type_to" not in res)
+
+        applied, remaining, missing = apply_deferred_fields(self.request)
+
+        self.assertEqual((applied, remaining, missing), (1, 0, 0))
+        self.assertEqual(annex_type.after_scan_change_annex_type_to,
+                         other_annex_type.UID())
+        self.assertEqual(deferred_store(), {})
+
     def test_value_that_still_does_not_validate_waits(self):
         from plonemeeting.core.migrations.p4top6.import_content import apply_deferred_fields
         from plonemeeting.core.migrations.p4top6.import_content import deferred_store

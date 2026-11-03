@@ -363,6 +363,11 @@ DEFERRED_FIELDS = {
     # the items are sent to
     "ItemAnnexContentCategory": ("after_scan_change_annex_type_to",
                                  "other_mc_correspondences"),
+    "ItemAnnexContentSubcategory": ("after_scan_change_annex_type_to",
+                                    "other_mc_correspondences"),
+    # a meeting or advice annex type -> another annex type of its group
+    "ContentCategory": ("after_scan_change_annex_type_to", ),
+    "ContentSubcategory": ("after_scan_change_annex_type_to", ),
     # a category -> the organizations of the plonegroup registry and the
     # categories of the configs the items are sent to
     "meetingcategory": ("category_mapping_when_cloning_to_other_mc",
