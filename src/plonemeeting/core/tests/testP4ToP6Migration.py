@@ -520,6 +520,48 @@ class TestGridStrings(PloneMeetingTestCase):
         self.assertFalse("available_on" in row)
 
 
+class TestFieldPermissions(PloneMeetingTestCase):
+    """The REST deserializer of the import writes a field only when the
+    user has its write permission. It finds the permission by its id."""
+
+    def test_field_permissions_are_registered_ids(self):
+        from plone.autoform.interfaces import READ_PERMISSIONS_KEY
+        from plone.autoform.interfaces import WRITE_PERMISSIONS_KEY
+        from plone.supermodel.utils import mergedTaggedValueDict
+        from zope.security.interfaces import IPermission
+        for portal_type in ("MeetingConfig", "MeetingItem", "Meeting",
+                            "meetingcategory", "organization"):
+            fti = getUtility(IDexterityFTI, name=portal_type)
+            schemata = [fti.lookupSchema()]
+            for behavior_id in fti.behaviors:
+                behavior = queryUtility(IBehavior, behavior_id)
+                if behavior is not None and behavior.interface is not None:
+                    schemata.append(behavior.interface)
+            for schema in schemata:
+                for key in (READ_PERMISSIONS_KEY, WRITE_PERMISSIONS_KEY):
+                    for field_name, permission in mergedTaggedValueDict(
+                            schema, key).items():
+                        self.assertIsNotNone(
+                            queryUtility(IPermission, name=permission),
+                            "%s.%s: %r is not a registered permission id"
+                            % (portal_type, field_name, permission))
+
+    def test_deserializer_writes_fields_protected_by_pm_permissions(self):
+        from plone.restapi.interfaces import IDeserializeFromJson
+        from zope.component import getMultiAdapter
+        self.changeUser("siteadmin")
+        cfg = self.meetingConfig
+        # "PloneMeeting: Write risky config"
+        getMultiAdapter((cfg, self.request), IDeserializeFromJson)(
+            data={"item_reference_format": u"python: 'Ref'"})
+        self.assertEqual(cfg.item_reference_format, u"python: 'Ref'")
+        # "PloneMeeting: Write decision"
+        item = self.create("MeetingItem")
+        getMultiAdapter((item, self.request), IDeserializeFromJson)(
+            data={"decision": u"<p>Imported decision</p>"})
+        self.assertEqual(item.decision.raw, u"<p>Imported decision</p>")
+
+
 class TestImportPostProcess(PloneMeetingTestCase):
     """@@import_pm_post_process re-initializes imported user folders."""
 

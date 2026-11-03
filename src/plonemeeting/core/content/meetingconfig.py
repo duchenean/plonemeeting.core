@@ -88,8 +88,6 @@ from plonemeeting.core.config import TOOL_FOLDER_MEETING_CATEGORIES
 from plonemeeting.core.config import TOOL_FOLDER_POD_TEMPLATES
 from plonemeeting.core.config import TOOL_FOLDER_RECURRING_ITEMS
 from plonemeeting.core.config import TOOL_FOLDER_SEARCHES
-from plonemeeting.core.config import WriteBudgetInfos
-from plonemeeting.core.config import WriteHarmlessConfig
 from plonemeeting.core.config import WriteRiskyConfig
 from plonemeeting.core.interfaces import IConfigElement
 from plonemeeting.core.interfaces import IMeetingAdviceWorkflowActions
@@ -878,21 +876,21 @@ class IMeetingConfig(IMeetingConfigMarker):
 
     # ---- default fieldset (no explicit fieldset = appears in default tab) ----
 
-    form.write_permission(folder_title=WriteRiskyConfig)
+    form.write_permission(folder_title='PloneMeeting.WriteRiskyConfig')
     folder_title = schema.TextLine(
         title=_(u'PloneMeeting_label_folderTitle', default=u'Foldertitle'),
         description=_(u'folder_title_descr', default=u'FolderTitle'),
         required=True,
     )
 
-    form.write_permission(short_name=WriteRiskyConfig)
+    form.write_permission(short_name='PloneMeeting.WriteRiskyConfig')
     short_name = schema.TextLine(
         title=_(u'PloneMeeting_label_shortName', default=u'Shortname'),
         description=_(u'short_name_descr', default=u'ShortName'),
         required=True,
     )
 
-    form.write_permission(is_default=WriteRiskyConfig)
+    form.write_permission(is_default='PloneMeeting.WriteRiskyConfig')
     is_default = schema.Bool(
         title=_(u'PloneMeeting_label_isDefault', default=u'Isdefault'),
         description=_(u'config_is_default_descr', default=u'IsDefault'),
@@ -901,7 +899,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_icon_color', RadioFieldWidget)
-    form.write_permission(item_icon_color=WriteRiskyConfig)
+    form.write_permission(item_icon_color='PloneMeeting.WriteRiskyConfig')
     item_icon_color = schema.Choice(
         title=_(u'PloneMeeting_label_itemIconColor', default=u'Itemiconcolor'),
         description=_(u'item_icon_color_descr', default=u'ItemIconColor'),
@@ -911,7 +909,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('config_group', RadioFieldWidget)
-    form.write_permission(config_group=WriteRiskyConfig)
+    form.write_permission(config_group='PloneMeeting.WriteRiskyConfig')
     config_group = schema.Choice(
         title=_(u'PloneMeeting_label_configGroup', default=u'Configgroup'),
         description=_(u'config_group_descr', default=u'ConfigGroup'),
@@ -921,7 +919,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('places', PMTextAreaFieldWidget)
-    form.write_permission(places=WriteRiskyConfig)
+    form.write_permission(places='PloneMeeting.WriteRiskyConfig')
     places = schema.Text(
         title=_(u'PloneMeeting_label_places', default=u'Places'),
         description=_(u'places_descr', default=u'Places'),
@@ -929,7 +927,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.places,
     )
 
-    form.write_permission(last_meeting_number=WriteHarmlessConfig)
+    form.write_permission(last_meeting_number='PloneMeeting.WriteHarmlessConfig')
     last_meeting_number = schema.Int(
         title=_(u'PloneMeeting_label_lastMeetingNumber', default=u'Lastmeetingnumber'),
         description=_(u'last_meeting_number_descr', default=u'LastMeetingNumber'),
@@ -938,7 +936,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('yearly_init_meeting_numbers', CheckBoxFieldWidget)
-    form.write_permission(yearly_init_meeting_numbers=WriteRiskyConfig)
+    form.write_permission(yearly_init_meeting_numbers='PloneMeeting.WriteRiskyConfig')
     yearly_init_meeting_numbers = schema.List(
         title=_(u'PloneMeeting_label_yearlyInitMeetingNumbers', default=u'Yearlyinitmeetingnumbers'),
         description=_(u'yearly_init_meeting_numbers_descr', default=u'YearlyInitMeetingNumbers'),
@@ -949,7 +947,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('budget_default', PMRichTextFieldWidget)
-    form.write_permission(budget_default=WriteRiskyConfig)
+    form.write_permission(budget_default='PloneMeeting.WriteRiskyConfig')
     budget_default = RichText(
         title=_(u'PloneMeeting_label_budgetDefault', default=u'Budgetdefault'),
         description=_(u'config_budget_default_descr', default=u'BudgetDefault'),
@@ -960,7 +958,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.budgetDefault,
     )
 
-    form.write_permission(config_version=WriteRiskyConfig)
+    form.write_permission(config_version='PloneMeeting.WriteRiskyConfig')
     config_version = schema.TextLine(
         title=_(u'PloneMeeting_label_configVersion', default=u'Configversion'),
         description=_(u'config_version_descr', default=u'ConfigVersion'),
@@ -981,7 +979,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('assembly', PMTextAreaFieldWidget)
-    form.write_permission(assembly=WriteHarmlessConfig)
+    form.write_permission(assembly='PloneMeeting.WriteHarmlessConfig')
     assembly = schema.Text(
         title=_(u'title_default_assembly'),
         description=_(u'assembly_descr', default=u'Assembly'),
@@ -990,7 +988,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('assembly_staves', PMTextAreaFieldWidget)
-    form.write_permission(assembly_staves=WriteHarmlessConfig)
+    form.write_permission(assembly_staves='PloneMeeting.WriteHarmlessConfig')
     assembly_staves = schema.Text(
         title=_(u'title_default_assembly_staves'),
         description=_(u'assembly_staves_descr', default=u'AssemblyStaves'),
@@ -998,7 +996,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('signatures', PMTextAreaFieldWidget)
-    form.write_permission(signatures=WriteHarmlessConfig)
+    form.write_permission(signatures='PloneMeeting.WriteHarmlessConfig')
     signatures = schema.Text(
         title=_(u'title_default_signatures'),
         description=_(u'signatures_descr', default=u'Signatures'),
@@ -1006,7 +1004,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('certified_signatures', PMDataGridFieldFactory)
-    form.write_permission(certified_signatures=WriteHarmlessConfig)
+    form.write_permission(certified_signatures='PloneMeeting.WriteHarmlessConfig')
     certified_signatures = schema.List(
         title=_(u'PloneMeeting_label_certifiedSignatures', default=u'Certifiedsignatures'),
         description=_(u'certified_signatures_descr', default=u'CertifiedSignatures'),
@@ -1016,7 +1014,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('ordered_contacts', PMOrderedSelectFieldWidget)
-    form.write_permission(ordered_contacts=WriteHarmlessConfig)
+    form.write_permission(ordered_contacts='PloneMeeting.WriteHarmlessConfig')
     ordered_contacts = schema.List(
         title=_(u'PloneMeeting_label_orderedContacts', default=u'Orderedcontacts'),
         description=_(u'ordered_contacts_descr', default=u'OrderedContacts'),
@@ -1027,7 +1025,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('ordered_item_initiators', PMOrderedSelectFieldWidget)
-    form.write_permission(ordered_item_initiators=WriteHarmlessConfig)
+    form.write_permission(ordered_item_initiators='PloneMeeting.WriteHarmlessConfig')
     ordered_item_initiators = schema.List(
         title=_(u'PloneMeeting_label_orderedItemInitiators', default=u'Orderediteminitiators'),
         description=_(u'ordered_item_initiators_descr', default=u'OrderedItemInitiators'),
@@ -1038,7 +1036,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('selectable_redefined_position_types', CheckBoxFieldWidget)
-    form.write_permission(selectable_redefined_position_types=WriteHarmlessConfig)
+    form.write_permission(selectable_redefined_position_types='PloneMeeting.WriteHarmlessConfig')
     selectable_redefined_position_types = schema.List(
         title=_(u'PloneMeeting_label_selectableRedefinedPositionTypes', default=u'Selectableredefinedpositiontypes'),
         description=_(u'selectable_redefined_position_types_descr', default=u'SelectableRedefinedPositionTypes'),
@@ -1072,7 +1070,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('used_item_attributes', CheckBoxFieldWidget)
-    form.write_permission(used_item_attributes=WriteRiskyConfig)
+    form.write_permission(used_item_attributes='PloneMeeting.WriteRiskyConfig')
     used_item_attributes = schema.List(
         title=_(u'PloneMeeting_label_usedItemAttributes', default=u'Useditemattributes'),
         description=_(u'used_item_attributes_descr', default=u'UsedItemAttributes'),
@@ -1083,7 +1081,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('historized_item_attributes', CheckBoxFieldWidget)
-    form.write_permission(historized_item_attributes=WriteRiskyConfig)
+    form.write_permission(historized_item_attributes='PloneMeeting.WriteRiskyConfig')
     historized_item_attributes = schema.List(
         title=_(u'PloneMeeting_label_historizedItemAttributes', default=u'Historizeditemattributes'),
         description=_(u'historized_item_attrs_descr', default=u'HistorizedItemAttributes'),
@@ -1094,7 +1092,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('record_item_history_states', CheckBoxFieldWidget)
-    form.write_permission(record_item_history_states=WriteRiskyConfig)
+    form.write_permission(record_item_history_states='PloneMeeting.WriteRiskyConfig')
     record_item_history_states = schema.List(
         title=_(u'PloneMeeting_label_recordItemHistoryStates', default=u'Recorditemhistorystates'),
         description=_(u'record_item_history_states_descr', default=u'RecordItemHistoryStates'),
@@ -1105,7 +1103,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('used_meeting_attributes', CheckBoxFieldWidget)
-    form.write_permission(used_meeting_attributes=WriteRiskyConfig)
+    form.write_permission(used_meeting_attributes='PloneMeeting.WriteRiskyConfig')
     used_meeting_attributes = schema.List(
         title=_(u'PloneMeeting_label_usedMeetingAttributes', default=u'Usedmeetingattributes'),
         description=_(u'used_meeting_attributes_descr', default=u'UsedMeetingAttributes'),
@@ -1116,7 +1114,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('ordered_associated_organizations', PMOrderedSelectFieldWidget)
-    form.write_permission(ordered_associated_organizations=WriteRiskyConfig)
+    form.write_permission(ordered_associated_organizations='PloneMeeting.WriteRiskyConfig')
     ordered_associated_organizations = schema.List(
         title=_(u'PloneMeeting_label_orderedAssociatedOrganizations', default=u'Orderedassociatedorganizations'),
         description=_(u'ordered_associated_organizations_descr', default=u'OrderedAssociatedOrganizations'),
@@ -1127,7 +1125,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('ordered_groups_in_charge', PMOrderedSelectFieldWidget)
-    form.write_permission(ordered_groups_in_charge=WriteRiskyConfig)
+    form.write_permission(ordered_groups_in_charge='PloneMeeting.WriteRiskyConfig')
     ordered_groups_in_charge = schema.List(
         title=_(u'PloneMeeting_label_orderedGroupsInCharge', default=u'Orderedgroupsincharge'),
         description=_(u'ordered_groups_in_charge_descr', default=u'OrderedGroupsInCharge'),
@@ -1137,7 +1135,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.orderedGroupsInCharge,
     )
 
-    form.write_permission(include_groups_in_charge_defined_on_proposing_group=WriteRiskyConfig)
+    form.write_permission(include_groups_in_charge_defined_on_proposing_group='PloneMeeting.WriteRiskyConfig')
     include_groups_in_charge_defined_on_proposing_group = schema.Bool(
         title=_(u'PloneMeeting_label_includeGroupsInChargeDefinedOnProposingGroup', default=u'Includegroupsinchargedefinedonproposinggroup'),
         description=_(u'include_groups_in_charge_defined_on_proposing_group_descr', default=u'IncludeGroupsInChargeDefinedOnProposingGroup'),
@@ -1145,7 +1143,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.includeGroupsInChargeDefinedOnProposingGroup,
     )
 
-    form.write_permission(include_groups_in_charge_defined_on_category=WriteRiskyConfig)
+    form.write_permission(include_groups_in_charge_defined_on_category='PloneMeeting.WriteRiskyConfig')
     include_groups_in_charge_defined_on_category = schema.Bool(
         title=_(u'PloneMeeting_label_includeGroupsInChargeDefinedOnCategory', default=u'Includegroupsinchargedefinedoncategory'),
         description=_(u'include_groups_in_charge_defined_on_category_descr', default=u'IncludeGroupsInChargeDefinedOnCategory'),
@@ -1153,7 +1151,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.includeGroupsInChargeDefinedOnCategory,
     )
 
-    form.write_permission(to_discuss_set_on_item_insert=WriteRiskyConfig)
+    form.write_permission(to_discuss_set_on_item_insert='PloneMeeting.WriteRiskyConfig')
     to_discuss_set_on_item_insert = schema.Bool(
         title=_(u'PloneMeeting_label_toDiscussSetOnItemInsert', default=u'Todiscusssetoniteminsert'),
         description=_(u'to_discuss_set_on_item_insert_descr', default=u'ToDiscussSetOnItemInsert'),
@@ -1161,7 +1159,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.toDiscussSetOnItemInsert,
     )
 
-    form.write_permission(to_discuss_default=WriteRiskyConfig)
+    form.write_permission(to_discuss_default='PloneMeeting.WriteRiskyConfig')
     to_discuss_default = schema.Bool(
         title=_(u'PloneMeeting_label_toDiscussDefault', default=u'Todiscussdefault'),
         description=_(u'to_discuss_default_descr', default=u'ToDiscussDefault'),
@@ -1169,7 +1167,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.toDiscussDefault,
     )
 
-    form.write_permission(to_discuss_late_default=WriteRiskyConfig)
+    form.write_permission(to_discuss_late_default='PloneMeeting.WriteRiskyConfig')
     to_discuss_late_default = schema.Bool(
         title=_(u'PloneMeeting_label_toDiscussLateDefault', default=u'Todiscusslatedefault'),
         description=_(u'to_discuss_late_default_descr', default=u'ToDiscussLateDefault'),
@@ -1178,7 +1176,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_reference_format', PMTextAreaFieldWidget)
-    form.write_permission(item_reference_format=WriteRiskyConfig)
+    form.write_permission(item_reference_format='PloneMeeting.WriteRiskyConfig')
     item_reference_format = schema.Text(
         title=_(u'PloneMeeting_label_itemReferenceFormat', default=u'Itemreferenceformat'),
         description=_(u'item_reference_format_descr', default=u'ItemReferenceFormat'),
@@ -1186,7 +1184,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.itemReferenceFormat,
     )
 
-    form.write_permission(compute_item_reference_for_items_out_of_meeting=WriteRiskyConfig)
+    form.write_permission(compute_item_reference_for_items_out_of_meeting='PloneMeeting.WriteRiskyConfig')
     compute_item_reference_for_items_out_of_meeting = schema.Bool(
         title=_(u'PloneMeeting_label_computeItemReferenceForItemsOutOfMeeting', default=u'Computeitemreferenceforitemsoutofmeeting'),
         description=_(u'compute_item_reference_for_items_out_of_meeting_descr', default=u'ComputeItemReferenceForItemsOutOfMeeting'),
@@ -1195,7 +1193,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('inserting_methods_on_add_item', PMDataGridFieldFactory)
-    form.write_permission(inserting_methods_on_add_item=WriteRiskyConfig)
+    form.write_permission(inserting_methods_on_add_item='PloneMeeting.WriteRiskyConfig')
     inserting_methods_on_add_item = schema.List(
         title=_(u'PloneMeeting_label_insertingMethodsOnAddItem', default=u'Insertingmethodsonadditem'),
         description=_(u'inserting_methods_on_add_item_descr', default=u'insertingMethodsOnAddItem'),
@@ -1205,7 +1203,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('selectable_privacies', PMOrderedSelectFieldWidget)
-    form.write_permission(selectable_privacies=WriteRiskyConfig)
+    form.write_permission(selectable_privacies='PloneMeeting.WriteRiskyConfig')
     selectable_privacies = schema.List(
         title=_(u'PloneMeeting_label_selectablePrivacies', default=u'selectableprivacies'),
         description=_(u'selectable_privacies_descr', default=u'SelectablePrivacies'),
@@ -1216,7 +1214,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('all_item_tags', PMTextAreaFieldWidget)
-    form.write_permission(all_item_tags=WriteRiskyConfig)
+    form.write_permission(all_item_tags='PloneMeeting.WriteRiskyConfig')
     all_item_tags = schema.Text(
         title=_(u'PloneMeeting_label_allItemTags', default=u'Allitemtags'),
         description=_(u'all_item_tags_descr', default=u'AllItemTags'),
@@ -1224,7 +1222,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.allItemTags,
     )
 
-    form.write_permission(sort_all_item_tags=WriteRiskyConfig)
+    form.write_permission(sort_all_item_tags='PloneMeeting.WriteRiskyConfig')
     sort_all_item_tags = schema.Bool(
         title=_(u'PloneMeeting_label_sortAllItemTags', default=u'Sortallitemtags'),
         description=_(u'sort_all_item_tags_descr', default=u'SortAllItemTags'),
@@ -1233,7 +1231,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_fields_to_keep_config_sorting_for', CheckBoxFieldWidget)
-    form.write_permission(item_fields_to_keep_config_sorting_for=WriteRiskyConfig)
+    form.write_permission(item_fields_to_keep_config_sorting_for='PloneMeeting.WriteRiskyConfig')
     item_fields_to_keep_config_sorting_for = schema.List(
         title=_(u'PloneMeeting_label_itemFieldsToKeepConfigSortingFor', default=u'Itemfieldstokeepconfigsortingfor'),
         description=_(u'item_fields_to_keep_config_sorting_for_descr', default=u'ItemFieldsToKeepConfigSortingFor'),
@@ -1244,7 +1242,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('list_types', PMDataGridFieldFactory)
-    form.write_permission(list_types=WriteRiskyConfig)
+    form.write_permission(list_types='PloneMeeting.WriteRiskyConfig')
     list_types = schema.List(
         title=_(u'PloneMeeting_label_listTypes', default=u'Listtypes'),
         description=_(u'list_types_descr', default=u'ListTypes'),
@@ -1254,7 +1252,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('xhtml_transform_fields', CheckBoxFieldWidget)
-    form.write_permission(xhtml_transform_fields=WriteRiskyConfig)
+    form.write_permission(xhtml_transform_fields='PloneMeeting.WriteRiskyConfig')
     xhtml_transform_fields = schema.List(
         title=_(u'PloneMeeting_label_xhtmlTransformFields', default=u'Xhtmltransformfields'),
         description=_(u'xhtml_transform_fields_descr', default=u'XhtmlTransformFields'),
@@ -1265,7 +1263,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('xhtml_transform_types', CheckBoxFieldWidget)
-    form.write_permission(xhtml_transform_types=WriteRiskyConfig)
+    form.write_permission(xhtml_transform_types='PloneMeeting.WriteRiskyConfig')
     xhtml_transform_types = schema.List(
         title=_(u'PloneMeeting_label_xhtmlTransformTypes', default=u'Xhtmltransformtypes'),
         description=_(u'xhtml_transform_types_descr', default=u'XhtmlTransformTypes'),
@@ -1275,7 +1273,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.xhtmlTransformTypes,
     )
 
-    form.write_permission(validation_deadline_default=WriteRiskyConfig)
+    form.write_permission(validation_deadline_default='PloneMeeting.WriteRiskyConfig')
     validation_deadline_default = schema.TextLine(
         title=_(u'PloneMeeting_label_validationDeadlineDefault', default=u'Validationdeadlinedefault'),
         description=_(u'validation_deadline_default_descr', default=u'ValidationDeadlineDefault'),
@@ -1283,7 +1281,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.validationDeadlineDefault,
     )
 
-    form.write_permission(freeze_deadline_default=WriteRiskyConfig)
+    form.write_permission(freeze_deadline_default='PloneMeeting.WriteRiskyConfig')
     freeze_deadline_default = schema.TextLine(
         title=_(u'PloneMeeting_label_freezeDeadlineDefault', default=u'Freezedeadlinedefault'),
         description=_(u'freeze_deadline_default_descr', default=u'FreezeDeadlineDefault'),
@@ -1292,7 +1290,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('meeting_configs_to_clone_to', PMDataGridFieldFactory)
-    form.write_permission(meeting_configs_to_clone_to=WriteRiskyConfig)
+    form.write_permission(meeting_configs_to_clone_to='PloneMeeting.WriteRiskyConfig')
     meeting_configs_to_clone_to = schema.List(
         title=_(u'PloneMeeting_label_meetingConfigsToCloneTo', default=u'Meetingconfigstocloneto'),
         description=_(u'meeting_configs_to_clone_to_descr', default=u'MeetingConfigsToCloneTo'),
@@ -1302,7 +1300,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_auto_sent_to_other_mc_states', CheckBoxFieldWidget)
-    form.write_permission(item_auto_sent_to_other_mc_states=WriteRiskyConfig)
+    form.write_permission(item_auto_sent_to_other_mc_states='PloneMeeting.WriteRiskyConfig')
     item_auto_sent_to_other_mc_states = schema.List(
         title=_(u'PloneMeeting_label_itemAutoSentToOtherMCStates', default=u'Itemautosenttoothermcstates'),
         description=_(u'item_auto_sent_to_other_mc_states_descr', default=u'ItemAutoSentToOtherMCStates'),
@@ -1313,7 +1311,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_manual_sent_to_other_mc_states', CheckBoxFieldWidget)
-    form.write_permission(item_manual_sent_to_other_mc_states=WriteRiskyConfig)
+    form.write_permission(item_manual_sent_to_other_mc_states='PloneMeeting.WriteRiskyConfig')
     item_manual_sent_to_other_mc_states = schema.List(
         title=_(u'PloneMeeting_label_itemManualSentToOtherMCStates', default=u'Itemmanualsenttoothermcstates'),
         description=_(u'item_manual_sent_to_other_mc_states_descr', default=u'ItemManualSentToOtherMCStates'),
@@ -1324,7 +1322,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('contents_kept_on_sent_to_other_mc', CheckBoxFieldWidget)
-    form.write_permission(contents_kept_on_sent_to_other_mc=WriteRiskyConfig)
+    form.write_permission(contents_kept_on_sent_to_other_mc='PloneMeeting.WriteRiskyConfig')
     contents_kept_on_sent_to_other_mc = schema.List(
         title=_(u'PloneMeeting_label_contentsKeptOnSentToOtherMC', default=u'Contentskeptonsenttoothermc'),
         description=_(u'contents_kept_on_sent_to_other_mc_descr', default=u'ContentsKeptOnSentToOtherMC'),
@@ -1335,7 +1333,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('advices_kept_on_sent_to_other_mc', CheckBoxFieldWidget)
-    form.write_permission(advices_kept_on_sent_to_other_mc=WriteRiskyConfig)
+    form.write_permission(advices_kept_on_sent_to_other_mc='PloneMeeting.WriteRiskyConfig')
     advices_kept_on_sent_to_other_mc = schema.List(
         title=_(u'PloneMeeting_label_advicesKeptOnSentToOtherMC', default=u'AdviceskeptonSenttoothermc'),
         description=_(u'advices_kept_on_sent_to_other_mc_descr', default=u'AdvicesKeptOnSentToOtherMC'),
@@ -1346,7 +1344,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('enabled_item_actions', CheckBoxFieldWidget)
-    form.write_permission(enabled_item_actions=WriteRiskyConfig)
+    form.write_permission(enabled_item_actions='PloneMeeting.WriteRiskyConfig')
     enabled_item_actions = schema.List(
         title=_(u'PloneMeeting_label_enabledItemActions', default=u'enableditemactions'),
         description=_(u''),
@@ -1356,7 +1354,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('annex_to_print_mode', RadioFieldWidget)
-    form.write_permission(annex_to_print_mode=WriteRiskyConfig)
+    form.write_permission(annex_to_print_mode='PloneMeeting.WriteRiskyConfig')
     annex_to_print_mode = schema.Choice(
         title=_(u'PloneMeeting_label_annexToPrintMode', default=u'Annextoprintmode'),
         description=_(u'annex_to_print_mode_descr', default=u'AnnexToPrintMode'),
@@ -1365,7 +1363,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.annexToPrintMode,
     )
 
-    form.write_permission(keep_original_to_print_of_cloned_items=WriteRiskyConfig)
+    form.write_permission(keep_original_to_print_of_cloned_items='PloneMeeting.WriteRiskyConfig')
     keep_original_to_print_of_cloned_items = schema.Bool(
         title=_(u'PloneMeeting_label_keepOriginalToPrintOfClonedItems', default=u'Keeporiginaltoprintofcloneditems'),
         description=_(u'keep_original_to_print_of_cloned_items_descr', default=u'KeepOriginalToPrintOfClonedItems'),
@@ -1373,7 +1371,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.keepOriginalToPrintOfClonedItems,
     )
 
-    form.write_permission(remove_annexes_previews_on_meeting_closure=WriteRiskyConfig)
+    form.write_permission(remove_annexes_previews_on_meeting_closure='PloneMeeting.WriteRiskyConfig')
     remove_annexes_previews_on_meeting_closure = schema.Bool(
         title=_(u'PloneMeeting_label_removeAnnexesPreviewsOnMeetingClosure', default=u'Removeannexespreviewsonmeetingclosure'),
         description=_(u'remove_annexes_previews_on_meeting_closure_descr', default=u'RemoveAnnexesPreviewsOnMeetingClosure'),
@@ -1382,7 +1380,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('css_transforms', PMDataGridFieldFactory)
-    form.write_permission(css_transforms=WriteRiskyConfig)
+    form.write_permission(css_transforms='PloneMeeting.WriteRiskyConfig')
     css_transforms = schema.List(
         title=_(u'PloneMeeting_label_cssTransforms', default=u'Csstransforms'),
         description=_(u'css_transforms_descr', default=u'CssTransforms'),
@@ -1406,7 +1404,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_workflow', RadioFieldWidget)
-    form.write_permission(item_workflow=WriteRiskyConfig)
+    form.write_permission(item_workflow='PloneMeeting.WriteRiskyConfig')
     item_workflow = schema.Choice(
         title=_(u'PloneMeeting_label_itemWorkflow', default=u'Itemworkflow'),
         description=_(u'item_workflow_descr', default=u'ItemWorkflow'),
@@ -1415,7 +1413,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.itemWorkflow,
     )
 
-    form.write_permission(item_conditions_interface=WriteRiskyConfig)
+    form.write_permission(item_conditions_interface='PloneMeeting.WriteRiskyConfig')
     item_conditions_interface = schema.TextLine(
         title=_(u'PloneMeeting_label_itemConditionsInterface', default=u'Itemconditionsinterface'),
         description=_(u'item_conditions_interface_descr', default=u'ItemConditionsInterface'),
@@ -1423,7 +1421,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.itemConditionsInterface,
     )
 
-    form.write_permission(item_actions_interface=WriteRiskyConfig)
+    form.write_permission(item_actions_interface='PloneMeeting.WriteRiskyConfig')
     item_actions_interface = schema.TextLine(
         title=_(u'PloneMeeting_label_itemActionsInterface', default=u'Itemactionsinterface'),
         description=_(u'item_actions_interface_descr', default=u'ItemActionsInterface'),
@@ -1432,7 +1430,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('meeting_workflow', RadioFieldWidget)
-    form.write_permission(meeting_workflow=WriteRiskyConfig)
+    form.write_permission(meeting_workflow='PloneMeeting.WriteRiskyConfig')
     meeting_workflow = schema.Choice(
         title=_(u'PloneMeeting_label_meetingWorkflow', default=u'Meetingworkflow'),
         description=_(u'meeting_workflow_descr', default=u'MeetingWorkflow'),
@@ -1441,7 +1439,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.meetingWorkflow,
     )
 
-    form.write_permission(meeting_conditions_interface=WriteRiskyConfig)
+    form.write_permission(meeting_conditions_interface='PloneMeeting.WriteRiskyConfig')
     meeting_conditions_interface = schema.TextLine(
         title=_(u'PloneMeeting_label_meetingConditionsInterface', default=u'Meetingconditionsinterface'),
         description=_(u'meeting_conditions_interface_descr', default=u'MeetingConditionsInterface'),
@@ -1449,7 +1447,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.meetingConditionsInterface,
     )
 
-    form.write_permission(meeting_actions_interface=WriteRiskyConfig)
+    form.write_permission(meeting_actions_interface='PloneMeeting.WriteRiskyConfig')
     meeting_actions_interface = schema.TextLine(
         title=_(u'PloneMeeting_label_meetingActionsInterface', default=u'Meetingactionsinterface'),
         description=_(u'meeting_actions_interface_descr', default=u'MeetingActionsInterface'),
@@ -1458,7 +1456,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('wf_adaptations', CheckBoxFieldWidget)
-    form.write_permission(wf_adaptations=WriteRiskyConfig)
+    form.write_permission(wf_adaptations='PloneMeeting.WriteRiskyConfig')
     wf_adaptations = schema.List(
         title=_(u'PloneMeeting_label_workflowAdaptations', default=u'Workflowadaptations'),
         description=_(u'workflow_adaptations_descr', default=u'WorkflowAdaptations'),
@@ -1468,7 +1466,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_wf_validation_levels', PMDataGridFieldFactory)
-    form.write_permission(item_wf_validation_levels=WriteRiskyConfig)
+    form.write_permission(item_wf_validation_levels='PloneMeeting.WriteRiskyConfig')
     item_wf_validation_levels = schema.List(
         title=_(u'PloneMeeting_label_itemWFValidationLevels', default=u'Itemwfvalidationlevels'),
         description=_(u'item_wf_validation_levels_descr', default=u'ItemWFValidationLevels'),
@@ -1478,7 +1476,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('transitions_to_confirm', CheckBoxFieldWidget)
-    form.write_permission(transitions_to_confirm=WriteRiskyConfig)
+    form.write_permission(transitions_to_confirm='PloneMeeting.WriteRiskyConfig')
     transitions_to_confirm = schema.List(
         title=_(u'PloneMeeting_label_transitionsToConfirm', default=u'Transitionstoconfirm'),
         description=_(u'transitions_to_confirm_descr', default=u'TransitionsToConfirm'),
@@ -1489,7 +1487,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('on_transition_field_transforms', PMDataGridFieldFactory)
-    form.write_permission(on_transition_field_transforms=WriteRiskyConfig)
+    form.write_permission(on_transition_field_transforms='PloneMeeting.WriteRiskyConfig')
     on_transition_field_transforms = schema.List(
         title=_(u'PloneMeeting_label_onTransitionFieldTransforms', default=u'Ontransitionfieldtransforms'),
         description=_(u'on_transition_field_transforms_descr', default=u'OnTransitionFieldTransforms'),
@@ -1499,7 +1497,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('on_meeting_transition_item_action_to_execute', PMDataGridFieldFactory)
-    form.write_permission(on_meeting_transition_item_action_to_execute=WriteRiskyConfig)
+    form.write_permission(on_meeting_transition_item_action_to_execute='PloneMeeting.WriteRiskyConfig')
     on_meeting_transition_item_action_to_execute = schema.List(
         title=_(u'PloneMeeting_label_onMeetingTransitionItemActionToExecute', default=u'Onmeetingtransitionitemactiontoexecute'),
         description=_(u'on_meeting_transition_item_action_to_execute_descr', default=u'OnMeetingTransitionItemActionToExecute'),
@@ -1509,7 +1507,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('meeting_present_item_when_no_current_meeting_states', CheckBoxFieldWidget)
-    form.write_permission(meeting_present_item_when_no_current_meeting_states=WriteRiskyConfig)
+    form.write_permission(meeting_present_item_when_no_current_meeting_states='PloneMeeting.WriteRiskyConfig')
     meeting_present_item_when_no_current_meeting_states = schema.List(
         title=_(u'PloneMeeting_label_meetingPresentItemWhenNoCurrentMeetingStates', default=u'Meetingpresentitemwhennocurrentmeetingstates'),
         description=_(u'meeting_present_item_when_no_current_meeting_states_descr', default=u'MeetingPresentItemWhenNoCurrentMeetingStates'),
@@ -1520,7 +1518,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_preferred_meeting_states', CheckBoxFieldWidget)
-    form.write_permission(item_preferred_meeting_states=WriteRiskyConfig)
+    form.write_permission(item_preferred_meeting_states='PloneMeeting.WriteRiskyConfig')
     item_preferred_meeting_states = schema.List(
         title=_(u'PloneMeeting_label_itemPreferredMeetingStates', default=u'itemPreferredMeetingStates'),
         description=_(u'itemPreferredMeetingStates_descr', default=u'itemPreferredMeetingStates'),
@@ -1550,7 +1548,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_columns', CheckBoxFieldWidget)
-    form.write_permission(item_columns=WriteRiskyConfig)
+    form.write_permission(item_columns='PloneMeeting.WriteRiskyConfig')
     item_columns = schema.List(
         title=_(u'PloneMeeting_label_itemColumns', default=u'Itemcolumns'),
         description=_(u'item_columns_descr', default=u'ItemColumns'),
@@ -1561,7 +1559,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('available_items_list_visible_columns', CheckBoxFieldWidget)
-    form.write_permission(available_items_list_visible_columns=WriteRiskyConfig)
+    form.write_permission(available_items_list_visible_columns='PloneMeeting.WriteRiskyConfig')
     available_items_list_visible_columns = schema.List(
         title=_(u'PloneMeeting_label_availableItemsListVisibleColumns', default=u'AvailableItemslistvisiblecolumns'),
         description=_(u'available_items_list_visible_columns_descr', default=u'availableItemsListVisibleColumns'),
@@ -1572,7 +1570,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('items_list_visible_columns', CheckBoxFieldWidget)
-    form.write_permission(items_list_visible_columns=WriteRiskyConfig)
+    form.write_permission(items_list_visible_columns='PloneMeeting.WriteRiskyConfig')
     items_list_visible_columns = schema.List(
         title=_(u'PloneMeeting_label_itemsListVisibleColumns', default=u'Itemslistvisiblecolumns'),
         description=_(u'items_list_visible_columns_descr', default=u'ItemsListVisibleColumns'),
@@ -1583,7 +1581,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_actions_column_config', CheckBoxFieldWidget)
-    form.write_permission(item_actions_column_config=WriteRiskyConfig)
+    form.write_permission(item_actions_column_config='PloneMeeting.WriteRiskyConfig')
     item_actions_column_config = schema.List(
         title=_(u'PloneMeeting_label_itemActionsColumnConfig', default=u'Itemactionscolumnconfig'),
         description=_(u'item_actions_column_config_descr', default=u'ItemActionsColumnConfig'),
@@ -1594,7 +1592,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('meeting_columns', CheckBoxFieldWidget)
-    form.write_permission(meeting_columns=WriteRiskyConfig)
+    form.write_permission(meeting_columns='PloneMeeting.WriteRiskyConfig')
     meeting_columns = schema.List(
         title=_(u'PloneMeeting_label_meetingColumns', default=u'Meetingcolumns'),
         description=_(u'meeting_columns_descr', default=u'MeetingColumns'),
@@ -1605,7 +1603,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('enabled_annexes_batch_actions', CheckBoxFieldWidget)
-    form.write_permission(enabled_annexes_batch_actions=WriteRiskyConfig)
+    form.write_permission(enabled_annexes_batch_actions='PloneMeeting.WriteRiskyConfig')
     enabled_annexes_batch_actions = schema.List(
         title=_(u'PloneMeeting_label_enabledAnnexesBatchActions', default=u'enabledannexesbatchactions'),
         description=_(u'enabled_annexes_batch_actions_descr', default=u'EnabledAnnexesBatchActions'),
@@ -1616,7 +1614,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('display_available_items_to', CheckBoxFieldWidget)
-    form.write_permission(display_available_items_to=WriteRiskyConfig)
+    form.write_permission(display_available_items_to='PloneMeeting.WriteRiskyConfig')
     display_available_items_to = schema.List(
         title=_(u'PloneMeeting_label_displayAvailableItemsTo', default=u'Displayavailableitemsto'),
         description=_(u'display_available_items_to_descr', default=u'DisplayAvailableItemsTo'),
@@ -1627,7 +1625,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('redirect_to_next_meeting', CheckBoxFieldWidget)
-    form.write_permission(redirect_to_next_meeting=WriteRiskyConfig)
+    form.write_permission(redirect_to_next_meeting='PloneMeeting.WriteRiskyConfig')
     redirect_to_next_meeting = schema.List(
         title=_(u'PloneMeeting_label_redirectToNextMeeting', default=u'Redirecttonextmeeting'),
         description=_(u'redirect_to_next_meeting_descr', default=u'RedirectToNextMeeting'),
@@ -1638,7 +1636,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('items_visible_fields', PMOrderedSelectFieldWidget)
-    form.write_permission(items_visible_fields=WriteRiskyConfig)
+    form.write_permission(items_visible_fields='PloneMeeting.WriteRiskyConfig')
     items_visible_fields = schema.List(
         title=_(u'PloneMeeting_label_itemsVisibleFields', default=u'Itemsvisiblefields'),
         description=_(u'items_visible_fields_descr', default=u'ItemsVisibleFields'),
@@ -1649,7 +1647,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('items_not_viewable_visible_fields', PMOrderedSelectFieldWidget)
-    form.write_permission(items_not_viewable_visible_fields=WriteRiskyConfig)
+    form.write_permission(items_not_viewable_visible_fields='PloneMeeting.WriteRiskyConfig')
     items_not_viewable_visible_fields = schema.List(
         title=_(u'PloneMeeting_label_itemsNotViewableVisibleFields', default=u'Itemsnotviewablevisiblefields'),
         description=_(u'items_not_viewable_visible_fields_descr', default=u'ItemsNotViewableVisibleFields'),
@@ -1660,7 +1658,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('items_not_viewable_visible_fields_tal_expr', PMTextAreaFieldWidget)
-    form.write_permission(items_not_viewable_visible_fields_tal_expr=WriteRiskyConfig)
+    form.write_permission(items_not_viewable_visible_fields_tal_expr='PloneMeeting.WriteRiskyConfig')
     items_not_viewable_visible_fields_tal_expr = schema.Text(
         title=_(u'PloneMeeting_label_itemsNotViewableVisibleFieldsTALExpr', default=u'Itemsnotviewablevisiblefieldstalexpr'),
         description=_(u'items_not_viewable_visible_fields_tal_expr_descr', default=u'ItemsNotViewableVisibleFieldsTALExpr'),
@@ -1669,7 +1667,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('items_list_visible_fields', PMOrderedSelectFieldWidget)
-    form.write_permission(items_list_visible_fields=WriteRiskyConfig)
+    form.write_permission(items_list_visible_fields='PloneMeeting.WriteRiskyConfig')
     items_list_visible_fields = schema.List(
         title=_(u'PloneMeeting_label_itemsListVisibleFields', default=u'Itemslistvisiblefields'),
         description=_(u'items_list_visible_fields_descr', default=u'ItemsListVisibleFields'),
@@ -1679,7 +1677,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.itemsListVisibleFields,
     )
 
-    form.write_permission(max_shown_meetings=WriteRiskyConfig)
+    form.write_permission(max_shown_meetings='PloneMeeting.WriteRiskyConfig')
     max_shown_meetings = schema.Int(
         title=_(u'PloneMeeting_label_maxShownMeetings', default=u'Maxshownmeetings'),
         description=_(u'max_shown_meetings_descr', default=u'MaxShownMeetings'),
@@ -1688,7 +1686,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('to_do_list_searches', PMOrderedSelectFieldWidget)
-    form.write_permission(to_do_list_searches=WriteRiskyConfig)
+    form.write_permission(to_do_list_searches='PloneMeeting.WriteRiskyConfig')
     to_do_list_searches = schema.List(
         title=_(u'PloneMeeting_label_toDoListSearches', default=u'Todolistsearches'),
         description=_(u'to_do_list_searches', default=u'ToDoListSearches'),
@@ -1699,7 +1697,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('dashboard_items_listings_filters', CheckBoxFieldWidget)
-    form.write_permission(dashboard_items_listings_filters=WriteRiskyConfig)
+    form.write_permission(dashboard_items_listings_filters='PloneMeeting.WriteRiskyConfig')
     dashboard_items_listings_filters = schema.List(
         title=_(u'PloneMeeting_label_dashboardItemsListingsFilters', default=u'Dashboarditemslistingsfilters'),
         description=_(u'dashboard_items_listings_filters_descr', default=u'DashboardItemsListingsFilters'),
@@ -1710,7 +1708,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('dashboard_meeting_available_items_filters', CheckBoxFieldWidget)
-    form.write_permission(dashboard_meeting_available_items_filters=WriteRiskyConfig)
+    form.write_permission(dashboard_meeting_available_items_filters='PloneMeeting.WriteRiskyConfig')
     dashboard_meeting_available_items_filters = schema.List(
         title=_(u'PloneMeeting_label_dashboardMeetingAvailableItemsFilters', default=u'Dashboardmeetingavailableitemsfilters'),
         description=_(u'dashboard_meeting_available_items_filters_descr', default=u'DashboardMeetingAvailableItemsFilters'),
@@ -1721,7 +1719,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('dashboard_meeting_linked_items_filters', CheckBoxFieldWidget)
-    form.write_permission(dashboard_meeting_linked_items_filters=WriteRiskyConfig)
+    form.write_permission(dashboard_meeting_linked_items_filters='PloneMeeting.WriteRiskyConfig')
     dashboard_meeting_linked_items_filters = schema.List(
         title=_(u'PloneMeeting_label_dashboardMeetingLinkedItemsFilters', default=u'Dashboardmeetinglinkeditemsfilters'),
         description=_(u'dashboard_meeting_linked_items_filters_descr', default=u'DashboardMeetingLinkedItemsFilters'),
@@ -1732,7 +1730,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('dashboard_meetings_listings_filters', CheckBoxFieldWidget)
-    form.write_permission(dashboard_meetings_listings_filters=WriteRiskyConfig)
+    form.write_permission(dashboard_meetings_listings_filters='PloneMeeting.WriteRiskyConfig')
     dashboard_meetings_listings_filters = schema.List(
         title=_(u'PloneMeeting_label_dashboardMeetingsListingsFilters', default=u'Dashboardmeetingslistingsfilters'),
         description=_(u'dashboard_meetings_listings_filters_descr', default=u'DashboardMeetingsListingsFilters'),
@@ -1743,7 +1741,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('groups_hidden_in_dashboard_filter', CheckBoxFieldWidget)
-    form.write_permission(groups_hidden_in_dashboard_filter=WriteRiskyConfig)
+    form.write_permission(groups_hidden_in_dashboard_filter='PloneMeeting.WriteRiskyConfig')
     groups_hidden_in_dashboard_filter = schema.List(
         title=_(u'PloneMeeting_label_groupsHiddenInDashboardFilter', default=u'Groupshiddenindashboardfilter'),
         description=_(u'groups_hidden_in_dashboard_filter_descr', default=u'GroupsHiddenInDashboardFilter'),
@@ -1754,7 +1752,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('users_hidden_in_dashboard_filter', CheckBoxFieldWidget)
-    form.write_permission(users_hidden_in_dashboard_filter=WriteRiskyConfig)
+    form.write_permission(users_hidden_in_dashboard_filter='PloneMeeting.WriteRiskyConfig')
     users_hidden_in_dashboard_filter = schema.List(
         title=_(u'PloneMeeting_label_usersHiddenInDashboardFilter', default=u'Usershiddenindashboardfilter'),
         description=_(u'users_hidden_in_dashboard_filter_descr', default=u'UsersHiddenInDashboardFilter'),
@@ -1765,7 +1763,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('max_shown_listings', RadioFieldWidget)
-    form.write_permission(max_shown_listings=WriteRiskyConfig)
+    form.write_permission(max_shown_listings='PloneMeeting.WriteRiskyConfig')
     max_shown_listings = schema.Choice(
         title=_(u'PloneMeeting_label_maxShownListings', default=u'Maxshownlistings'),
         description=_(u'max_shown_listings_descr', default=u'MaxShownListings'),
@@ -1775,7 +1773,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('max_shown_available_items', RadioFieldWidget)
-    form.write_permission(max_shown_available_items=WriteRiskyConfig)
+    form.write_permission(max_shown_available_items='PloneMeeting.WriteRiskyConfig')
     max_shown_available_items = schema.Choice(
         title=_(u'PloneMeeting_label_maxShownAvailableItems', default=u'Maxshownavailableitems'),
         description=_(u'max_shown_available_items_descr', default=u'MaxShownAvailableItems'),
@@ -1785,7 +1783,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('max_shown_meeting_items', RadioFieldWidget)
-    form.write_permission(max_shown_meeting_items=WriteRiskyConfig)
+    form.write_permission(max_shown_meeting_items='PloneMeeting.WriteRiskyConfig')
     max_shown_meeting_items = schema.Choice(
         title=_(u'PloneMeeting_label_maxShownMeetingItems', default=u'Maxshownmeetingitems'),
         description=_(u'max_shown_meeting_items_descr', default=u'MaxShownMeetingItems'),
@@ -1803,7 +1801,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('mail_mode', RadioFieldWidget)
-    form.write_permission(mail_mode=WriteRiskyConfig)
+    form.write_permission(mail_mode='PloneMeeting.WriteRiskyConfig')
     mail_mode = schema.Choice(
         title=_(u'PloneMeeting_label_mailMode', default=u'Mailmode'),
         description=_(u'mail_mode_descr', default=u'MailMode'),
@@ -1813,7 +1811,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('mail_item_events', CheckBoxFieldWidget)
-    form.write_permission(mail_item_events=WriteRiskyConfig)
+    form.write_permission(mail_item_events='PloneMeeting.WriteRiskyConfig')
     mail_item_events = schema.List(
         title=_(u'PloneMeeting_label_mailItemEvents', default=u'Mailitemevents'),
         description=_(u'mail_item_events_descr', default=u'MailItemEvents'),
@@ -1824,7 +1822,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('mail_meeting_events', CheckBoxFieldWidget)
-    form.write_permission(mail_meeting_events=WriteRiskyConfig)
+    form.write_permission(mail_meeting_events='PloneMeeting.WriteRiskyConfig')
     mail_meeting_events = schema.List(
         title=_(u'PloneMeeting_label_mailMeetingEvents', default=u'Mailmeetingevents'),
         description=_(u'mail_meeting_events', default=u'MailMeetingEvents'),
@@ -1865,7 +1863,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         ],
     )
 
-    form.write_permission(use_advices=WriteRiskyConfig)
+    form.write_permission(use_advices='PloneMeeting.WriteRiskyConfig')
     use_advices = schema.Bool(
         title=_(u'PloneMeeting_label_useAdvices', default=u'Useadvices'),
         description=_(u'use_advices_descr', default=u'UseAdvices'),
@@ -1874,7 +1872,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('used_advice_types', CheckBoxFieldWidget)
-    form.write_permission(used_advice_types=WriteRiskyConfig)
+    form.write_permission(used_advice_types='PloneMeeting.WriteRiskyConfig')
     used_advice_types = schema.List(
         title=_(u'PloneMeeting_label_usedAdviceTypes', default=u'Usedadvicetypes'),
         description=_(u'used_advice_types_descr', default=u'UsedAdviceTypes'),
@@ -1884,7 +1882,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('default_advice_type', RadioFieldWidget)
-    form.write_permission(default_advice_type=WriteRiskyConfig)
+    form.write_permission(default_advice_type='PloneMeeting.WriteRiskyConfig')
     default_advice_type = schema.Choice(
         title=_(u'PloneMeeting_label_defaultAdviceType', default=u'Defaultadvicetype'),
         description=_(u'default_advice_type_descr', default=u'DefaultAdviceType'),
@@ -1894,7 +1892,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('selectable_advisers', CheckBoxFieldWidget)
-    form.write_permission(selectable_advisers=WriteRiskyConfig)
+    form.write_permission(selectable_advisers='PloneMeeting.WriteRiskyConfig')
     selectable_advisers = schema.List(
         title=_(u'PloneMeeting_label_selectableAdvisers', default=u'Selectableadvisers'),
         description=_(u'selectable_advisers_descr', default=u'SelectableAdvisers'),
@@ -1905,7 +1903,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('selectable_adviser_users', CheckBoxFieldWidget)
-    form.write_permission(selectable_adviser_users=WriteRiskyConfig)
+    form.write_permission(selectable_adviser_users='PloneMeeting.WriteRiskyConfig')
     selectable_adviser_users = schema.List(
         title=_(u'PloneMeeting_label_selectableAdviserUsers', default=u'Selectableadviserusers'),
         description=_(u'selectable_adviser_users_descr', default=u'SelectableAdviserUsers'),
@@ -1916,7 +1914,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_advice_states', CheckBoxFieldWidget)
-    form.write_permission(item_advice_states=WriteRiskyConfig)
+    form.write_permission(item_advice_states='PloneMeeting.WriteRiskyConfig')
     item_advice_states = schema.List(
         title=_(u'PloneMeeting_label_itemAdviceStates', default=u'Itemadvicestates'),
         description=_(u'item_advice_states_descr', default=u'ItemAdviceStates'),
@@ -1927,7 +1925,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_advice_edit_states', CheckBoxFieldWidget)
-    form.write_permission(item_advice_edit_states=WriteRiskyConfig)
+    form.write_permission(item_advice_edit_states='PloneMeeting.WriteRiskyConfig')
     item_advice_edit_states = schema.List(
         title=_(u'PloneMeeting_label_itemAdviceEditStates', default=u'Itemadviceeditstates'),
         description=_(u'item_advice_edit_states_descr', default=u'ItemAdviceEditStates'),
@@ -1938,7 +1936,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_advice_view_states', CheckBoxFieldWidget)
-    form.write_permission(item_advice_view_states=WriteRiskyConfig)
+    form.write_permission(item_advice_view_states='PloneMeeting.WriteRiskyConfig')
     item_advice_view_states = schema.List(
         title=_(u'PloneMeeting_label_itemAdviceViewStates', default=u'Itemadviceviewstates'),
         description=_(u'item_advice_view_states_descr', default=u'ItemAdviceViewStates'),
@@ -1949,7 +1947,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('keep_access_to_item_when_advice', RadioFieldWidget)
-    form.write_permission(keep_access_to_item_when_advice=WriteRiskyConfig)
+    form.write_permission(keep_access_to_item_when_advice='PloneMeeting.WriteRiskyConfig')
     keep_access_to_item_when_advice = schema.Choice(
         title=_(u'PloneMeeting_label_keepAccessToItemWhenAdvice', default=u'Keepaccesstoitemwhenadvice'),
         description=_(u'keep_access_to_item_when_advice_descr', default=u'KeepAccessToItemWhenAdvice'),
@@ -1958,7 +1956,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.keepAccessToItemWhenAdvice,
     )
 
-    form.write_permission(enable_advice_invalidation=WriteRiskyConfig)
+    form.write_permission(enable_advice_invalidation='PloneMeeting.WriteRiskyConfig')
     enable_advice_invalidation = schema.Bool(
         title=_(u'PloneMeeting_label_enableAdviceInvalidation', default=u'Enableadviceinvalidation'),
         description=_(u'enable_advice_invalidation_descr', default=u'EnableAdviceInvalidation'),
@@ -1967,7 +1965,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_advice_invalidate_states', CheckBoxFieldWidget)
-    form.write_permission(item_advice_invalidate_states=WriteRiskyConfig)
+    form.write_permission(item_advice_invalidate_states='PloneMeeting.WriteRiskyConfig')
     item_advice_invalidate_states = schema.List(
         title=_(u'PloneMeeting_label_itemAdviceInvalidateStates', default=u'Itemadviceinvalidatestates'),
         description=_(u'item_advice_invalidate_states', default=u'ItemAdviceInvalidateStates'),
@@ -1978,7 +1976,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('advice_style', RadioFieldWidget)
-    form.write_permission(advice_style=WriteRiskyConfig)
+    form.write_permission(advice_style='PloneMeeting.WriteRiskyConfig')
     advice_style = schema.Choice(
         title=_(u'PloneMeeting_label_adviceStyle', default=u'Advicestyle'),
         description=_(u'advice_style_descr', default=u'AdviceStyle'),
@@ -1987,7 +1985,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.adviceStyle,
     )
 
-    form.write_permission(enable_advice_proposing_group_comment=WriteRiskyConfig)
+    form.write_permission(enable_advice_proposing_group_comment='PloneMeeting.WriteRiskyConfig')
     enable_advice_proposing_group_comment = schema.Bool(
         title=_(u'PloneMeeting_label_enableAdviceProposingGroupComment', default=u'Enableadviceproposinggroupcomment'),
         description=_(u'enable_advice_proposing_group_comment_descr', default=u'EnableAdviceProposingGroupComment'),
@@ -1995,7 +1993,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.enableAdviceProposingGroupComment,
     )
 
-    form.write_permission(enforce_advice_mandatoriness=WriteRiskyConfig)
+    form.write_permission(enforce_advice_mandatoriness='PloneMeeting.WriteRiskyConfig')
     enforce_advice_mandatoriness = schema.Bool(
         title=_(u'PloneMeeting_label_enforceAdviceMandatoriness', default=u'Enforceadvicemandatoriness'),
         description=_(u'enforce_advice_mandatoriness_descr', default=u'EnforceAdviceMandatoriness'),
@@ -2004,7 +2002,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('default_advice_hidden_during_redaction', CheckBoxFieldWidget)
-    form.write_permission(default_advice_hidden_during_redaction=WriteRiskyConfig)
+    form.write_permission(default_advice_hidden_during_redaction='PloneMeeting.WriteRiskyConfig')
     default_advice_hidden_during_redaction = schema.List(
         title=_(u'PloneMeeting_label_defaultAdviceHiddenDuringRedaction', default=u'Defaultadvicehiddenduringredaction'),
         description=_(u'default_advice_hidden_during_redaction_descr', default=u'DefaultAdviceHiddenDuringRedaction'),
@@ -2014,7 +2012,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('transitions_reinitializing_delays', CheckBoxFieldWidget)
-    form.write_permission(transitions_reinitializing_delays=WriteRiskyConfig)
+    form.write_permission(transitions_reinitializing_delays='PloneMeeting.WriteRiskyConfig')
     transitions_reinitializing_delays = schema.List(
         title=_(u'PloneMeeting_label_transitionsReinitializingDelays', default=u'Transitionsreinitializingdelays'),
         description=_(u'transitions_reinitializing_delays_descr', default=u'TransitionsReinitializingDelays'),
@@ -2024,7 +2022,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.transitionsReinitializingDelays,
     )
 
-    form.write_permission(historize_item_data_when_advice_is_given=WriteRiskyConfig)
+    form.write_permission(historize_item_data_when_advice_is_given='PloneMeeting.WriteRiskyConfig')
     historize_item_data_when_advice_is_given = schema.Bool(
         title=_(u'PloneMeeting_label_historizeItemDataWhenAdviceIsGiven', default=u'Historizeitemdatawhenadviceisgiven'),
         description=_(u'historize_item_data_when_advice_is_given_descr', default=u'HistorizeItemDataWhenAdviceIsGiven'),
@@ -2032,7 +2030,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.historizeItemDataWhenAdviceIsGiven,
     )
 
-    form.write_permission(historize_advice_if_given_and_item_modified=WriteRiskyConfig)
+    form.write_permission(historize_advice_if_given_and_item_modified='PloneMeeting.WriteRiskyConfig')
     historize_advice_if_given_and_item_modified = schema.Bool(
         title=_(u'PloneMeeting_label_historizeAdviceIfGivenAndItemModified', default=u'historizeadviceifgivenanditemmodified'),
         description=_(u'historize_advice_if_given_and_item_modified_descr', default=u'historizeAdviceIfGivenAndItemModified'),
@@ -2040,7 +2038,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.historizeAdviceIfGivenAndItemModified,
     )
 
-    form.write_permission(item_with_given_advice_is_not_deletable=WriteRiskyConfig)
+    form.write_permission(item_with_given_advice_is_not_deletable='PloneMeeting.WriteRiskyConfig')
     item_with_given_advice_is_not_deletable = schema.Bool(
         title=_(u'PloneMeeting_label_itemWithGivenAdviceIsNotDeletable', default=u'Itemwithgivenadviceisnotdeletable'),
         description=_(u'item_with_given_advice_is_not_deletable_descr', default=u'ItemWithGivenAdviceIsNotDeletable'),
@@ -2048,7 +2046,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.itemWithGivenAdviceIsNotDeletable,
     )
 
-    form.write_permission(inherited_advice_removeable_by_adviser=WriteRiskyConfig)
+    form.write_permission(inherited_advice_removeable_by_adviser='PloneMeeting.WriteRiskyConfig')
     inherited_advice_removeable_by_adviser = schema.Bool(
         title=_(u'PloneMeeting_label_inheritedAdviceRemoveableByAdviser', default=u'Inheritedadviceremoveablebyadviser'),
         description=_(u'inherited_advice_removeable_by_adviser_descr', default=u'InheritedAdviceRemoveableByAdviser'),
@@ -2056,7 +2054,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.inheritedAdviceRemoveableByAdviser,
     )
 
-    form.write_permission(enable_add_quick_advice=WriteRiskyConfig)
+    form.write_permission(enable_add_quick_advice='PloneMeeting.WriteRiskyConfig')
     enable_add_quick_advice = schema.Bool(
         title=_(u'PloneMeeting_label_enableAddQuickAdvice', default=u'Enableaddquickadvice'),
         description=_(u'enable_add_quick_advice_descr', default=u'EnableAddQuickAdvice'),
@@ -2065,7 +2063,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('custom_advisers', PMDataGridFieldFactory)
-    form.write_permission(custom_advisers=WriteRiskyConfig)
+    form.write_permission(custom_advisers='PloneMeeting.WriteRiskyConfig')
     custom_advisers = schema.List(
         title=_(u'PloneMeeting_label_customAdvisers', default=u'Customadvisers'),
         description=_(u'custom_advisers_descr', default=u'CustomAdvisers'),
@@ -2075,7 +2073,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('power_advisers_groups', CheckBoxFieldWidget)
-    form.write_permission(power_advisers_groups=WriteRiskyConfig)
+    form.write_permission(power_advisers_groups='PloneMeeting.WriteRiskyConfig')
     power_advisers_groups = schema.List(
         title=_(u'PloneMeeting_label_powerAdvisersGroups', default=u'Poweradvisersgroups'),
         description=_(u'power_advisers_groups_descr', default=u'PowerAdvisersGroups'),
@@ -2086,7 +2084,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('power_observers', PMDataGridFieldFactory)
-    form.write_permission(power_observers=WriteRiskyConfig)
+    form.write_permission(power_observers='PloneMeeting.WriteRiskyConfig')
     power_observers = schema.List(
         title=_(u'PloneMeeting_label_powerObservers', default=u'Powerobservers'),
         description=_(u'power_observers_descr', default=u'PowerObservers'),
@@ -2096,7 +2094,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_budget_infos_states', CheckBoxFieldWidget)
-    form.write_permission(item_budget_infos_states=WriteRiskyConfig)
+    form.write_permission(item_budget_infos_states='PloneMeeting.WriteRiskyConfig')
     item_budget_infos_states = schema.List(
         title=_(u'PloneMeeting_label_itemBudgetInfosStates', default=u'Itembudgetinfosstates'),
         description=_(u'item_budget_infos_states_descr', default=u'ItemBudgetInfosStates'),
@@ -2107,7 +2105,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_groups_in_charge_states', CheckBoxFieldWidget)
-    form.write_permission(item_groups_in_charge_states=WriteRiskyConfig)
+    form.write_permission(item_groups_in_charge_states='PloneMeeting.WriteRiskyConfig')
     item_groups_in_charge_states = schema.List(
         title=_(u'PloneMeeting_label_itemGroupsInChargeStates', default=u'Itemgroupsinchargestates'),
         description=_(u'item_groups_in_charge_states_descr', default=u'ItemGroupsInChargeStates'),
@@ -2118,7 +2116,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_observers_states', CheckBoxFieldWidget)
-    form.write_permission(item_observers_states=WriteRiskyConfig)
+    form.write_permission(item_observers_states='PloneMeeting.WriteRiskyConfig')
     item_observers_states = schema.List(
         title=_(u'PloneMeeting_label_itemObserversStates', default=u'Itemobserversstates'),
         description=_(u'item_observers_states_descr', default=u'IitemObserversStates'),
@@ -2129,7 +2127,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('selectable_copy_groups', CheckBoxFieldWidget)
-    form.write_permission(selectable_copy_groups=WriteRiskyConfig)
+    form.write_permission(selectable_copy_groups='PloneMeeting.WriteRiskyConfig')
     selectable_copy_groups = schema.List(
         title=_(u'PloneMeeting_label_selectableCopyGroups', default=u'Selectablecopygroups'),
         description=_(u'selectable_copy_groups_descr', default=u'SelectableCopyGroups'),
@@ -2140,7 +2138,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_copy_groups_states', CheckBoxFieldWidget)
-    form.write_permission(item_copy_groups_states=WriteRiskyConfig)
+    form.write_permission(item_copy_groups_states='PloneMeeting.WriteRiskyConfig')
     item_copy_groups_states = schema.List(
         title=_(u'PloneMeeting_label_itemCopyGroupsStates', default=u'Itemcopygroupsstates'),
         description=_(u'item_copy_groups_states_descr', default=u'ItemCopyGroupsStates'),
@@ -2151,7 +2149,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('selectable_restricted_copy_groups', CheckBoxFieldWidget)
-    form.write_permission(selectable_restricted_copy_groups=WriteRiskyConfig)
+    form.write_permission(selectable_restricted_copy_groups='PloneMeeting.WriteRiskyConfig')
     selectable_restricted_copy_groups = schema.List(
         title=_(u'PloneMeeting_label_selectableRestrictedCopyGroups', default=u'Selectablerestrictedcopygroups'),
         description=_(u'selectable_restricted_copy_groups_descr', default=u'SelectableRestrictedCopyGroups'),
@@ -2162,7 +2160,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_restricted_copy_groups_states', CheckBoxFieldWidget)
-    form.write_permission(item_restricted_copy_groups_states=WriteRiskyConfig)
+    form.write_permission(item_restricted_copy_groups_states='PloneMeeting.WriteRiskyConfig')
     item_restricted_copy_groups_states = schema.List(
         title=_(u'PloneMeeting_label_itemRestrictedCopyGroupsStates', default=u'Itemrestrictedcopygroupsstates'),
         description=_(u'item_restricted_copy_groups_states_descr', default=u'ItemRestrictedCopyGroupsStates'),
@@ -2173,7 +2171,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('hide_history_to', CheckBoxFieldWidget)
-    form.write_permission(hide_history_to=WriteRiskyConfig)
+    form.write_permission(hide_history_to='PloneMeeting.WriteRiskyConfig')
     hide_history_to = schema.List(
         title=_(u'PloneMeeting_label_hideHistoryTo', default=u'Hidehistoryto'),
         description=_(u'hide_history_to_descr', default=u'HideHistoryTo'),
@@ -2183,7 +2181,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.hideHistoryTo,
     )
 
-    form.write_permission(hide_item_history_comments_to_users_outside_proposing_group=WriteRiskyConfig)
+    form.write_permission(hide_item_history_comments_to_users_outside_proposing_group='PloneMeeting.WriteRiskyConfig')
     hide_item_history_comments_to_users_outside_proposing_group = schema.Bool(
         title=_(u'PloneMeeting_label_hideItemHistoryCommentsToUsersOutsideProposingGroup', default=u'Hideitemhistorycommentstousersoutsideproposinggroup'),
         description=_(u'hide_item_history_comments_to_users_outside_proposing_group_descr', default=u'HideItemHistoryCommentsToUsersOutsideProposingGroup'),
@@ -2192,7 +2190,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('hide_not_viewable_linked_items_to', CheckBoxFieldWidget)
-    form.write_permission(hide_not_viewable_linked_items_to=WriteRiskyConfig)
+    form.write_permission(hide_not_viewable_linked_items_to='PloneMeeting.WriteRiskyConfig')
     hide_not_viewable_linked_items_to = schema.List(
         title=_(u'PloneMeeting_label_hideNotViewableLinkedItemsTo', default=u'Hidenotviewablelinkeditemsto'),
         description=_(u'hide_not_viewable_linked_items_to_descr', default=u'HideNotViewableLinkedItemsTo'),
@@ -2202,7 +2200,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.hideNotViewableLinkedItemsTo,
     )
 
-    form.write_permission(restrict_access_to_secret_items=WriteRiskyConfig)
+    form.write_permission(restrict_access_to_secret_items='PloneMeeting.WriteRiskyConfig')
     restrict_access_to_secret_items = schema.Bool(
         title=_(u'PloneMeeting_label_restrictAccessToSecretItems', default=u'Restrictaccesstosecretitems'),
         description=_(u'restrict_access_to_secret_items_descr', default=u'RestrictAccessToSecretItems'),
@@ -2211,7 +2209,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('restrict_access_to_secret_items_to', CheckBoxFieldWidget)
-    form.write_permission(restrict_access_to_secret_items_to=WriteRiskyConfig)
+    form.write_permission(restrict_access_to_secret_items_to='PloneMeeting.WriteRiskyConfig')
     restrict_access_to_secret_items_to = schema.List(
         title=_(u'PloneMeeting_label_restrictAccessToSecretItemsTo', default=u'Restrictaccesstosecretitemsto'),
         description=_(u'restrict_access_to_secret_items_to_descr', default=u'RestrictAccessToSecretItemsTo'),
@@ -2222,7 +2220,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('annex_restrict_shown_and_editable_attributes', CheckBoxFieldWidget)
-    form.write_permission(annex_restrict_shown_and_editable_attributes=WriteRiskyConfig)
+    form.write_permission(annex_restrict_shown_and_editable_attributes='PloneMeeting.WriteRiskyConfig')
     annex_restrict_shown_and_editable_attributes = schema.List(
         title=_(u'PloneMeeting_label_annexRestrictShownAndEditableAttributes', default=u'Annexrestrictshownandeditableattributes'),
         description=_(u'annex_restrict_shown_and_editable_attributes_descr', default=u'AnnexRestrictShownAndEditableAttributes'),
@@ -2232,7 +2230,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.annexRestrictShownAndEditableAttributes,
     )
 
-    form.write_permission(owner_may_delete_annex_decision=WriteRiskyConfig)
+    form.write_permission(owner_may_delete_annex_decision='PloneMeeting.WriteRiskyConfig')
     owner_may_delete_annex_decision = schema.Bool(
         title=_(u'PloneMeeting_label_ownerMayDeleteAnnexDecision', default=u'Ownermaydeleteannexdecision'),
         description=_(u'owner_may_delete_annex_decision_descr', default=u'OwnerMayDeleteAnnexDecision'),
@@ -2240,7 +2238,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.ownerMayDeleteAnnexDecision,
     )
 
-    form.write_permission(annex_editor_may_insert_barcode=WriteRiskyConfig)
+    form.write_permission(annex_editor_may_insert_barcode='PloneMeeting.WriteRiskyConfig')
     annex_editor_may_insert_barcode = schema.Bool(
         title=_(u'PloneMeeting_label_annexEditorMayInsertBarcode', default=u'Annexeditormayinsertbarcode'),
         description=_(u'annex_editor_may_insert_barcode_descr', default=u'AnnexEditorMayInsertBarcode'),
@@ -2249,7 +2247,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_annex_confidential_visible_for', CheckBoxFieldWidget)
-    form.write_permission(item_annex_confidential_visible_for=WriteRiskyConfig)
+    form.write_permission(item_annex_confidential_visible_for='PloneMeeting.WriteRiskyConfig')
     item_annex_confidential_visible_for = schema.List(
         title=_(u'PloneMeeting_label_itemAnnexConfidentialVisibleFor', default=u'Itemannexconfidentialvisiblefor'),
         description=_(u'item_annex_confidential_visible_for_descr', default=u'ItemAnnexConfidentialVisibleFor'),
@@ -2260,7 +2258,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('advice_annex_confidential_visible_for', CheckBoxFieldWidget)
-    form.write_permission(advice_annex_confidential_visible_for=WriteRiskyConfig)
+    form.write_permission(advice_annex_confidential_visible_for='PloneMeeting.WriteRiskyConfig')
     advice_annex_confidential_visible_for = schema.List(
         title=_(u'PloneMeeting_label_adviceAnnexConfidentialVisibleFor', default=u'Adviceannexconfidentialvisiblefor'),
         description=_(u'advice_annex_confidential_visible_for_descr', default=u'AdviceAnnexConfidentialVisibleFor'),
@@ -2271,7 +2269,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('meeting_annex_confidential_visible_for', CheckBoxFieldWidget)
-    form.write_permission(meeting_annex_confidential_visible_for=WriteRiskyConfig)
+    form.write_permission(meeting_annex_confidential_visible_for='PloneMeeting.WriteRiskyConfig')
     meeting_annex_confidential_visible_for = schema.List(
         title=_(u'PloneMeeting_label_meetingAnnexConfidentialVisibleFor', default=u'Meetingannexconfidentialvisiblefor'),
         description=_(u'meeting_annex_confidential_visible_for_descr', default=u'meetingAnnexConfidentialVisibleFor'),
@@ -2281,7 +2279,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.meetingAnnexConfidentialVisibleFor,
     )
 
-    form.write_permission(enable_advice_confidentiality=WriteRiskyConfig)
+    form.write_permission(enable_advice_confidentiality='PloneMeeting.WriteRiskyConfig')
     enable_advice_confidentiality = schema.Bool(
         title=_(u'PloneMeeting_label_enableAdviceConfidentiality', default=u'Enableadviceconfidentiality'),
         description=_(u'enable_advice_confidentiality_descr', default=u'EnableAdviceConfidentiality'),
@@ -2289,7 +2287,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.enableAdviceConfidentiality,
     )
 
-    form.write_permission(advice_confidentiality_default=WriteRiskyConfig)
+    form.write_permission(advice_confidentiality_default='PloneMeeting.WriteRiskyConfig')
     advice_confidentiality_default = schema.Bool(
         title=_(u'PloneMeeting_label_adviceConfidentialityDefault', default=u'Adviceconfidentialitydefault'),
         description=_(u'advice_confidentiality_default_descr', default=u'AdviceConfidentialityDefault'),
@@ -2298,7 +2296,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('advice_confidential_for', CheckBoxFieldWidget)
-    form.write_permission(advice_confidential_for=WriteRiskyConfig)
+    form.write_permission(advice_confidential_for='PloneMeeting.WriteRiskyConfig')
     advice_confidential_for = schema.List(
         title=_(u'PloneMeeting_label_adviceConfidentialFor', default=u'Adviceconfidentialfor'),
         description=_(u'advice_confidential_for_descr', default=u'AdviceConfidentialFor'),
@@ -2309,7 +2307,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('labels_config', PMDataGridFieldFactory)
-    form.write_permission(labels_config=WriteRiskyConfig)
+    form.write_permission(labels_config='PloneMeeting.WriteRiskyConfig')
     labels_config = schema.List(
         title=_(u'PloneMeeting_label_labelsConfig', default=u'Labelsconfig'),
         description=_(u'labels_config_descr', default=u'LabelsConfig'),
@@ -2319,7 +2317,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_internal_notes_editable_by', CheckBoxFieldWidget)
-    form.write_permission(item_internal_notes_editable_by=WriteRiskyConfig)
+    form.write_permission(item_internal_notes_editable_by='PloneMeeting.WriteRiskyConfig')
     item_internal_notes_editable_by = schema.List(
         title=_(u'PloneMeeting_label_itemInternalNotesEditableBy', default=u'Iteminternalnoteseditableby'),
         description=_(u'item_internal_notes_editable_by_descr', default=u'ItemInternalNotesEditableByMeetingManagers'),
@@ -2330,7 +2328,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_fields_config', PMDataGridFieldFactory)
-    form.write_permission(item_fields_config=WriteRiskyConfig)
+    form.write_permission(item_fields_config='PloneMeeting.WriteRiskyConfig')
     item_fields_config = schema.List(
         title=_(u'PloneMeeting_label_itemFieldsConfig', default=u'Itemfieldsconfig'),
         description=_(u'item_fields_config_descr', default=u'ItemFieldsConfig'),
@@ -2340,7 +2338,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('using_groups', CheckBoxFieldWidget)
-    form.write_permission(using_groups=WriteRiskyConfig)
+    form.write_permission(using_groups='PloneMeeting.WriteRiskyConfig')
     using_groups = schema.List(
         title=_(u'PloneMeeting_label_configUsingGroups', default=u'Usinggroups'),
         description=_(u'config_using_groups_descr', default=u'UsingGroups'),
@@ -2361,7 +2359,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('ordered_committee_contacts', PMOrderedSelectFieldWidget)
-    form.write_permission(ordered_committee_contacts=WriteRiskyConfig)
+    form.write_permission(ordered_committee_contacts='PloneMeeting.WriteRiskyConfig')
     ordered_committee_contacts = schema.List(
         title=_(u'PloneMeeting_label_orderedCommitteeContacts', default=u'Orderedcommitteecontacts'),
         description=_(u'ordered_committee_contacts_descr', default=u'OrderedCommitteeContacts'),
@@ -2372,7 +2370,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_committees_states', CheckBoxFieldWidget)
-    form.write_permission(item_committees_states=WriteRiskyConfig)
+    form.write_permission(item_committees_states='PloneMeeting.WriteRiskyConfig')
     item_committees_states = schema.List(
         title=_(u'PloneMeeting_label_itemCommitteesStates', default=u'Itemcommitteesstates'),
         description=_(u'item_committees_states_descr', default=u'ItemCommitteesStates'),
@@ -2383,7 +2381,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('item_committees_view_states', CheckBoxFieldWidget)
-    form.write_permission(item_committees_view_states=WriteRiskyConfig)
+    form.write_permission(item_committees_view_states='PloneMeeting.WriteRiskyConfig')
     item_committees_view_states = schema.List(
         title=_(u'PloneMeeting_label_itemCommitteesViewStates', default=u'Itemcommitteesviewstates'),
         description=_(u'item_committees_view_states_descr', default=u'ItemCommitteesViewStates'),
@@ -2394,7 +2392,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('committees', PMDataGridFieldFactory)
-    form.write_permission(committees=WriteRiskyConfig)
+    form.write_permission(committees='PloneMeeting.WriteRiskyConfig')
     committees = schema.List(
         title=_(u'PloneMeeting_label_committees', default=u'Committees'),
         description=_(u'committees_descr', default=u'Committees'),
@@ -2416,7 +2414,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         ],
     )
 
-    form.write_permission(use_votes=WriteRiskyConfig)
+    form.write_permission(use_votes='PloneMeeting.WriteRiskyConfig')
     use_votes = schema.Bool(
         title=_(u'PloneMeeting_label_useVotes', default=u'Usevotes'),
         description=_(u'use_votes_descr', default=u'UseVotes'),
@@ -2425,7 +2423,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('votes_encoder', CheckBoxFieldWidget)
-    form.write_permission(votes_encoder=WriteRiskyConfig)
+    form.write_permission(votes_encoder='PloneMeeting.WriteRiskyConfig')
     votes_encoder = schema.List(
         title=_(u'PloneMeeting_label_votesEncoder', default=u'Votesencoder'),
         description=_(u'votes_encoder_descr', default=u'VotesEncoder'),
@@ -2436,7 +2434,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('used_poll_types', PMOrderedSelectFieldWidget)
-    form.write_permission(used_poll_types=WriteRiskyConfig)
+    form.write_permission(used_poll_types='PloneMeeting.WriteRiskyConfig')
     used_poll_types = schema.List(
         title=_(u'PloneMeeting_label_usedPollTypes', default=u'Usedpolltypes'),
         description=_(u'used_poll_types_descr', default=u'UsedPollTypes'),
@@ -2447,7 +2445,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('default_poll_type', RadioFieldWidget)
-    form.write_permission(default_poll_type=WriteRiskyConfig)
+    form.write_permission(default_poll_type='PloneMeeting.WriteRiskyConfig')
     default_poll_type = schema.Choice(
         title=_(u'PloneMeeting_label_defaultPollType', default=u'Defaultpolltype'),
         description=_(u'default_poll_type_descr', default=u'DefaultPollType'),
@@ -2457,7 +2455,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('used_vote_values', PMOrderedSelectFieldWidget)
-    form.write_permission(used_vote_values=WriteRiskyConfig)
+    form.write_permission(used_vote_values='PloneMeeting.WriteRiskyConfig')
     used_vote_values = schema.List(
         title=_(u'PloneMeeting_label_usedVoteValues', default=u'Usedvotevalues'),
         description=_(u'used_vote_values_descr', default=u'UsedVoteValues'),
@@ -2468,7 +2466,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('first_linked_vote_used_vote_values', PMOrderedSelectFieldWidget)
-    form.write_permission(first_linked_vote_used_vote_values=WriteRiskyConfig)
+    form.write_permission(first_linked_vote_used_vote_values='PloneMeeting.WriteRiskyConfig')
     first_linked_vote_used_vote_values = schema.List(
         title=_(u'PloneMeeting_label_firstLinkedVoteUsedVoteValues', default=u'Firstlinkedvoteusedvotevalues'),
         description=_(u'first_linked_vote_used_vote_values_descr', default=u'FirstLinkedVoteUsedVoteValues'),
@@ -2479,7 +2477,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('next_linked_votes_used_vote_values', PMOrderedSelectFieldWidget)
-    form.write_permission(next_linked_votes_used_vote_values=WriteRiskyConfig)
+    form.write_permission(next_linked_votes_used_vote_values='PloneMeeting.WriteRiskyConfig')
     next_linked_votes_used_vote_values = schema.List(
         title=_(u'PloneMeeting_label_nextLinkedVotesUsedVoteValues', default=u'nextlinkedvotesusedvotevalues'),
         description=_(u'next_linked_votes_used_vote_values_descr', default=u'NextLinkedVotesUsedVoteValues'),
@@ -2489,7 +2487,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.nextLinkedVotesUsedVoteValues,
     )
 
-    form.write_permission(vote_condition=WriteRiskyConfig)
+    form.write_permission(vote_condition='PloneMeeting.WriteRiskyConfig')
     vote_condition = schema.TextLine(
         title=_(u'PloneMeeting_label_voteCondition', default=u'Votecondition'),
         description=_(u'vote_condition_descr', default=u'VoteCondition'),
@@ -2497,7 +2495,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.voteCondition,
     )
 
-    form.write_permission(votes_result_tal_expr=WriteRiskyConfig)
+    form.write_permission(votes_result_tal_expr='PloneMeeting.WriteRiskyConfig')
     votes_result_tal_expr = schema.TextLine(
         title=_(u'PloneMeeting_label_votesResultTALExpr', default=u'Votesresulttalexpr'),
         description=_(u'votes_result_tal_expr_descr', default=u'VotesResultTALExpr'),
@@ -2505,7 +2503,7 @@ class IMeetingConfig(IMeetingConfigMarker):
         default=defValues.votesResultTALExpr,
     )
 
-    form.write_permission(display_voting_group=WriteRiskyConfig)
+    form.write_permission(display_voting_group='PloneMeeting.WriteRiskyConfig')
     display_voting_group = schema.Bool(
         title=_(u'PloneMeeting_label_displayVotingGroup', default=u'Displayvotinggroup'),
         description=_(u'display_voting_group_descr', default=u'DisplayVotingGroup'),
@@ -2522,7 +2520,7 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
     form.widget('meeting_item_templates_to_store_as_annex', CheckBoxFieldWidget)
-    form.write_permission(meeting_item_templates_to_store_as_annex=WriteRiskyConfig)
+    form.write_permission(meeting_item_templates_to_store_as_annex='PloneMeeting.WriteRiskyConfig')
     meeting_item_templates_to_store_as_annex = schema.List(
         title=_(u'PloneMeeting_label_meetingItemTemplatesToStoreAsAnnex', default=u'Meetingitemtemplatestostoreasannex'),
         description=_(u'meeting_item_templates_to_store_as_annex_descr', default=u'MeetingItemTemplatesToStoreAsAnnex'),

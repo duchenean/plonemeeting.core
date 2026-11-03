@@ -4,6 +4,7 @@ from __future__ import absolute_import, print_function
 
 from AccessControl import Unauthorized
 from AccessControl.Permission import Permission
+from AccessControl.security import checkPermission
 from Acquisition import aq_base
 from appy.pod.xhtml2odt import XhtmlPreprocessor
 from appy.utils.diff import HtmlDiff
@@ -118,7 +119,6 @@ from zope.annotation import IAnnotations
 from zope.component import getAdapter
 from zope.component import getMultiAdapter
 from zope.component import getUtility
-from zope.component import queryUtility
 from zope.component.hooks import getSite
 from zope.interface.interfaces import ObjectEvent
 from zope.event import notify
@@ -1177,6 +1177,13 @@ def get_dx_data(obj):
     return data
 
 
+def get_permission_title(permission_id):
+    """Return the title of the permission registered with p_permission_id.
+       The field permission directives use the Zope 3 permission id.
+       Zope 2 security (workflows, _checkPermission) uses the title."""
+    return getUtility(IPermission, name=permission_id).title
+
+
 def set_dx_value(obj, field_name, value, raise_unauthorized=True):
     """Convenience method to be able to set an attribute on a DX content type."""
     field = get_dx_field(obj, field_name)
@@ -1185,8 +1192,8 @@ def set_dx_value(obj, field_name, value, raise_unauthorized=True):
         field.validate(value)
         schema = get_dx_schema(obj)
         write_permission = schema.queryTaggedValue(
-            WRITE_PERMISSIONS_KEY, {}).get(field_name, ModifyPortalContent)
-        if _checkPermission(write_permission, obj):
+            WRITE_PERMISSIONS_KEY, {}).get(field_name, 'cmf.ModifyPortalContent')
+        if checkPermission(write_permission, obj):
             field.set(obj, value)
         elif raise_unauthorized:
             raise Unauthorized
@@ -1346,7 +1353,7 @@ def transformAllRichTextFields(obj, onlyField=None):
                       for field_name, field in getFieldsInOrder(schema)
                       if field.__class__.__name__ == "RichText" and
                       (write_permissions.get(field.__name__) and
-                       _checkPermission(write_permissions[field_name], obj) or True)}
+                       checkPermission(write_permissions[field_name], obj) or True)}
     else:
         if onlyField:
             field = obj.schema[onlyField]
@@ -1977,7 +1984,7 @@ def _addManagedPermissions(obj):
                             break
                 if isinstance(field, RichText) and \
                         obj.attribute_is_used(field_id):
-                    write_perms.append(write_permission)
+                    write_perms.append(get_permission_title(write_permission))
         else:
             # Archetypes
             for field in obj.Schema().filterFields(default_content_type='text/html'):
@@ -1992,15 +1999,9 @@ def _addManagedPermissions(obj):
             # The "View" write permission does not give edit access.
             # MeetingConfig.item_fields_config gives edit access to the field,
             # for each user. Thus "View" does not give the permission to add images.
-            if write_perm in (View, 'zope2.View'):
+            if write_perm == View:
                 continue
-            try:
-                write_perm_roles = Permission(write_perm, {}, obj).getRoles()
-            except ValueError:
-                # we have the id of a Zope3 style permission, get the title
-                write_perm = queryUtility(IPermission, write_perm)
-                write_perm_roles = Permission(write_perm, {}, obj).getRoles()
-            roles += write_perm_roles
+            roles += Permission(write_perm, {}, obj).getRoles()
 
         # check the 'Modify portal content' permission
         modify_perm = Permission(ModifyPortalContent, {}, obj)
@@ -2318,12 +2319,12 @@ def may_view_field(obj, field_name):
     snake_name = _camel_to_snake(field_name)
     schema = get_dx_schema(obj)
     read_perms = mergedTaggedValueDict(schema, READ_PERMISSIONS_KEY)
-    read_perm = read_perms.get(snake_name, View)
+    read_perm = read_perms.get(snake_name, 'zope2.View')
     condition = ''
     if hasattr(obj, '_field_conditions'):
         condition = obj._field_conditions.get(field_name, '') or \
             obj._field_conditions.get(snake_name, '')
-    return _checkPermission(read_perm, obj) and \
+    return checkPermission(read_perm, obj) and \
         _evaluateExpression(obj, condition)
 
 

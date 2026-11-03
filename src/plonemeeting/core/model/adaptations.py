@@ -17,6 +17,7 @@ from Products.CMFPlone.utils import safe_unicode
 from plonemeeting.core import logger
 from plonemeeting.core.config import AddAnnex
 from plonemeeting.core.config import MEETING_REMOVE_MOG_WFA
+from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import updateCollectionCriterion
 from zope.i18n import translate
 
@@ -901,8 +902,9 @@ def _performWorkflowAdaptations(meetingConfig, logger=logger):
             from plone.supermodel.utils import mergedTaggedValueDict
             edit_permissions = [ModifyPortalContent, DeleteObjects]
             write_perms = mergedTaggedValueDict(IMeetingItem, WRITE_PERMISSIONS_KEY)
-            for perm in write_perms.values():
-                if perm and perm not in edit_permissions and \
+            for perm_id in write_perms.values():
+                perm = get_permission_title(perm_id)
+                if perm not in edit_permissions and \
                    perm not in (View, AccessContentsInformation):
                     edit_permissions.append(perm)
             new_state_id_pattern = '{0}_waiting_advices'

@@ -10,6 +10,8 @@ from __future__ import absolute_import, print_function
 from plonemeeting.core.browser.meetingitem import _FIELD_VISIBILITY
 from plonemeeting.core.browser.meetingitem import MeetingItemAddForm
 from plonemeeting.core.browser.meetingitem import MeetingItemEditForm
+from plonemeeting.core.config import WriteDecision
+from plonemeeting.core.config import WriteInternalNotes
 from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
 from zope.i18n import translate
 
@@ -116,6 +118,22 @@ class testForms(PloneMeetingTestCase):
         duplicates = [t for t, n in seen.items() if n > 1]
         self.assertEqual(duplicates, [],
                          "Duplicate field labels: {0}".format(duplicates))
+
+    def test_pm_EditForm_shows_fields_protected_by_write_decision(self):
+        """The field write permissions are registered permission ids.
+        The edit form shows ``decision`` and ``motivation`` to a user who
+        has 'PloneMeeting: Write decision'. It omits a field protected by a
+        permission that the user does not have."""
+        self._enableField(['motivation', 'internal_notes'])
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem')
+        self.assertTrue(self.hasPermission(WriteDecision, item))
+        self.assertFalse(self.hasPermission(WriteInternalNotes, item))
+        form = self._make_form(MeetingItemEditForm, item)
+        visible = self._visible_field_names(form)
+        self.assertIn('decision', visible)
+        self.assertIn('motivation', visible)
+        self.assertNotIn('internal_notes', visible)
 
     def test_pm_FieldVisibilityTable_covers_all_AT_conditions(self):
         """Every field declared with an 'AT condition:' comment in

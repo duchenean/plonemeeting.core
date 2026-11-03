@@ -31,6 +31,7 @@ from imio.helpers.workflow import get_leading_transitions
 from OFS.ObjectManager import BeforeDeleteException
 from plone import api
 from plone.dexterity.interfaces import IDexterityContent
+from plone.locking.interfaces import ILockable
 from Products.CMFCore.permissions import ModifyPortalContent
 from Products.CMFCore.permissions import View
 from Products.CMFCore.WorkflowCore import WorkflowException
@@ -49,6 +50,7 @@ from plonemeeting.core.config import PMMessageFactory as _
 from plonemeeting.core.config import READER_USECASES
 from plonemeeting.core.config import TOOL_FOLDER_SEARCHES
 from plonemeeting.core.config import WriteHarmlessConfig
+from plonemeeting.core.config import WriteRiskyConfig
 from plonemeeting.core.content.meeting import default_committees
 from plonemeeting.core.events import _itemAnnexTypes
 from plonemeeting.core.interfaces import IConfigElement
@@ -57,6 +59,7 @@ from plonemeeting.core.tests.PloneMeetingTestCase import DefaultData
 from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
 from plonemeeting.core.tests.PloneMeetingTestCase import pm_logger
 from plonemeeting.core.utils import createOrUpdatePloneGroup
+from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import sendMailIfRelevant
 from zope.event import notify
 from zope.i18n import translate
@@ -1199,14 +1202,48 @@ class testMeetingConfig(PloneMeetingTestCase):
         from plone.supermodel.utils import mergedTaggedValueDict
         from plonemeeting.core.content.meetingconfig import IMeetingConfig as IMeetingConfigDX
         write_perms = mergedTaggedValueDict(IMeetingConfigDX, WRITE_PERMISSIONS_KEY)
+        editable_fields = []
         for field_name, permission in write_perms.items():
             if field_name in ('showinsearch', 'searchwords'):
                 continue
-            if self.hasPermission(permission, cfg):
+            permission_title = get_permission_title(permission)
+            if self.hasPermission(permission_title, cfg):
+                editable_fields.append(field_name)
                 self.assertEqual(
-                    permission, WriteHarmlessConfig,
+                    permission_title, WriteHarmlessConfig,
                     "Field '{0}' is editable by pmManager but has permission '{1}' instead of "
                     "WriteHarmlessConfig".format(field_name, permission))
+        self.assertTrue('assembly' in editable_fields)
+
+    def test_pm_EditFormShowsFieldsProtectedByConfigPermissions(self):
+        '''The field write permissions are registered permission ids, so the
+           edit form shows a field to a user who has its permission.
+           A Manager has 'PloneMeeting: Write risky config', a MeetingManager
+           only has 'PloneMeeting: Write harmless config'.'''
+        cfg = self.meetingConfig
+
+        def _edit_form_fields():
+            form = cfg.restrictedTraverse('@@edit').form_instance
+            form.update()
+            # The edit form locks the config. The next user must open it too.
+            ILockable(cfg).unlock()
+            names = set(form.fields.keys())
+            for group in form.groups:
+                names.update(group.fields.keys())
+            return names
+
+        self.changeUser('siteadmin')
+        self.assertTrue(self.hasPermission(WriteRiskyConfig, cfg))
+        fields = _edit_form_fields()
+        self.assertTrue('item_reference_format' in fields)
+        self.assertTrue('short_name' in fields)
+        self.assertTrue('assembly' in fields)
+        self.changeUser('pmManager')
+        self.assertFalse(self.hasPermission(WriteRiskyConfig, cfg))
+        fields = _edit_form_fields()
+        self.assertFalse('item_reference_format' in fields)
+        self.assertFalse('short_name' in fields)
+        self.assertTrue('assembly' in fields)
 
     def test_pm_LinkedGroupsCreatedCorrectly(self):
         '''When a meetingConfig is created, some groups are created and configured,

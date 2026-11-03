@@ -97,6 +97,31 @@
   <permission id="PloneMeeting.manage_item_category_fields"
               title="PloneMeeting: Manage item category fields" />
 
+  <!-- Field read and write permissions. The schema directives use these ids.
+       config.py sets the default roles. -->
+  <permission id="PloneMeeting.ReadDecision"
+              title="PloneMeeting: Read decision" />
+  <permission id="PloneMeeting.WriteDecision"
+              title="PloneMeeting: Write decision" />
+  <permission id="PloneMeeting.ReadObservations"
+              title="PloneMeeting: Read item observations" />
+  <permission id="PloneMeeting.WriteItemMeetingManagerFields"
+              title="PloneMeeting: Write item MeetingManager reserved fields" />
+  <permission id="PloneMeeting.ReadBudgetInfos"
+              title="PloneMeeting: Read budget infos" />
+  <permission id="PloneMeeting.WriteBudgetInfos"
+              title="PloneMeeting: Write budget infos" />
+  <permission id="PloneMeeting.WriteInternalNotes"
+              title="PloneMeeting: Write internal notes" />
+  <permission id="PloneMeeting.WriteCommitteeFields"
+              title="PloneMeeting: Write committee fields" />
+  <permission id="PloneMeeting.WriteMarginalNotes"
+              title="PloneMeeting: Write marginal notes" />
+  <permission id="PloneMeeting.WriteHarmlessConfig"
+              title="PloneMeeting: Write harmless config" />
+  <permission id="PloneMeeting.WriteRiskyConfig"
+              title="PloneMeeting: Write risky config" />
+
   <!-- P6 migration: the adapter classes still live in the legacy
        MeetingItem.py module but are plain IMeetingItem adapters that
        work on the DX class (plonemeeting.communes subclasses them the

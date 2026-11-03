@@ -5,6 +5,7 @@
 
 from __future__ import absolute_import, print_function
 
+from AccessControl.security import checkPermission
 from AccessControl.SecurityManagement import getSecurityManager
 from collections import OrderedDict
 from collective.contact.plonegroup.config import ORGANIZATIONS_REGISTRY
@@ -385,13 +386,12 @@ class PloneMeetingTestCase(unittest.TestCase, PloneMeetingTestingHelpers):
             }
             schema = get_dx_schema(obj)
             write_perms = mergedTaggedValueDict(schema, WRITE_PERMISSIONS_KEY)
-            sm = getSecurityManager()
             for at_name, value in attrs.items():
                 if at_name == 'id':
                     continue
                 dx_name = _at_to_dx(at_name)
                 perm = write_perms.get(dx_name)
-                if perm and not sm.checkPermission(perm, obj):
+                if perm and not checkPermission(perm, obj):
                     # MeetingItem.__setattr__ auto-remaps camelCase kwargs
                     # from __init__ to snake_case; delete both forms.
                     if dx_name in obj.__dict__:

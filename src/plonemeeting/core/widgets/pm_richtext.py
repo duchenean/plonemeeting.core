@@ -9,12 +9,12 @@ from plone.app.z3cform.widgets.richtext import RichTextWidget
 from plone.autoform.interfaces import WRITE_PERMISSIONS_KEY
 from plone.dexterity.events import EditBegunEvent
 from plone.protect import CheckAuthenticator
-from Products.CMFCore.permissions import ModifyPortalContent
 from Products.Five import BrowserView
 from Products.Five.browser.pagetemplatefile import ViewPageTemplateFile
 from plonemeeting.core.interfaces import IMeetingItem
 from plonemeeting.core.utils import checkMayQuickEdit
 from plonemeeting.core.utils import get_dx_widget
+from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import mark_empty_tags
 from plonemeeting.core.utils import set_field_from_ajax
 from z3c.form.interfaces import DISPLAY_MODE
@@ -69,8 +69,8 @@ class PMRichTextWidget(RichTextWidget):
             fti = portal_types[self.context.portal_type]
             schema = fti.lookupSchema()
             write_permissions = schema.queryTaggedValue(WRITE_PERMISSIONS_KEY, {})
-            write_perm = write_permissions.get(self.__name__, ModifyPortalContent)
-            if checkMayQuickEdit(self.context, permission=write_perm):
+            write_perm = write_permissions.get(self.__name__, 'cmf.ModifyPortalContent')
+            if checkMayQuickEdit(self.context, permission=get_permission_title(write_perm)):
                 # check that context is not locked
                 res = not self.context.restrictedTraverse(
                     '@@plone_lock_info').is_locked_for_current_user()

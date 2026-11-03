@@ -83,6 +83,7 @@ from plonemeeting.core.tests.testUtils import ASSEMBLY_WRONG_VALUE
 from plonemeeting.core.utils import fieldIsEmpty
 from plonemeeting.core.utils import get_annexes
 from plonemeeting.core.utils import get_dx_field
+from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import getFieldVersion
 from plonemeeting.core.utils import getTransitionToReachState
 from plonemeeting.core.utils import ON_TRANSITION_TRANSFORM_TAL_EXPR_ERROR
@@ -2731,7 +2732,8 @@ class testMeetingItem(PloneMeetingTestCase):
         from plone.supermodel.utils import mergedTaggedValueDict
         from plonemeeting.core.content.meetingitem import IMeetingItem
         write_perms = mergedTaggedValueDict(IMeetingItem, WRITE_PERMISSIONS_KEY)
-        self.assertEqual(write_perms.get('budget_infos'), WriteBudgetInfos)
+        self.assertEqual(write_perms.get('budget_infos'), 'PloneMeeting.WriteBudgetInfos')
+        self.assertEqual(get_permission_title(write_perms.get('budget_infos')), WriteBudgetInfos)
         # now create an item for 'developers', let vendors access it setting them as copyGroups
         # and check that 'pmReviewer2' can edit the budgetInfos when the item is in a relevant state (validated)
         self.changeUser('pmCreator1')

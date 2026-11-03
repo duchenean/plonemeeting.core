@@ -5,6 +5,22 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The field read and write permissions of the Dexterity schemas are
+  registered permission ids (``PloneMeeting.WriteDecision``,
+  ``PloneMeeting.WriteRiskyConfig``, ``zope2.View``...). ``configure.zcml``
+  registers an id for every PloneMeeting field permission, with the existing
+  title. ``plone.autoform`` and ``plone.restapi`` look a field permission up
+  by its id and forbid the field when the id is unknown: the add and edit
+  forms, the REST API and the P4 to P6 import skipped the fields protected by
+  a permission title. The workflows, ``rolemap.xml`` and the
+  ``_checkPermission`` calls keep the titles. The code that reads the field
+  permissions gets the title with the new ``utils.get_permission_title``
+  (``_addManagedPermissions``, ``mayQuickEdit``, the ``waiting_advices``
+  workflow adaptation...) or checks the id with
+  ``AccessControl.security.checkPermission`` (``may_view_field``,
+  ``set_dx_value``...).
+  [duchenean]
+
 - When an item is duplicated, ``other_meeting_configs_clonable_to_privacy``
   keeps only the MeetingConfigs the item may still be sent to, like
   ``other_meeting_configs_clonable_to``. Both fields keep the order of their

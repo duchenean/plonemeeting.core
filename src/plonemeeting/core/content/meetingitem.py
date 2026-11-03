@@ -120,16 +120,10 @@ from plonemeeting.core.config import NOT_ENCODED_VOTE_VALUE
 from plonemeeting.core.config import NOT_GIVEN_ADVICE_VALUE
 from plonemeeting.core.config import NOT_VOTABLE_LINKED_TO_VALUE
 from plonemeeting.core.config import PMMessageFactory as _
-from plonemeeting.core.config import ReadBudgetInfos
 from plonemeeting.core.config import READER_USECASES
 from plonemeeting.core.config import REINDEX_NEEDED_MARKER
 from plonemeeting.core.config import SENT_TO_OTHER_MC_ANNOTATION_BASE_KEY
-from plonemeeting.core.config import WriteBudgetInfos
-from plonemeeting.core.config import WriteCommitteeFields
-from plonemeeting.core.config import WriteDecision
-from plonemeeting.core.config import WriteInternalNotes
 from plonemeeting.core.config import WriteItemMeetingManagerFields
-from plonemeeting.core.config import WriteMarginalNotes
 from plonemeeting.core.content.meeting import Meeting
 from plonemeeting.core.events import item_added_or_initialized
 from plonemeeting.core.ftw_labels.utils import compute_labels_access
@@ -154,6 +148,7 @@ from plonemeeting.core.utils import escape
 from plonemeeting.core.utils import fieldIsEmpty
 from plonemeeting.core.utils import forceHTMLContentTypeForEmptyRichFields
 from plonemeeting.core.utils import get_internal_number
+from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import get_dx_schema
 from plonemeeting.core.utils import get_states_before
 from plonemeeting.core.utils import getCurrentMeetingObject
@@ -231,10 +226,6 @@ BEFOREDELETE_ERROR = 'A BeforeDeleteException was raised by "%s" while ' \
 WRONG_ADVICE_TYPE_ERROR = 'The given adviceType "%s" does not exist!'
 INSERT_ITEM_ERROR = 'There was an error when inserting the item, ' \
                     'please contact system administrator!'
-
-
-READ_DECISION = 'PloneMeeting: Read decision'
-READ_OBSERVATIONS = 'PloneMeeting: Read item observations'
 
 
 class IMeetingItem(IMeetingItemMarker):
@@ -401,8 +392,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.show_budget_infos()
-    form.read_permission(budget_related=ReadBudgetInfos)
-    form.write_permission(budget_related=WriteBudgetInfos)
+    form.read_permission(budget_related='PloneMeeting.ReadBudgetInfos')
+    form.write_permission(budget_related='PloneMeeting.WriteBudgetInfos')
     budget_related = schema.Bool(
         title=_(u'PloneMeeting_label_budgetRelated', default=u'Budgetrelated'),
         description=_(u'item_budget_related_descr', default=u'BudgetRelated'),
@@ -412,8 +403,8 @@ class IMeetingItem(IMeetingItemMarker):
 
     # AT condition: python: here.show_budget_infos()
     # AT default_method: getDefaultBudgetInfo (B.2.x: wire as defaultFactory).
-    form.read_permission(budget_infos=ReadBudgetInfos)
-    form.write_permission(budget_infos=WriteBudgetInfos)
+    form.read_permission(budget_infos='PloneMeeting.ReadBudgetInfos')
+    form.write_permission(budget_infos='PloneMeeting.WriteBudgetInfos')
     budget_infos = RichText(
         title=_(u'PloneMeeting_label_budgetInfos', default=u'Budgetinfos'),
         description=_(u'item_budgetinfos_descr', default=u'BudgetInfos'),
@@ -547,8 +538,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('emergency_motivation')
-    form.read_permission(emergency_motivation=READ_DECISION)
-    form.write_permission(emergency_motivation=WriteDecision)
+    form.read_permission(emergency_motivation='PloneMeeting.ReadDecision')
+    form.write_permission(emergency_motivation='PloneMeeting.WriteDecision')
     emergency_motivation = RichText(
         title=_(u'PloneMeeting_label_emergencyMotivation', default=u'Emergencymotivation'),
         default_mime_type='text/html',
@@ -558,8 +549,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('motivation')
-    form.read_permission(motivation=READ_DECISION)
-    form.write_permission(motivation=WriteDecision)
+    form.read_permission(motivation='PloneMeeting.ReadDecision')
+    form.write_permission(motivation='PloneMeeting.WriteDecision')
     motivation = RichText(
         title=_(u'PloneMeeting_label_motivation', default=u'Motivation'),
         default_mime_type='text/html',
@@ -569,8 +560,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT: required field (optional=False).
-    form.read_permission(decision=READ_DECISION)
-    form.write_permission(decision=WriteDecision)
+    form.read_permission(decision='PloneMeeting.ReadDecision')
+    form.write_permission(decision='PloneMeeting.WriteDecision')
     decision = RichText(
         title=_(u'PloneMeeting_label_decision', default=u'Decision'),
         default_mime_type='text/html',
@@ -580,8 +571,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('decision_suite')
-    form.read_permission(decision_suite=READ_DECISION)
-    form.write_permission(decision_suite=WriteDecision)
+    form.read_permission(decision_suite='PloneMeeting.ReadDecision')
+    form.write_permission(decision_suite='PloneMeeting.WriteDecision')
     decision_suite = RichText(
         title=_(u'PloneMeeting_label_decisionSuite', default=u'Decisionsuite'),
         default_mime_type='text/html',
@@ -591,8 +582,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('decision_end')
-    form.read_permission(decision_end=READ_DECISION)
-    form.write_permission(decision_end=WriteDecision)
+    form.read_permission(decision_end='PloneMeeting.ReadDecision')
+    form.write_permission(decision_end='PloneMeeting.WriteDecision')
     decision_end = RichText(
         title=_(u'PloneMeeting_label_decisionEnd', default=u'Decisionend'),
         default_mime_type='text/html',
@@ -603,8 +594,8 @@ class IMeetingItem(IMeetingItemMarker):
 
     # AT condition: python: here.attribute_is_used('votes_result')
     # AT note: write_permission=WriteMarginalNotes (intentional — see AT comment).
-    form.read_permission(votes_result=READ_DECISION)
-    form.write_permission(votes_result=WriteMarginalNotes)
+    form.read_permission(votes_result='PloneMeeting.ReadDecision')
+    form.write_permission(votes_result='PloneMeeting.WriteMarginalNotes')
     votes_result = RichText(
         title=_(u'PloneMeeting_label_votesResult', default=u'Votesresult'),
         description=_(u'votes_result_descr', default=u'Votesresult'),
@@ -641,7 +632,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.adapted().show_field('groups_in_charge_notes')
-    form.write_permission(groups_in_charge_notes='View')
+    form.write_permission(groups_in_charge_notes='zope2.View')
     groups_in_charge_notes = RichText(
         title=_(u'PloneMeeting_label_groupsInChargeNotes', default=u'Groupsinchargenotes'),
         description=_(u'groups_in_charge_notes_descr', default=u'Groupsinchargenotes'),
@@ -652,7 +643,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.showMeetingManagerReservedField('in_and_out_moves')
-    form.write_permission(in_and_out_moves=WriteItemMeetingManagerFields)
+    form.write_permission(in_and_out_moves='PloneMeeting.WriteItemMeetingManagerFields')
     in_and_out_moves = RichText(
         title=_(u'PloneMeeting_inAndOutMoves', default=u'Inandoutmoves'),
         description=_(u'descr_field_reserved_to_meeting_managers', default=u''),
@@ -663,7 +654,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.showMeetingManagerReservedField('notes')
-    form.write_permission(notes=WriteItemMeetingManagerFields)
+    form.write_permission(notes='PloneMeeting.WriteItemMeetingManagerFields')
     notes = RichText(
         title=_(u'PloneMeeting_notes', default=u'Notes'),
         description=_(u'descr_field_reserved_to_meeting_managers', default=u''),
@@ -674,7 +665,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.showMeetingManagerReservedField('meeting_managers_notes')
-    form.write_permission(meeting_managers_notes=WriteItemMeetingManagerFields)
+    form.write_permission(meeting_managers_notes='PloneMeeting.WriteItemMeetingManagerFields')
     meeting_managers_notes = RichText(
         title=_(u'PloneMeeting_label_meetingManagersNotes', default=u'Meetingmanagersnotes'),
         description=_(u'descr_field_reserved_to_meeting_managers', default=u''),
@@ -685,7 +676,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.showMeetingManagerReservedField('meeting_managers_notes_suite')
-    form.write_permission(meeting_managers_notes_suite=WriteItemMeetingManagerFields)
+    form.write_permission(meeting_managers_notes_suite='PloneMeeting.WriteItemMeetingManagerFields')
     meeting_managers_notes_suite = RichText(
         title=_(u'PloneMeeting_label_meetingManagersNotesSuite',
                 default=u'Meetingmanagersnotessuite'),
@@ -697,7 +688,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.showMeetingManagerReservedField('meeting_managers_notes_end')
-    form.write_permission(meeting_managers_notes_end=WriteItemMeetingManagerFields)
+    form.write_permission(meeting_managers_notes_end='PloneMeeting.WriteItemMeetingManagerFields')
     meeting_managers_notes_end = RichText(
         title=_(u'PloneMeeting_label_meetingManagersNotesEnd',
                 default=u'Meetingmanagersnotesend'),
@@ -710,8 +701,8 @@ class IMeetingItem(IMeetingItemMarker):
 
     # AT condition: python: here.attribute_is_used('internal_notes')
     # AT note: read_permission == write_permission == WriteInternalNotes.
-    form.read_permission(internal_notes=WriteInternalNotes)
-    form.write_permission(internal_notes=WriteInternalNotes)
+    form.read_permission(internal_notes='PloneMeeting.WriteInternalNotes')
+    form.write_permission(internal_notes='PloneMeeting.WriteInternalNotes')
     internal_notes = RichText(
         title=_(u'PloneMeeting_label_internalNotes', default=u'Internalnotes'),
         description=_(u'internal_notes_descr', default=u'Internalnotes'),
@@ -722,7 +713,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.adapted().show_field('needed_follow_up')
-    form.write_permission(needed_follow_up='View')
+    form.write_permission(needed_follow_up='zope2.View')
     needed_follow_up = RichText(
         title=_(u'PloneMeeting_label_neededFollowUp', default=u'Neededfollowup'),
         description=_(u'needed_follow_up_descr', default=u'Neededfollowup'),
@@ -733,7 +724,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.adapted().show_field('provided_follow_up')
-    form.write_permission(provided_follow_up='View')
+    form.write_permission(provided_follow_up='zope2.View')
     provided_follow_up = RichText(
         title=_(u'PloneMeeting_label_providedFollowUp', default=u'Providedfollowup'),
         description=_(u'provided_follow_up_descr', default=u'Providedfollowup'),
@@ -744,7 +735,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('marginal_notes')
-    form.write_permission(marginal_notes=WriteMarginalNotes)
+    form.write_permission(marginal_notes='PloneMeeting.WriteMarginalNotes')
     marginal_notes = RichText(
         title=_(u'PloneMeeting_label_marginalNotes', default=u'Marginalnotes'),
         description=_(u'marginal_notes_descr', default=u'Marginalnotes'),
@@ -755,8 +746,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.adapted().showObservations()
-    form.read_permission(observations=READ_OBSERVATIONS)
-    form.write_permission(observations=WriteItemMeetingManagerFields)
+    form.read_permission(observations='PloneMeeting.ReadObservations')
+    form.write_permission(observations='PloneMeeting.WriteItemMeetingManagerFields')
     observations = RichText(
         title=_(u'PloneMeeting_itemObservations', default=u'Observations'),
         description=_(u'descr_field_vieawable_by_everyone', default=u''),
@@ -835,7 +826,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('restricted_copy_groups')
-    form.write_permission(restricted_copy_groups=WriteItemMeetingManagerFields)
+    form.write_permission(restricted_copy_groups='PloneMeeting.WriteItemMeetingManagerFields')
     restricted_copy_groups = schema.List(
         title=_(u'PloneMeeting_label_restrictedCopyGroups', default=u'Restrictedcopygroups'),
         description=_(u'descr_field_vieawable_by_everyone', default=u''),
@@ -855,7 +846,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('poll_type_observations')
-    form.write_permission(poll_type_observations=WriteItemMeetingManagerFields)
+    form.write_permission(poll_type_observations='PloneMeeting.WriteItemMeetingManagerFields')
     poll_type_observations = RichText(
         title=_(u'PloneMeeting_label_pollTypeObservations', default=u'Polltypeobservations'),
         description=_(u'descr_field_vieawable_by_everyone', default=u''),
@@ -866,7 +857,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('committee_observations')
-    form.write_permission(committee_observations=WriteCommitteeFields)
+    form.write_permission(committee_observations='PloneMeeting.WriteCommitteeFields')
     committee_observations = RichText(
         title=_(u'PloneMeeting_label_committeeObservations', default=u'Committeeobservations'),
         description=_(u'descr_field_editable_by_committee_editors', default=u''),
@@ -877,7 +868,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.attribute_is_used('committee_transcript')
-    form.write_permission(committee_transcript=WriteCommitteeFields)
+    form.write_permission(committee_transcript='PloneMeeting.WriteCommitteeFields')
     committee_transcript = RichText(
         title=_(u'PloneMeeting_label_committeeTranscript', default=u'Committeetranscript'),
         description=_(u'descr_field_vieawable_by_committee_editors', default=u''),
@@ -888,7 +879,7 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: python: here.adapted().show_votesObservations()
-    form.write_permission(votes_observations=WriteItemMeetingManagerFields)
+    form.write_permission(votes_observations='PloneMeeting.WriteItemMeetingManagerFields')
     votes_observations = RichText(
         title=_(u'PloneMeeting_label_votesObservations', default=u'Votesobservations'),
         description=_(u'field_vieawable_by_everyone_once_item_decided_descr', default=u''),
@@ -968,8 +959,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.attribute_is_used('other_meeting_configs_clonable_to_field_motivation')
-    form.read_permission(other_meeting_configs_clonable_to_field_motivation=READ_DECISION)
-    form.write_permission(other_meeting_configs_clonable_to_field_motivation=WriteDecision)
+    form.read_permission(other_meeting_configs_clonable_to_field_motivation='PloneMeeting.ReadDecision')
+    form.write_permission(other_meeting_configs_clonable_to_field_motivation='PloneMeeting.WriteDecision')
     other_meeting_configs_clonable_to_field_motivation = RichText(
         title=_(u'PloneMeeting_label_motivation', default=u'Othermeetingconfigsclonabletofieldmotivation'),
         default_mime_type='text/html',
@@ -979,8 +970,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.attribute_is_used('other_meeting_configs_clonable_to_field_decision')
-    form.read_permission(other_meeting_configs_clonable_to_field_decision=READ_DECISION)
-    form.write_permission(other_meeting_configs_clonable_to_field_decision=WriteDecision)
+    form.read_permission(other_meeting_configs_clonable_to_field_decision='PloneMeeting.ReadDecision')
+    form.write_permission(other_meeting_configs_clonable_to_field_decision='PloneMeeting.WriteDecision')
     other_meeting_configs_clonable_to_field_decision = RichText(
         title=_(u'PloneMeeting_label_decision', default=u'Othermeetingconfigsclonabletofielddecision'),
         default_mime_type='text/html',
@@ -990,8 +981,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.attribute_is_used('other_meeting_configs_clonable_to_field_decision_suite')
-    form.read_permission(other_meeting_configs_clonable_to_field_decision_suite=READ_DECISION)
-    form.write_permission(other_meeting_configs_clonable_to_field_decision_suite=WriteDecision)
+    form.read_permission(other_meeting_configs_clonable_to_field_decision_suite='PloneMeeting.ReadDecision')
+    form.write_permission(other_meeting_configs_clonable_to_field_decision_suite='PloneMeeting.WriteDecision')
     other_meeting_configs_clonable_to_field_decision_suite = RichText(
         title=_(u'PloneMeeting_label_decisionSuite',
                 default=u'Othermeetingconfigsclonabletofielddecisionsuite'),
@@ -1002,8 +993,8 @@ class IMeetingItem(IMeetingItemMarker):
     )
 
     # AT condition: here.attribute_is_used('other_meeting_configs_clonable_to_field_decision_end')
-    form.read_permission(other_meeting_configs_clonable_to_field_decision_end=READ_DECISION)
-    form.write_permission(other_meeting_configs_clonable_to_field_decision_end=WriteDecision)
+    form.read_permission(other_meeting_configs_clonable_to_field_decision_end='PloneMeeting.ReadDecision')
+    form.write_permission(other_meeting_configs_clonable_to_field_decision_end='PloneMeeting.WriteDecision')
     other_meeting_configs_clonable_to_field_decision_end = RichText(
         title=_(u'PloneMeeting_label_decisionEnd',
                 default=u'Othermeetingconfigsclonabletofielddecisionend'),
@@ -1065,7 +1056,7 @@ class IMeetingItem(IMeetingItemMarker):
 
     # AT condition: here.showMeetingManagerReservedField('text_check_list')
     # AT widget: TextAreaWidget (text/plain).
-    form.write_permission(text_check_list=WriteItemMeetingManagerFields)
+    form.write_permission(text_check_list='PloneMeeting.WriteItemMeetingManagerFields')
     text_check_list = schema.Text(
         title=_(u'PloneMeeting_label_textCheckList', default=u'Textchecklist'),
         description=_(u'text_check_list_descr',
@@ -1154,9 +1145,11 @@ class _ATFieldStub(object):
         self.optional = self.dx_name not in _NON_OPTIONAL_FIELDS
         self.widget = _ATFieldWidgetStub(field_name, is_rich)
         read_perms = mergedTaggedValueDict(IMeetingItem, READ_PERMISSIONS_KEY)
-        self.read_permission = read_perms.get(self.dx_name, 'View')
+        self.read_permission = get_permission_title(
+            read_perms.get(self.dx_name, 'zope2.View'))
         write_perms = mergedTaggedValueDict(IMeetingItem, WRITE_PERMISSIONS_KEY)
-        self.write_permission = write_perms.get(self.dx_name, 'Modify portal content')
+        self.write_permission = get_permission_title(
+            write_perms.get(self.dx_name, 'cmf.ModifyPortalContent'))
         self.accessor = 'get' + field_name[0].upper() + field_name[1:]
 
     def getName(self):
@@ -4814,12 +4807,13 @@ class MeetingItem(Container):
         snake_name = _camel_to_snake(fieldName)
         schema = get_dx_schema(self)
         write_perms = mergedTaggedValueDict(schema, WRITE_PERMISSIONS_KEY)
-        write_perm = write_perms.get(snake_name, ModifyPortalContent)
+        write_perm = get_permission_title(
+            write_perms.get(snake_name, 'cmf.ModifyPortalContent'))
         bypassMeetingClosedCheck = bypassMeetingClosedCheck or \
             self.adapted()._bypass_meeting_closed_check_for(fieldName)
         bypassWritePermissionCheck = bypassWritePermissionCheck or \
             self.adapted()._bypass_write_perm_check_for(fieldName)
-        if not bypassWritePermissionCheck and write_perm == "View":
+        if not bypassWritePermissionCheck and write_perm == View:
             write_perm = ManagePortal
         condition = self._field_conditions.get(fieldName, '') or \
             self._field_conditions.get(snake_name, '')
