@@ -85,6 +85,7 @@ from plone.dexterity.content import Container
 from plone.dexterity.schema import DexteritySchemaPolicy
 from plone.memoize import ram
 from plone.supermodel import model
+from plone.uuid.interfaces import IUUID
 from Products.CMFCore.permissions import ManagePortal
 from Products.CMFCore.permissions import ModifyPortalContent
 from Products.CMFCore.permissions import ReviewPortalContent
@@ -179,17 +180,21 @@ from plonemeeting.core.utils import updateAnnexesAccess
 from plonemeeting.core.utils import validate_item_assembly_value
 from plonemeeting.core.utils import workday
 from plonemeeting.core.widgets.pm_textarea import render_textarea
+from z3c.form.datamanager import AttributeField
 from zope import schema
 from zope.annotation.interfaces import IAnnotations
+from zope.component import adapter
 from zope.component import getAdapter
 from zope.component import getMultiAdapter
 from zope.component import queryUtility
 from zope.event import notify
 from zope.i18n import translate
 from zope.lifecycleevent import ObjectModifiedEvent
+from zope.interface import alsoProvides
 from zope.interface import implementer
 from zope.interface import providedBy
 from zope.schema import getFieldsInOrder as zope_getFieldsInOrder
+from zope.schema.interfaces import IList
 from zope.schema.interfaces import IVocabularyFactory
 
 import html
@@ -1063,6 +1068,27 @@ class IMeetingItem(IMeetingItemMarker):
                       default=u'Enter elements that are necessary for this kind of item'),
         required=False,
     )
+
+
+class IManuallyLinkedItemsField(IList):
+    """Marker interface for the field MeetingItem.manually_linked_items."""
+
+
+alsoProvides(IMeetingItem['manually_linked_items'], IManuallyLinkedItemsField)
+
+
+@adapter(IMeetingItem, IManuallyLinkedItemsField)
+class ManuallyLinkedItemsDataManager(AttributeField):
+    """Write manually_linked_items with setManuallyLinkedItems.
+       The edit form uses this data manager.
+       The linked items then link back to the item."""
+
+    def set(self, value):
+        item = self.adapted_context
+        # A new item has no UID yet, so the linked items can not link back to it.
+        if IUUID(item, None) is None:
+            return super(ManuallyLinkedItemsDataManager, self).set(value)
+        item.setManuallyLinkedItems(value)
 
 
 # ---------------------------------------------------------------------------

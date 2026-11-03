@@ -6334,6 +6334,38 @@ class testMeetingItem(PloneMeetingTestCase):
         item1.setManuallyLinkedItems(['no_more_existing_uid', item2UID, item3UID])
         self.assertEqual(item1.manually_linked_items, [item2UID, item3UID])
 
+    def test_pm_ManuallyLinkedItemsEditForm(self):
+        """The item edit form links the items together, like setManuallyLinkedItems."""
+        self._enableField('manually_linked_items')
+        self.changeUser('pmCreator1')
+        item1 = self.create('MeetingItem')
+        item1UID = item1.UID()
+        item2 = self.create('MeetingItem')
+        item2UID = item2.UID()
+        item3 = self.create('MeetingItem')
+        item3UID = item3.UID()
+
+        def _save(item, value):
+            form = item.restrictedTraverse('@@edit')
+            form.update()
+            fields = list(form.fields.keys())
+            for group in form.groups:
+                fields += list(group.fields.keys())
+            self.assertTrue('manually_linked_items' in fields)
+            form.applyChanges({'manually_linked_items': value})
+
+        _save(item1, [item2UID])
+        self.assertEqual(item1.manually_linked_items, [item2UID])
+        self.assertEqual(item2.manually_linked_items, [item1UID])
+        _save(item2, [item1UID, item3UID])
+        self.assertEqual(set(item1.manually_linked_items), set([item2UID, item3UID]))
+        self.assertEqual(set(item2.manually_linked_items), set([item1UID, item3UID]))
+        self.assertEqual(set(item3.manually_linked_items), set([item1UID, item2UID]))
+        _save(item1, [])
+        self.assertEqual(item1.manually_linked_items, [])
+        self.assertEqual(item2.manually_linked_items, [])
+        self.assertEqual(item3.manually_linked_items, [])
+
     def test_pm_ManuallyLinkedItemsCanUpdateEvenWithNotViewableItems(self):
         '''In case a user edit MeetingItem.manuallyLinkedItems field and does not have access
            to some of the listed items, it will work nevertheless...'''

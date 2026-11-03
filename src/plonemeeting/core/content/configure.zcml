@@ -55,6 +55,10 @@
     <utility factory=".meetingitem.MeetingItemSchemaPolicy"
              name="schema_policy_meetingitem" />
 
+    <!-- manually_linked_items links the items together on save -->
+    <adapter factory=".meetingitem.ManuallyLinkedItemsDataManager"
+             provides="z3c.form.interfaces.IDataManager" />
+
     <!-- MeetingConfig DX class interface declarations -->
     <class class=".meetingconfig.MeetingConfig">
         <implements interface="plone.portlets.interfaces.ILocalPortletAssignable" />

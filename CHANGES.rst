@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item edit form writes ``manually_linked_items`` with
+  ``MeetingItem.setManuallyLinkedItems``, so the linked items link back to
+  the item, and an unlinked item loses its links. A z3c.form data manager
+  for this field does it.
+  [duchenean]
+
 - An annex type with ``only_for_meeting_managers`` is not selectable on an
   item template or a recurring item by a user who is not a MeetingManager.
   ``PMCategoryVocabulary`` checks ``IMeetingItem``, not the class name.
