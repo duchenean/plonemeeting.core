@@ -144,6 +144,7 @@ from plonemeeting.core.utils import _get_category
 from plonemeeting.core.utils import _storedItemNumber_to_itemNumber
 from plonemeeting.core.utils import addDataChange
 from plonemeeting.core.utils import AdvicesUpdatedEvent
+from plonemeeting.core.utils import anonymize_raw_text
 from plonemeeting.core.utils import checkMayQuickEdit
 from plonemeeting.core.utils import cleanMemoize
 from plonemeeting.core.utils import compute_item_roles_to_assign_to_suffixes
@@ -1865,7 +1866,7 @@ class MeetingItem(Container):
                 self.Title(withMeetingDate=True))
         return self.Title(withMeetingDate=True)
 
-    def Title(self, withMeetingDate=False, withItemNumber=False, withItemReference=False, **kwargs):
+    def Title(self, withMeetingDate=False, withItemNumber=False, withItemReference=False, anonymize=None, **kwargs):
         title = self.title
         if withItemReference and self.item_reference:
             title = "[{0}] {1}".format(self.item_reference, title)
@@ -1883,6 +1884,10 @@ class MeetingItem(Container):
                         title, tool.format_date(meeting.date, with_hour=True))
         if isinstance(title, bytes):
             title = title.decode('utf-8')
+        # anonymize=None does nothing.
+        # The other kwargs go to anonymize_raw_text.
+        if anonymize is not None:
+            title = anonymize_raw_text(title, anonymize=anonymize, **kwargs)
         return title
 
     def Description(self):
@@ -6158,6 +6163,8 @@ class MeetingItem(Container):
         adviser_org_uids = tool.get_orgs_for_user(suffixes=['advisers'])
         for adviceInfo in self.adviceIndex.values():
             advId = adviceInfo['id']
+            if adviser_uid and advId != adviser_uid:
+                continue
             # if advice is inherited get real adviceInfo
             if adviceInfo['inherited']:
                 adviceInfo = self.getInheritedAdviceInfo(advId)
@@ -6200,8 +6207,9 @@ class MeetingItem(Container):
                 data[advId]['creator_id'] = creator_id
                 data[advId]['creator_fullname'] = creator_fullname
 
+        # with an adviser_uid, return the data of this advice only
         if adviser_uid:
-            data = data.get(adviser_uid, {})
+            return data.get(adviser_uid, {})
 
         if ordered and data:
             # sort by adviser name

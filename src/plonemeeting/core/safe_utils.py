@@ -30,6 +30,7 @@ from plonemeeting.core.browser.meeting import get_default_voters
 from plonemeeting.core.browser.views import is_all_count
 from plonemeeting.core.browser.views import print_votes
 from plonemeeting.core.ftw_labels.utils import get_labels
+from plonemeeting.core.utils import anonymize_raw_text
 from plonemeeting.core.utils import cleanMemoize
 from plonemeeting.core.utils import cropHTML
 from plonemeeting.core.utils import display_as_html

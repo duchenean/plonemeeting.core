@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.Title`` has the parameter ``anonymize=None``. With
+  ``anonymize=True``, the text between ``[[`` and ``]]`` is replaced by
+  ``[[DGPR]]``. With ``anonymize=False``, only the ``[[`` and ``]]`` are
+  removed. The other keyword arguments go to ``utils.anonymize_raw_text``,
+  also available in ``safe_utils``. With ``as_html=True``, the title is
+  escaped and returned as XHTML.
+  ``MeetingItem.getAdviceDataFor`` with an ``adviser_uid`` computes the data
+  of this advice only.
+  [duchenean]
+
 - ``MeetingItem.show_field`` has the parameter
   ``check_is_privacy_viewable=True``. A field of an item that is not privacy
   viewable (``MeetingConfig.restrict_access_to_secret_items``) is not shown,

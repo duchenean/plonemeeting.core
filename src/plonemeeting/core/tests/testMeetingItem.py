@@ -9476,6 +9476,51 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertTrue(secret_info_item.show_field(
             'groups_in_charge_notes', check_is_privacy_viewable=False))
 
+    def test_pm_anonymize_item_title(self):
+        """Test the anonymize parameter of MeetingItem.Title that will use
+           utils.anonymize_raw_text."""
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem', title="My title confidential")
+        self.assertEqual(item.Title(), "My title confidential")
+        self.assertEqual(item.Title(anonymize=False), "My title confidential")
+        self.assertTrue(isinstance(item.Title(anonymize=False), str))
+        self.assertEqual(item.Title(anonymize=True), "My title confidential")
+        self.assertTrue(isinstance(item.Title(anonymize=True), str))
+        item.title = "My title [[confidential]]"
+        # anonymize=None does nothing
+        self.assertEqual(item.Title(), "My title [[confidential]]")
+        self.assertEqual(item.Title(anonymize=False), "My title confidential")
+        self.assertTrue(isinstance(item.Title(anonymize=False), str))
+        self.assertEqual(item.Title(anonymize=True), "My title [[DGPR]]")
+        self.assertTrue(isinstance(item.Title(anonymize=True), str))
+        self.assertEqual(item.Title(anonymize=True, separators=('{', '}')), "My title [[confidential]]")
+        self.assertEqual(item.Title(anonymize=True, new_text='New text'), "My title New text")
+        self.assertEqual(
+            item.Title(anonymize=True, as_html=True),
+            '<p>My title <span class="pm-anonymize">[[DGPR]]</span></p>')
+        self.assertEqual(
+            item.Title(anonymize=True, new_text='', as_html=True),
+            '<p>My title <span class="pm-anonymize"></span></p>')
+        self.assertEqual(
+            item.Title(
+                anonymize=True,
+                as_html=True,
+                xhtml_anonymize_sentence_format='<p class="title">{0}</p>'),
+            '<p class="title">My title <span class="pm-anonymize">[[DGPR]]</span></p>')
+        self.assertEqual(
+            item.Title(
+                anonymize=True,
+                as_html=True,
+                xhtml_anonymize_sentence_format='<p class="title">{0}</p>',
+                xhtml_anonymize_value_format="{0}"),
+            '<p class="title">My title [[DGPR]]</p>')
+        # the XHTML version escapes the text of the title
+        item.title = "My title & <more> [[confidential]]"
+        self.assertEqual(
+            item.Title(anonymize=True, as_html=True),
+            '<p>My title &amp; &lt;more&gt; <span class="pm-anonymize">[[DGPR]]</span></p>')
+        self.assertEqual(item.Title(anonymize=True), "My title & <more> [[DGPR]]")
+
 
 def test_suite():
     from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite

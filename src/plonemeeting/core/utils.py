@@ -2854,6 +2854,37 @@ def convert2xhtml(obj,
     return xhtmlFinal
 
 
+def anonymize_raw_text(
+        raw_text,
+        anonymize=True,
+        separators=('[[', ']]'),
+        new_text='[[DGPR]]',
+        as_html=False,
+        xhtml_anonymize_sentence_format='<p>{0}</p>',
+        xhtml_anonymize_value_format='<span class="pm-anonymize">{0}</span>',
+        **kwargs):
+    """Anonymize the text p_raw_text.
+       With p_anonymize=False, remove the p_separators only.
+       With p_anonymize=True, replace each text between the p_separators
+       with the translated p_new_text.
+       With p_as_html=True, return XHTML: the text is escaped and put in
+       p_xhtml_anonymize_sentence_format, and each replaced text is put in
+       p_xhtml_anonymize_value_format."""
+    raw_text = safe_unicode(raw_text or '')
+    if anonymize is False:
+        raw_text = raw_text.replace(separators[0], '').replace(separators[1], '')
+    elif anonymize is True:
+        regex = "{0}.*?{1}".format(re.escape(separators[0]), re.escape(separators[1]))
+        new_text = translate(new_text, domain="PloneMeeting", context=getRequest())
+        if as_html:
+            new_text = xhtml_anonymize_value_format.format(new_text)
+            raw_text = xhtml_anonymize_sentence_format.format(
+                html.escape(raw_text, quote=False))
+        # a function as replacement keeps the backslashes of new_text
+        raw_text = re.sub(regex, lambda match: new_text, raw_text)
+    return raw_text
+
+
 def isPowerObserverForCfg_cachekey(method, cfg, power_observer_types=[]):
     '''cachekey method for isPowerObserverForCfg.'''
     return (get_plone_groups_for_user(),
