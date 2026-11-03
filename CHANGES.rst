@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``PMCategorizedObjectInfoAdapter._reader_groups`` reads the organization of
+  a ``MeetingConfig.custom_advisers`` row from the ``org`` key. With
+  ``reader_advices`` and no item, the label listing and the labels faceted
+  filter raised a ``KeyError`` when a custom adviser was configured.
+  [duchenean]
+
 - ``MeetingItem.mayAskAdviceAgain`` checks that a member of the proposing
   group may send the item back (``wfConditions().mayCorrect``) when it uses
   ``waiting_advices_proposing_group_send_back``. A profile may override this

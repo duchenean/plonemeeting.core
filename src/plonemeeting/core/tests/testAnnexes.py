@@ -92,6 +92,17 @@ class testAnnexes(PloneMeetingTestCase):
     def _setupConfidentialityOnItemAnnexes(self, powerObserverStates=[], copyGroups=[]):
         """ """
         cfg = self.meetingConfig
+        cfg.custom_advisers = [
+            {'row_id': 'unique_id_123',
+             'org': self.developers_uid,
+             'gives_auto_advice_on': '',
+             'for_item_created_from': '2016/08/08',
+             'for_item_created_until': '',
+             'delay': '5',
+             'delay_label': '',
+             'is_delay_calendar_days': '0',
+             'available_on': '',
+             'is_linked_to_previous_row': '0'}]
         cfgItemWF = self.wfTool.getWorkflowsFor(cfg.getItemTypeName())[0]
         item_initial_state = self.wfTool[cfgItemWF.getId()].initial_state
         # make sure by default no access to items for powerobservers

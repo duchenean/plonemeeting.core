@@ -3808,14 +3808,30 @@ class testViews(PloneMeetingTestCase):
         self.assertEqual(viewlet.available_labels[1], [])
         self.assertFalse(viewlet.can_edit)
 
-    def test_pm_LabelsConfigViewableByCopyGroups(self):
+    def test_pm_LabelsConfigViewableByCopyGroupsAndAdvisers(self):
         """Test labelsConfig so "label" is viewable by copy groups
-           ("Vendors reviewers") and restricted copy groups ("Vendors creators")."""
+           ("Developers reviewers"), restricted copy groups ("Developers creators")
+           and advisers."""
         self._enableField(['copy_groups', 'restricted_copy_groups', 'labels'])
         cfg = self.meetingConfig
-        cfg.setItemCopyGroupsStates(('itemcreated', ))
+        cfg.item_advice_states = ('itemcreated', )
+        cfg.item_advice_edit_states = ('itemcreated', )
+        cfg.custom_advisers = [
+            {'row_id': 'unique_id_123',
+             'org': self.developers_uid,
+             'gives_auto_advice_on': '',
+             'for_item_created_from': '2016/08/08',
+             'for_item_created_until': '',
+             'delay': '5',
+             'delay_label': '',
+             'is_delay_calendar_days': '0',
+             'available_on': '',
+             'is_linked_to_previous_row': '0'}]
+        cfg.item_copy_groups_states = ('itemcreated', )
         cfg.item_restricted_copy_groups_states = ('itemcreated', )
-        cfg.selectable_restricted_copy_groups = (self.vendors_creators, )
+        cfg.selectable_restricted_copy_groups = (self.developers_creators, )
+        # powerobservers may view the item but not the label
+        self._setPowerObserverStates(states=(self._stateMappingFor('itemcreated'),))
         # editable and viewable only by proposingGroup
         config = list(cfg.getLabelsConfig())
         new_config = deepcopy(config[0])
@@ -3823,17 +3839,22 @@ class testViews(PloneMeetingTestCase):
         new_config['view_groups'] = [
             'suffix_proposing_group_creators',
             'reader_copy_groups',
-            'reader_restricted_copy_groups']
+            'reader_restricted_copy_groups',
+            'reader_advices']
         config.append(new_config)
         cfg.labels_config = config
         # create item as MeetingManager to be able to use restrictedCopyGroups
         self.changeUser('pmManager')
         item = self.create(
             'MeetingItem',
-            copyGroups=[self.vendors_reviewers],
-            restrictedCopyGroups=[self.vendors_creators])
-        self.changeUser('pmCreator1')
+            copy_groups=[self.developers_reviewers],
+            restricted_copy_groups=[self.developers_creators],
+            optional_advisers=[self.developers_uid])
+        item.proposing_group = self.vendors_uid
+        item.update_local_roles()
+        self.changeUser('pmCreator2')
         # creator can view/edit
+        self.assertTrue(self.hasPermission(View, item))
         labelingview = item.restrictedTraverse('@@labeling')
         self.assertEqual(
             labelingview.available_labels(modes=['view'])[1][0]['label_id'],
@@ -3846,7 +3867,8 @@ class testViews(PloneMeetingTestCase):
         labelingview.update()
         self.assertTrue('label' in get_labels(item))
         # copyGroups can view
-        self.changeUser('pmReviewer2')
+        self.changeUser('pmReviewer1')
+        self.assertTrue(self.hasPermission(View, item))
         labelingview = item.restrictedTraverse('@@labeling')
         self.assertEqual(
             labelingview.available_labels(modes=['view'])[1][0]['label_id'],
@@ -3854,13 +3876,35 @@ class testViews(PloneMeetingTestCase):
         self.assertEqual(
             labelingview.available_labels(modes=['edit'])[1], [])
         # restrictedCopyGroups can view
-        self.changeUser('pmCreator2')
+        self.changeUser('pmCreator1')
+        self.assertTrue(self.hasPermission(View, item))
         labelingview = item.restrictedTraverse('@@labeling')
         self.assertEqual(
             labelingview.available_labels(modes=['view'])[1][0]['label_id'],
             'label')
         self.assertEqual(
             labelingview.available_labels(modes=['edit'])[1], [])
+        # advisers can view
+        self.changeUser('pmAdviser1')
+        self.assertTrue(self.hasPermission(View, item))
+        labelingview = item.restrictedTraverse('@@labeling')
+        self.assertEqual(
+            labelingview.available_labels(modes=['view'])[1][0]['label_id'],
+            'label')
+        self.assertEqual(
+            labelingview.available_labels(modes=['edit'])[1], [])
+        # power observers can not view
+        self.changeUser('powerobserver1')
+        self.assertTrue(self.hasPermission(View, item))
+        labelingview = item.restrictedTraverse('@@labeling')
+        self.assertEqual(labelingview.available_labels(modes=['view'])[1], [])
+        self.assertEqual(labelingview.available_labels(modes=['edit'])[1], [])
+        # the labels faceted filter vocabulary computes every possible adviser
+        pmFolder = self.getMeetingFolder()
+        self.assertTrue(
+            get_vocab(
+                pmFolder,
+                'plonemeeting.core.vocabularies.ftwlabelsforfacetedfiltervocabulary'))
 
     def test_pm_LabelsConfigUpdateLocalRoles(self):
         """Test labelsConfig when a configuration specify to update_local_roles.
