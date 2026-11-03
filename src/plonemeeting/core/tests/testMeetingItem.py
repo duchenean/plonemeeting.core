@@ -4596,6 +4596,74 @@ class testMeetingItem(PloneMeetingTestCase):
         recurringItem = cfg.recurringitems.objectValues()[0]
         self.assertEqual(recurringItem.validate_category(''), cat_required_msg)
 
+    def test_pm_Validate_category_using_groups(self):
+        '''MeetingItem.category must be usable by the selected proposing group
+           when MeetingCategory.using_groups is defined.'''
+        cfg = self.meetingConfig
+        self._enableField('category')
+        self.changeUser('pmManager')
+        item = self.create('MeetingItem')
+        self.assertTrue(item.attribute_is_used('category'))
+        self.assertEqual(item.getProposingGroup(), self.developers_uid)
+        msg = translate('category_not_available_for_proposing_group',
+                        domain='PloneMeeting',
+                        context=self.portal.REQUEST)
+        category = cfg.categories.development
+        # no using_groups, validates
+        category.using_groups = ()
+        self.assertFalse(item.validate_category(category.getId()))
+        # proposing group in using_groups, validates
+        category.using_groups = (self.developers_uid, )
+        self.assertFalse(item.validate_category(category.getId()))
+        # proposing group not in using_groups, does not validate
+        category.using_groups = (self.vendors_uid, )
+        self.assertEqual(item.validate_category(category.getId()), msg)
+        # the proposing group of the edit form in the REQUEST is used
+        self.request.set('form.widgets.proposing_group', [self.vendors_uid])
+        self.assertFalse(item.validate_category(category.getId()))
+        self.request.set('form.widgets.proposing_group', [self.developers_uid])
+        self.assertEqual(item.validate_category(category.getId()), msg)
+        self.request.set('form.widgets.proposing_group', None)
+        self.request.set('form.widgets.proposing_group_with_group_in_charge',
+                         ['{0}__groupincharge__{1}'.format(self.vendors_uid, self.developers_uid)])
+        self.assertFalse(item.validate_category(category.getId()))
+        self.request.set('form.widgets.proposing_group_with_group_in_charge', None)
+        # not checked for a real Manager
+        self.changeUser('admin')
+        self.assertFalse(item.validate_category(category.getId()))
+
+    def test_pm_Validate_classifier_using_groups(self):
+        '''MeetingItem.classifier must be usable by the selected proposing group
+           when MeetingCategory.using_groups is defined.'''
+        cfg = self.meetingConfig
+        self._enableField('classifier')
+        self.changeUser('pmManager')
+        item = self.create('MeetingItem')
+        self.assertTrue(item.attribute_is_used('classifier'))
+        self.assertEqual(item.getProposingGroup(), self.developers_uid)
+        msg = translate('classifier_not_available_for_proposing_group',
+                        domain='PloneMeeting',
+                        context=self.portal.REQUEST)
+        classifier = cfg.classifiers.classifier1
+        # no using_groups, validates
+        classifier.using_groups = ()
+        self.assertFalse(item.validate_classifier(classifier.getId()))
+        # proposing group in using_groups, validates
+        classifier.using_groups = (self.developers_uid, )
+        self.assertFalse(item.validate_classifier(classifier.getId()))
+        # proposing group not in using_groups, does not validate
+        classifier.using_groups = (self.vendors_uid, )
+        self.assertEqual(item.validate_classifier(classifier.getId()), msg)
+        # the proposing group of the edit form in the REQUEST is used
+        self.request.set('form.widgets.proposing_group', [self.vendors_uid])
+        self.assertFalse(item.validate_classifier(classifier.getId()))
+        self.request.set('form.widgets.proposing_group', [self.developers_uid])
+        self.assertEqual(item.validate_classifier(classifier.getId()), msg)
+        self.request.set('form.widgets.proposing_group', None)
+        # not checked for a real Manager
+        self.changeUser('admin')
+        self.assertFalse(item.validate_classifier(classifier.getId()))
+
     def test_pm_Validate_proposingGroup(self):
         '''MeetingItem.proposingGroup is mandatory excepted for item templates.'''
         cfg = self.meetingConfig

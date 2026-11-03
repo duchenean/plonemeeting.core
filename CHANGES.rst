@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item add and edit forms refuse a category or a classifier whose
+  ``using_groups`` does not hold the selected proposing group (from
+  ``proposing_group`` or ``proposing_group_with_group_in_charge``, else the
+  proposing group of the item). It is not checked for a real ``Manager`` nor
+  for an item template. ``MeetingItem.validate_category`` and
+  ``MeetingItem.validate_classifier`` do the same check, with the new helpers
+  ``content.meetingitem.validate_using_groups`` and
+  ``content.meetingitem.proposing_group_from_value``.
+  [duchenean]
+
 - New workflow adaptation ``no_meeting``. It removes the item states in which
   an item is linked to a meeting (every state of the base
   ``meetingitem_workflow`` except ``validated``), so the item workflow ends at

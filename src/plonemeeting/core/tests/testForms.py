@@ -7,12 +7,14 @@
 
 from __future__ import absolute_import, print_function
 
+from plone.dexterity.interfaces import IDexterityFTI
 from plonemeeting.core.browser.meetingitem import _FIELD_VISIBILITY
 from plonemeeting.core.browser.meetingitem import MeetingItemAddForm
 from plonemeeting.core.browser.meetingitem import MeetingItemEditForm
 from plonemeeting.core.config import WriteDecision
 from plonemeeting.core.config import WriteInternalNotes
 from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
+from zope.component import getUtility
 from zope.i18n import translate
 
 import unittest
@@ -134,6 +136,81 @@ class testForms(PloneMeetingTestCase):
         self.assertIn('decision', visible)
         self.assertIn('motivation', visible)
         self.assertNotIn('internal_notes', visible)
+
+    def _using_groups_errors(self, form, field_name):
+        '''Messages of the errors of p_field_name after extracting the form data.'''
+        errors = form.extractData()[1] or ()
+        return [error.error.args[0] for error in errors
+                if error.widget.__name__ == field_name]
+
+    def test_pm_EditForm_category_and_classifier_using_groups(self):
+        '''The edit form refuses a category or a classifier that the selected
+           proposing group may not use (MeetingCategory.using_groups).'''
+        cfg = self.meetingConfig
+        self._enableField(['category', 'classifier'])
+        self._addPrincipalToGroup('pmCreator1', self.vendors_creators)
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem')
+        self.assertEqual(item.getProposingGroup(), self.developers_uid)
+        category = cfg.categories.development
+        classifier = cfg.classifiers.classifier1
+        category.using_groups = [self.vendors_uid]
+        classifier.using_groups = [self.vendors_uid]
+        category_msg = translate('category_not_available_for_proposing_group',
+                                 domain='PloneMeeting',
+                                 context=self.request)
+        classifier_msg = translate('classifier_not_available_for_proposing_group',
+                                   domain='PloneMeeting',
+                                   context=self.request)
+        form = self._make_form(MeetingItemEditForm, item)
+        self.request.form['form.widgets.category'] = [category.getId()]
+        self.request.form['form.widgets.classifier'] = [classifier.getId()]
+        # the proposing group of the item may not use them
+        self.assertEqual(self._using_groups_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._using_groups_errors(form, 'classifier'), [classifier_msg])
+        self.assertTrue(form.widgets['category'].error)
+        # the proposing group selected in the form may use them
+        self.request.form['form.widgets.proposing_group'] = [self.vendors_uid]
+        self.assertEqual(self._using_groups_errors(form, 'category'), [])
+        self.assertEqual(self._using_groups_errors(form, 'classifier'), [])
+        # categories usable by the proposing group selected in the form
+        category.using_groups = [self.developers_uid]
+        classifier.using_groups = []
+        self.assertEqual(self._using_groups_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._using_groups_errors(form, 'classifier'), [])
+        self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
+        self.assertEqual(self._using_groups_errors(form, 'category'), [])
+
+    def test_pm_AddForm_category_using_groups_with_group_in_charge(self):
+        '''The add form reads the proposing group of
+           'proposing_group_with_group_in_charge' to check the category.'''
+        cfg = self.meetingConfig
+        self._enableField(['category', 'proposing_group_with_group_in_charge'])
+        self.developers.groups_in_charge = (self.vendors_uid, )
+        self.changeUser('pmCreator1')
+        pmFolder = self.getMeetingFolder()
+        category = cfg.categories.development
+        category.using_groups = [self.vendors_uid]
+        category_msg = translate('category_not_available_for_proposing_group',
+                                 domain='PloneMeeting',
+                                 context=self.request)
+        form = self._make_form(MeetingItemAddForm, pmFolder)
+        self.assertIn('proposing_group_with_group_in_charge', self._visible_field_names(form))
+        self.request.form['form.widgets.category'] = [category.getId()]
+        self.request.form['form.widgets.proposing_group_with_group_in_charge'] = [
+            '{0}__groupincharge__{1}'.format(self.developers_uid, self.vendors_uid)]
+        self.assertEqual(self._using_groups_errors(form, 'category'), [category_msg])
+        category.using_groups = [self.developers_uid]
+        self.assertEqual(self._using_groups_errors(form, 'category'), [])
+        # an item template is not checked
+        self.changeUser('siteadmin')
+        category.using_groups = [self.vendors_uid]
+        portal_type = cfg.getItemTypeName(configType='MeetingItemTemplate')
+        form = MeetingItemAddForm(cfg.itemtemplates, self.request)
+        form.portal_type = portal_type
+        form.ti = getUtility(IDexterityFTI, name=portal_type)
+        form.update()
+        self.assertEqual(self._using_groups_errors(form, 'category'), [])
 
     def test_pm_FieldVisibilityTable_covers_all_AT_conditions(self):
         """Every field declared with an 'AT condition:' comment in

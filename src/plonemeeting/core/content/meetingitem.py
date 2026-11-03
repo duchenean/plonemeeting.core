@@ -1091,6 +1091,28 @@ class ManuallyLinkedItemsDataManager(AttributeField):
         item.setManuallyLinkedItems(value)
 
 
+def proposing_group_from_value(value):
+    '''Return the proposing group UID of a 'proposing_group' or a
+       'proposing_group_with_group_in_charge' value.'''
+    if isinstance(value, (list, tuple)):
+        value = value and value[0] or None
+    if not value:
+        return None
+    return value.split('__groupincharge__')[0]
+
+
+def validate_using_groups(category, proposing_group_uid, msgid, request):
+    '''Return the error message p_msgid when p_proposing_group_uid may not use
+       p_category (a category or a classifier), else None.
+       The check is not done for a real Manager.'''
+    using_groups = category.get_using_groups()
+    if not using_groups or not proposing_group_uid or proposing_group_uid in using_groups:
+        return None
+    if api.portal.get_tool('portal_plonemeeting').isManager(realManagers=True):
+        return None
+    return translate(msgid, domain='PloneMeeting', context=request)
+
+
 # ---------------------------------------------------------------------------
 # Schema policy
 # ---------------------------------------------------------------------------
@@ -2084,9 +2106,22 @@ class MeetingItem(Container):
         tool = api.portal.get_tool('portal_plonemeeting')
         cfg = tool.getMeetingConfig(self)
         # check if value is among categories defined in the MeetingConfig
-        if self.attribute_is_used('category') and \
-           value not in cfg.categories.objectIds():
-            return translate('category_required', domain='PloneMeeting', context=self.REQUEST)
+        if self.attribute_is_used('category'):
+            if value not in cfg.categories.objectIds():
+                return translate('category_required', domain='PloneMeeting', context=self.REQUEST)
+            return self._validate_using_groups(
+                cfg.categories[value], 'category_not_available_for_proposing_group')
+
+    def _validate_using_groups(self, category, msgid):
+        '''Check that the proposing group may use p_category (a category or
+           a classifier). The proposing group comes from the edit form in the
+           request, else from the item.'''
+        proposing_group_uid = \
+            proposing_group_from_value(self.REQUEST.get('form.widgets.proposing_group')) or \
+            proposing_group_from_value(
+                self.REQUEST.get('form.widgets.proposing_group_with_group_in_charge')) or \
+            self.getProposingGroup()
+        return validate_using_groups(category, proposing_group_uid, msgid, self.REQUEST)
 
     security.declarePrivate('validate_committees')
 
@@ -2112,8 +2147,11 @@ class MeetingItem(Container):
         tool = api.portal.get_tool('portal_plonemeeting')
         cfg = tool.getMeetingConfig(self)
         # check if value is among classifiers defined in the MeetingConfig
-        if (self.attribute_is_used('classifier')) and value not in cfg.classifiers.objectIds():
-            return translate('classifier_required', domain='PloneMeeting', context=self.REQUEST)
+        if self.attribute_is_used('classifier'):
+            if value not in cfg.classifiers.objectIds():
+                return translate('classifier_required', domain='PloneMeeting', context=self.REQUEST)
+            return self._validate_using_groups(
+                cfg.classifiers[value], 'classifier_not_available_for_proposing_group')
 
     security.declarePrivate('validate_groupsInCharge')
 
