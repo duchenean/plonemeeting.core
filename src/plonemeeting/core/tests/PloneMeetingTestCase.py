@@ -86,6 +86,16 @@ IMG_BASE64_DATA = "data:image/gif;base64,R0lGODlhCgAKAPcAAP////79/f36+/3z8/zy8/r
     "AsKCBwQAQQFyKCeKDAIEKFDAE4hBiRA0WCAwwUBLCAA4cMICg0YIjAQoaIFzJMSCCw5EkOKjM2FDkwIAA7"
 
 
+def makeSuite(test_case_class, prefix='test'):
+    """Return the tests of a class whose method names start with prefix.
+
+    The unittest module has no makeSuite on Python 3.13 and later.
+    """
+    loader = unittest.TestLoader()
+    loader.testMethodPrefix = prefix
+    return loader.loadTestsFromTestCase(test_case_class)
+
+
 class Response:
     def reset(self):
         pass

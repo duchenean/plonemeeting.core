@@ -141,6 +141,7 @@ class testForms(PloneMeetingTestCase):
 
 
 def test_suite():
+    from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(testForms, prefix='test_pm_'))
+    suite.addTest(makeSuite(testForms, prefix='test_pm_'))
     return suite

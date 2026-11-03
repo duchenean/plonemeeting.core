@@ -1972,7 +1972,7 @@ class testAnnexes(PloneMeetingTestCase):
 
 
 def test_suite():
-    from unittest import makeSuite
+    from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite
     from unittest import TestSuite
     suite = TestSuite()
     suite.addTest(makeSuite(testAnnexes, prefix='test_pm_'))

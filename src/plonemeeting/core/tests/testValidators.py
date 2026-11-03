@@ -414,7 +414,7 @@ class testValidators(PloneMeetingTestCase):
 
 
 def test_suite():
-    from unittest import makeSuite
+    from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite
     from unittest import TestSuite
     suite = TestSuite()
     suite.addTest(makeSuite(testValidators, prefix='test_pm_'))
