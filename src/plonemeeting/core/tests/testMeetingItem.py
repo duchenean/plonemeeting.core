@@ -100,6 +100,7 @@ from zope.lifecycleevent import Attributes
 from zope.lifecycleevent import ObjectModifiedEvent
 from zope.ramcache.interfaces.ram import IRAMCache
 
+import json
 import transaction
 import six
 
@@ -9147,8 +9148,8 @@ class testMeetingItem(PloneMeetingTestCase):
         # check that counter is correct when using global labels
         view = self.getMeetingFolder().restrictedTraverse("@@json_collections_count")
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % neededfollowup_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % neededfollowup_uid))
         item = self.create('MeetingItem', decision=self.decisionText)
         self.assertEqual(len(neededfollowup.results()), 0)
         self.assertEqual(len(providedfollowup.results()), 0)
@@ -9162,14 +9163,14 @@ class testMeetingItem(PloneMeetingTestCase):
         self.changeUser("pmManager")
         view = self.getMeetingFolder().restrictedTraverse("@@json_collections_count")
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % neededfollowup_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % neededfollowup_uid))
         labelingview = item.restrictedTraverse('@@labeling')
         labelingview.update()
         self.assertTrue('needed-follow-up' in get_labels(item))
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 1, "uid": "%s"}]}' % neededfollowup_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 1, "uid": "%s"}]}' % neededfollowup_uid))
         self.assertEqual(len(neededfollowup.results()), 1)
         self.assertEqual(len(providedfollowup.results()), 0)
         # provided-follow-up is available to MeetingManagers when field providedFollowUp is not empty
@@ -9190,8 +9191,8 @@ class testMeetingItem(PloneMeetingTestCase):
         labelingview.update()
         self.assertTrue('provided-follow-up' in get_labels(item))
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % neededfollowup_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % neededfollowup_uid))
         self.assertEqual(len(neededfollowup.results()), 0)
         self.assertEqual(len(providedfollowup.results()), 1)
         # fields are still editable in a closed meeting

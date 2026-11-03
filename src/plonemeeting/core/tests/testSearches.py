@@ -29,6 +29,8 @@ from zope.component import getAdapter
 from zope.component import getAdapters
 from zope.event import notify
 
+import json
+
 
 class testSearches(PloneMeetingTestCase):
     '''Tests the adapters used for searches.'''
@@ -1230,22 +1232,22 @@ class testSearches(PloneMeetingTestCase):
         # check that counter is updated when a personal label is changed
         json_collections_count = self.getMeetingFolder().restrictedTraverse("@@json_collections_count")
         self.assertEqual(
-            json_collections_count(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % collection_uid)
+            json.loads(json_collections_count()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % collection_uid))
         item = self.create('MeetingItem')
         # for now item is not 'lu'
         self.assertEqual(len(collection.results()), 1)
         self.assertEqual(
-            json_collections_count(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 1, "uid": "%s"}]}' % collection_uid)
+            json.loads(json_collections_count()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 1, "uid": "%s"}]}' % collection_uid))
         # make item 'lu'
         labeling = ILabeling(item)
         labeling.pers_update(['lu'], True)
         item.reindexObject(idxs=['labels'])
         self.assertEqual(len(collection.results()), 0)
         self.assertEqual(
-            json_collections_count(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % collection_uid)
+            json.loads(json_collections_count()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % collection_uid))
 
     def test_pm_CompoundCriterionAdapterItemsWithNegativePreviousIndex(self):
         '''Test the 'items-with-negative-previous-index' adapter.
@@ -1442,26 +1444,26 @@ class testSearches(PloneMeetingTestCase):
             collection.showNumberOfItems = False
         self.changeUser("pmCreator1")
         view = self.getMeetingFolder().restrictedTraverse("@@json_collections_count")
-        self.assertEqual(view(), '{"criterionId": "c1", "countByCollection": []}')
+        self.assertEqual(json.loads(view()), json.loads('{"criterionId": "c1", "countByCollection": []}'))
         item = self.create("MeetingItem")
-        self.assertEqual(view(), '{"criterionId": "c1", "countByCollection": []}')
+        self.assertEqual(json.loads(view()), json.loads('{"criterionId": "c1", "countByCollection": []}'))
         searchmyitems = cfg.searches.searches_items.searchmyitems
         searchmyitems_uid = searchmyitems.UID()
         searchmyitems.showNumberOfItems = True
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 1, "uid": "%s"}]}' % searchmyitems_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 1, "uid": "%s"}]}' % searchmyitems_uid))
         self.changeUser("pmCreator1b", clean_memoize=False)
         view = self.getMeetingFolder().restrictedTraverse("@@json_collections_count")
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % searchmyitems_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % searchmyitems_uid))
         self.changeUser("pmCreator1", clean_memoize=False)
         self.deleteAsManager(item.UID())
         view = self.getMeetingFolder().restrictedTraverse("@@json_collections_count")
         self.assertEqual(
-            view(),
-            '{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % searchmyitems_uid)
+            json.loads(view()),
+            json.loads('{"criterionId": "c1", "countByCollection": [{"count": 0, "uid": "%s"}]}' % searchmyitems_uid))
 
 
 def test_suite():
