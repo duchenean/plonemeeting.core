@@ -3110,6 +3110,8 @@ class testMeetingType(PloneMeetingTestCase):
         # link to image uses the stored image's URL (Plone 6 may add scaling path + attrs)
         self.assertIn(img.absolute_url(), meeting.observations.output)
         self.assertIn('resolveuid/{0}'.format(img.UID()), meeting.observations.raw)
+        # the image is loaded lazily when rendered in the context of the meeting
+        self.assertIn('loading="lazy"', meeting.observations.output_relative_to(meeting))
 
         # test using the quickedit
         text = '<p>Working external image <img src="%s"/>.</p>' % self.external_image2

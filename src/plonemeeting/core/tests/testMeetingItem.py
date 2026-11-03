@@ -7226,6 +7226,10 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertEqual(
             item.description.raw,
             '<p>Working external image <img src="resolveuid/{0}">.</p>'.format(img3.UID()))
+        # the image is loaded lazily
+        description = item.Description()
+        self.assertIn(img3.absolute_url(), description)
+        self.assertIn('loading="lazy"', description)
 
         # link to unknown external image, like during copy/paste of content
         # that has a link to an unexisting image or so

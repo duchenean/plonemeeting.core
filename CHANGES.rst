@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- An image in a rich text field of a meeting content gets
+  ``loading="lazy"``. The ``resolveuid_and_caption`` output filter is
+  overridden for ``IMeetingContent``. It keeps a ``loading`` value that is
+  already set.
+  [duchenean]
+
 - ``MeetingConfig.listItemAttributeVisibleFor``,
   ``listAdviceAnnexConfidentialVisibleFor`` and
   ``listMeetingAnnexConfidentialVisibleFor`` show the title of the plonegroup

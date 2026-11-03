@@ -11,4 +11,11 @@
     factory=".css_transforms.CssTransformer"
     zcml:condition="installed plonemeeting.core" />
 
+  <adapter
+    provides="plone.outputfilters.interfaces.IFilter"
+    name="resolveuid_and_caption"
+    for="plonemeeting.core.interfaces.IMeetingContent
+         *"
+    factory=".overrides.PMResolveUIDAndCaptionFilter" />
+
 </configure>
