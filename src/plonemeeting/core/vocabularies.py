@@ -2034,11 +2034,12 @@ class PMCategoryVocabulary(CategoryVocabulary):
         """ """
         categories = super(PMCategoryVocabulary, self)._get_categories(
             context, only_enabled=only_enabled)
-        # filter container on only_for_meeting_managers if it is an item
+        # filter container on only_for_meeting_managers if it is an item,
+        # an item template or a recurring item
         container = context
         if IAnnex.providedBy(context):
             container = context.aq_parent
-        if container.__class__.__name__ == "MeetingItem":
+        if IMeetingItem.providedBy(container):
             tool = api.portal.get_tool('portal_plonemeeting')
             cfg = tool.getMeetingConfig(context)
             isManager = tool.isManager(cfg)
@@ -2051,11 +2052,12 @@ class PMCategoryVocabulary(CategoryVocabulary):
            This needs to return a list of subcategory brains."""
         subcategories = super(PMCategoryVocabulary, self)._get_subcategories(
             context, category, only_enabled=only_enabled)
-        # filter container on only_for_meeting_managers if it is an item
+        # filter container on only_for_meeting_managers if it is an item,
+        # an item template or a recurring item
         container = context
         if IAnnex.providedBy(context):
             container = context.aq_parent
-        if container.__class__.__name__ == "MeetingItem":
+        if IMeetingItem.providedBy(container):
             tool = api.portal.get_tool('portal_plonemeeting')
             cfg = tool.getMeetingConfig(context)
             isManager = tool.isManager(cfg)

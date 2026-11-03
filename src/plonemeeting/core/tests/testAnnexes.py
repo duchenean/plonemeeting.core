@@ -38,6 +38,7 @@ from Products.CMFCore.permissions import View
 from plonemeeting.core.config import AddAnnex
 from plonemeeting.core.config import AddAnnexDecision
 from plonemeeting.core.config import BUDGETIMPACTEDITORS_GROUP_SUFFIX
+from plonemeeting.core.config import ITEM_DEFAULT_TEMPLATE_ID
 from plonemeeting.core.config import MEETINGMANAGERS_GROUP_SUFFIX
 from plonemeeting.core.content.content_category import other_mc_correspondences_constraint
 from plonemeeting.core.config import PROPOSINGGROUPPREFIX
@@ -1581,6 +1582,33 @@ class testAnnexes(PloneMeetingTestCase):
         terms, show = view.showAddAnnexDecision()
         self.assertTrue(show)
         self.assertTrue(vocab(item))
+
+    def test_pm_Annex_type_only_for_meeting_managers_on_item_template(self):
+        """An annex type only selectable by MeetingManagers is not selectable
+           on an item template or a recurring item by another user."""
+        cfg = self.meetingConfig
+        vocab = get_vocab(None, 'collective.iconifiedcategory.categories', only_factory=True)
+        overhead_analysis = cfg.annexes_types.item_annexes.get('overhead-analysis')
+        overhead_analysis_category_id = calculate_category_id(overhead_analysis)
+        overhead_analysis.only_for_meeting_managers = True
+        notify(ObjectModifiedEvent(overhead_analysis))
+        item_template = cfg.itemtemplates.get(ITEM_DEFAULT_TEMPLATE_ID)
+        recurring_item = cfg.recurringitems.objectValues()[0]
+        # an item templates manager is not a MeetingManager
+        self.changeUser('templatemanager1')
+        self.assertFalse(self.tool.isManager(cfg))
+        for item in (item_template, recurring_item):
+            term_tokens = [term.token for term in vocab(item)._terms]
+            self.assertTrue(term_tokens)
+            self.assertFalse(overhead_analysis_category_id in term_tokens)
+        annex = self.addAnnex(item_template)
+        term_tokens = [term.token for term in vocab(annex)._terms]
+        self.assertFalse(overhead_analysis_category_id in term_tokens)
+        # a MeetingManager may select it
+        self.changeUser('pmManager')
+        for item in (item_template, recurring_item):
+            term_tokens = [term.token for term in vocab(item)._terms]
+            self.assertTrue(overhead_analysis_category_id in term_tokens)
 
     def test_pm_Actions_panel_history_only_for_managers(self):
         """The 'history' icon in the actions panel is only shown to real Managers."""

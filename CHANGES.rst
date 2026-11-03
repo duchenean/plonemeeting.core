@@ -5,6 +5,11 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- An annex type with ``only_for_meeting_managers`` is not selectable on an
+  item template or a recurring item by a user who is not a MeetingManager.
+  ``PMCategoryVocabulary`` checks ``IMeetingItem``, not the class name.
+  [duchenean]
+
 - The field ``organization.as_restricted_copy_group_on`` has the write
   permission ``PloneMeeting.manage_internal_organization_fields``, like
   ``as_copy_group_on``. The edit form of an organization outside own_org does
