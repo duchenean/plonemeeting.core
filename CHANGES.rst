@@ -5,6 +5,30 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- New workflow adaptation ``no_meeting``. It removes the item states in which
+  an item is linked to a meeting (every state of the base
+  ``meetingitem_workflow`` except ``validated``), so the item workflow ends at
+  ``validated``. The meeting workflow has no state and no transition, and the
+  meeting portal_type is ``global_allow=False``. It can only be selected with
+  the WFAs of ``MeetingConfig.noMeetingCompatibleWFAdaptations``, and not when
+  a meeting exists or when the config uses a removed item state or transition,
+  or a meeting state or transition. New helpers
+  ``model.adaptations.remove_states`` and
+  ``model.adaptations.get_no_meeting_removed_item_states``, new parameters
+  ``check_item_wf_attrs`` and ``check_meeting_wf_attrs`` of
+  ``MeetingConfig._check_wf_used_in_config``, new ``MeetingConfig.is_using_meetings``,
+  ``MeetingItem.show_preferred_meeting`` and ``config.MEETING_SEARCHES_FOLDER_IDS``.
+  Without meetings, the meeting searches are not shown, the item view and the
+  item forms do not show the preferred meeting, the meeting and the assembly
+  and signatures, ``getTransitionsForPresentingAnItem`` does not return
+  ``present`` and ``get_transitions_to_close_a_meeting`` returns nothing.
+  ``onConfigEdited`` enables ``meeting_remove_global_access`` when
+  ``using_groups`` is defined and the config uses meetings, and disables it in
+  the other cases (``MeetingConfig._update_meeting_remove_mog_wfa``).
+  ``_check_wf_used_in_config`` gives the right message when a removed
+  transition is used in ``mailItemEvents`` or ``mailMeetingEvents``.
+  [duchenean]
+
 - ``MeetingConfig._check_wf_used_in_config`` compares the complete state id
   in a state field, so ``accepted`` does not match ``accepted_out_of_meeting``,
   and a state field does not match a transition id. It reads every value of

@@ -597,6 +597,9 @@ def onConfigEdited(cfg, event):
     # Update title of every member meeting folder
     if _field_may_have_changed(event, 'folder_title'):
         cfg._update_meeting_folders_title()
+    # Enable or disable the MEETING_REMOVE_MOG_WFA WFA before the WFAs are applied
+    if cfg._update_meeting_remove_mog_wfa():
+        cfg.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
     # Update portal types
     cfg.registerPortalTypes()
     # Update customViewFields defined on DashboardCollections
@@ -608,8 +611,9 @@ def onConfigEdited(cfg, event):
     forceHTMLContentTypeForEmptyRichFields(cfg)
     cfg.adapted().onEdit(isCreated=False)  # Call sub-product code if any
 
-    # Enable the MEETING_REMOVE_MOG_WFA WFA if relevant
+    # Update the meetings when MEETING_REMOVE_MOG_WFA or using_groups changed
     if cfg.REQUEST.get('need_update_%s' % MEETING_REMOVE_MOG_WFA, False) is True:
+        cfg.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, False)
         wf = cfg.getMeetingWorkflow(True)
         catalog = api.portal.get_tool('portal_catalog')
         brains = catalog.unrestrictedSearchResults(

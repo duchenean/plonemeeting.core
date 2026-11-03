@@ -82,6 +82,8 @@ setDefaultRoles(ManageOwnOrganizationFields, ())
 # this is done to hide some category fields for meeting categories
 setDefaultRoles(ManageItemCategoryFields, ())
 MEETING_REMOVE_MOG_WFA = 'meeting_remove_global_access'
+# searches subfolders that hold the meeting related searches
+MEETING_SEARCHES_FOLDER_IDS = ('searches_meetings', 'searches_decisions')
 
 WF_ADAPTATIONS = ('item_validation_shortcuts',
                    'item_validation_no_validate_shortcuts',
@@ -124,6 +126,10 @@ WF_ADAPTATIONS = ('item_validation_shortcuts',
                    'accepted_out_of_meeting_emergency_and_duplicated',
                    'transfered',
                    'transfered_and_duplicated',
+                   # 'no_meeting' removes the item states after 'validated'.
+                   # Apply it after the adaptations that add states from 'validated',
+                   # because they use 'accepted' as base state.
+                   'no_meeting',
                    'meetingmanager_correct_closed_meeting',
                    MEETING_REMOVE_MOG_WFA)
 

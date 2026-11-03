@@ -43,6 +43,7 @@ from plone import api
 from plone.app.testing import logout
 from plone.app.testing.bbb import _createMemberarea
 from plone.dexterity.utils import createContentInContainer
+from plone.locking.interfaces import ILockable
 from plone.memoize.instance import Memojito
 from plone.namedfile.file import NamedBlobImage
 import plonemeeting.core as products_plonemeeting
@@ -6565,6 +6566,46 @@ class testMeetingItem(PloneMeetingTestCase):
         self.assertFalse(item.adapted().mayEvaluateCompleteness())
         self.request['new_completeness_value'] = 'completeness_complete'
         self.assertRaises(Unauthorized, changeCompletenessView)
+
+    def test_pm_PreferredMeetingAndMeetingNotShownWhenNotUsingMeetings(self):
+        '''The preferred_meeting field, the meeting the item is presented in and
+           the assembly and signatures are not shown on the item view and edit
+           forms when the config does not use meetings.'''
+        if not self._check_wfa_available(['no_meeting']):
+            return
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem')
+        preferred_meeting_label = translate('PloneMeeting_label_preferredMeeting',
+                                            domain='PloneMeeting',
+                                            context=self.request)
+        presented_in_meeting_label = translate('presented_in_meeting',
+                                               domain='PloneMeeting',
+                                               context=self.request)
+
+        def _edit_form_fields():
+            form = item.restrictedTraverse('@@edit')
+            form.update()
+            ILockable(item).unlock()
+            names = set(form.fields.keys())
+            for group in form.groups:
+                names.update(group.fields.keys())
+            return names
+
+        # using meetings
+        self.assertTrue(item.show_preferred_meeting())
+        view = item.restrictedTraverse('meetingitem_view')()
+        self.assertTrue(preferred_meeting_label in view)
+        self.assertTrue(presented_in_meeting_label in view)
+        self.assertTrue('id="assembly-and-signatures"' in view)
+        self.assertTrue('preferred_meeting' in _edit_form_fields())
+        # not using meetings
+        self._activate_wfas(('no_meeting', ))
+        self.assertFalse(item.show_preferred_meeting())
+        view = item.restrictedTraverse('meetingitem_view')()
+        self.assertFalse(preferred_meeting_label in view)
+        self.assertFalse(presented_in_meeting_label in view)
+        self.assertFalse('id="assembly-and-signatures"' in view)
+        self.assertFalse('preferred_meeting' in _edit_form_fields())
 
     def test_pm_Emergency(self):
         '''Test the item-emergency view and relevant methods in MeetingItem.'''

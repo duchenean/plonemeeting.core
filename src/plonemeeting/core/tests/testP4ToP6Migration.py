@@ -1220,6 +1220,46 @@ class TestContainers(PloneMeetingTestCase):
                                  ["imported-%s" % portal_type.lower()])
                 self.assertEqual(annexes[0].file.data, annex_file.data)
 
+    def test_the_no_meeting_wfa_is_imported(self):
+        """A 4.3 config can use the WFA 'no_meeting'. The import removes
+           the item states after 'validated' and every meeting state. The
+           config keeps 'meeting_remove_global_access' disabled, even when
+           it uses 'using_groups'."""
+        from plone.restapi.interfaces import IFieldDeserializer
+        from plonemeeting.core.config import MEETING_REMOVE_MOG_WFA
+        from zope.component import getMultiAdapter
+        cfg = self.meetingConfig
+        wfa = "no_meeting"
+        self.changeUser("siteadmin")
+        field = IMeetingConfig["wf_adaptations"]
+        deserializer = getMultiAdapter((field, cfg, self.request),
+                                       IFieldDeserializer)
+        self.assertEqual(list(deserializer([wfa])), [wfa])
+        self.assertTrue("presented" in cfg.getItemWorkflow(theObject=True).states)
+        data = {"@id": cfg.absolute_url(),
+                "@type": "MeetingConfig",
+                "id": cfg.getId(),
+                "workflowAdaptations": [{"title": wfa, "token": wfa}]}
+        importer = self._importer()
+        data = importer.global_dict_hook(data)
+        importer.global_obj_hook_before_deserializing(cfg, data)
+        item_wf = cfg.getItemWorkflow(theObject=True)
+        self.assertFalse("presented" in item_wf.states)
+        self.assertTrue("validated" in item_wf.states)
+        self.assertEqual(list(cfg.getMeetingWorkflow(theObject=True).states), [])
+        self.assertFalse(cfg.is_using_meetings())
+        # the deserializer sets using_groups, finish() notifies the config
+        cfg.using_groups = [self.vendors_uid]
+        importer._imported_configs.append(cfg.UID())
+        importer.finish()
+        self.assertEqual(list(cfg.wf_adaptations), [wfa])
+        self.assertFalse(MEETING_REMOVE_MOG_WFA in cfg.wf_adaptations)
+        # an item of this config is created and validated
+        self.changeUser("pmCreator1")
+        item = self.create("MeetingItem")
+        self.validateItem(item)
+        self.assertEqual(item.query_state(), "validated")
+
     def test_a_category_the_config_does_not_have_leaves_the_item(self):
         """A site that ran for ten years holds items whose category was
            deleted, or belongs to another MeetingConfig. An item with no

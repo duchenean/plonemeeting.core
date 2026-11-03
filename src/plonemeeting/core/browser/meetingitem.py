@@ -149,7 +149,9 @@ _FIELD_VISIBILITY = {
     'meeting_deadline_date': lambda ctx, cfg, is_item: (
         'meeting_deadline_date' in (cfg.used_item_attributes or [])
         and not _is_in_tool(ctx)),
-    'preferred_meeting': lambda ctx, cfg, is_item: not _is_in_tool(ctx),
+    'preferred_meeting': lambda ctx, cfg, is_item: (
+        ctx.show_preferred_meeting() if is_item
+        else not _is_in_tool(ctx) and cfg.is_using_meetings()),
     'meeting_transition_inserting_me': lambda ctx, cfg, is_item: (
         _is_in_tool(ctx)
         and getattr(ctx, 'portal_type', '').startswith('MeetingItemRecurring')),

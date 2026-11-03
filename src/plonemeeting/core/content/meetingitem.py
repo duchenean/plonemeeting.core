@@ -2435,6 +2435,17 @@ class MeetingItem(Container):
         return 'accepted_out_of_meeting' in wfAdaptations or \
             'accepted_out_of_meeting_and_duplicated' in wfAdaptations
 
+    security.declarePublic('show_preferred_meeting')
+
+    def show_preferred_meeting(self):
+        '''Show the MeetingItem.preferred_meeting field when the item is not
+           defined in the tool and the MeetingConfig uses meetings.'''
+        if self.isDefinedInTool():
+            return False
+        tool = api.portal.get_tool('portal_plonemeeting')
+        cfg = tool.getMeetingConfig(self)
+        return cfg.is_using_meetings()
+
     security.declarePublic('showEmergency')
 
     def showEmergency(self):

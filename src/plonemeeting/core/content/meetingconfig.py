@@ -116,6 +116,7 @@ from plonemeeting.core.content.meeting import Meeting
 from plonemeeting.core.content.meetingitem import IMeetingItem
 from plonemeeting.core.model.adaptations import _getValidationReturnedStates
 from plonemeeting.core.model.adaptations import _performWorkflowAdaptations
+from plonemeeting.core.model.adaptations import get_no_meeting_removed_item_states
 from plonemeeting.core.profiles import MeetingConfigDescriptor
 from plonemeeting.core.utils import _base_extra_expr_ctx
 from plonemeeting.core.utils import boolean_value
@@ -2658,6 +2659,28 @@ class MeetingConfig(Container):
     metaTypes = ('MeetingItem', 'MeetingItemTemplate', 'MeetingItemRecurring', 'Meeting')
     metaNames = ('Item', 'ItemTemplate', 'ItemRecurring', 'Meeting')
     defaultWorkflows = ('meetingitem_workflow', 'meeting_workflow')
+    # The workflow adaptations that can be selected together with 'no_meeting'
+    noMeetingCompatibleWFAdaptations = (
+        'no_meeting',
+        'item_validation_shortcuts',
+        'item_validation_no_validate_shortcuts',
+        'only_creator_may_delete',
+        'reviewers_take_back_validated_item',
+        'waiting_advices',
+        'waiting_advices_from_every_val_levels',
+        'waiting_advices_from_before_last_val_level',
+        'waiting_advices_from_last_val_level',
+        'waiting_advices_adviser_send_back',
+        'waiting_advices_proposing_group_send_back',
+        'waiting_advices_adviser_may_validate',
+        'waiting_advices_given_advices_required_to_validate',
+        'waiting_advices_given_and_signed_advices_required_to_validate',
+        'accepted_out_of_meeting',
+        'accepted_out_of_meeting_and_duplicated',
+        'accepted_out_of_meeting_emergency',
+        'accepted_out_of_meeting_emergency_and_duplicated',
+        'transfered',
+        'transfered_and_duplicated')
 
     subFoldersInfo = {
         TOOL_FOLDER_CATEGORIES: (('Categories', 'Folder'),
@@ -3488,31 +3511,31 @@ class MeetingConfig(Container):
 
     security.declareProtected(WriteRiskyConfig, 'setUsingGroups')
     def setUsingGroups(self, value, **kwargs):
-        '''Overrides the field 'setUsingGroups' mutator to enable or disable
-           the MEETING_REMOVE_MOG_WFA WFA when relevant.
-           Updating WF role mappings and every meetings local_roles is managed
-           by the onConfigModified event.'''
+        '''Set the 'using_groups' field and ignore empty values.
+           The onConfigEdited event enables or disables the MEETING_REMOVE_MOG_WFA
+           WFA, and updates the WF role mappings and the local_roles of every meeting.'''
         # make sure we do not get a [''] as value
         value = [v for v in value if v]
-        stored = self.using_groups
-        self.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, False)
-        if not stored and value:
-            # enabling usingGroups
-            self.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
-            wfas = list(self.wf_adaptations or [])
-            if MEETING_REMOVE_MOG_WFA not in wfas:
-                wfas.append(MEETING_REMOVE_MOG_WFA)
-                self.wf_adaptations = wfas
-        elif stored and not value:
-            # disabling usingGroups
-            self.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
-            wfas = list(self.wf_adaptations or [])
-            wfas.remove(MEETING_REMOVE_MOG_WFA)
-            self.wf_adaptations = wfas
-        elif stored and value and list(stored) != value:
-            # value changed, need to update local roles but WFA is already selected
-            self.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
+        stored = self.using_groups or []
         self.using_groups = value
+        # using_groups changed, the meetings local_roles must be updated
+        if list(stored) != value:
+            self.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
+
+    def _update_meeting_remove_mog_wfa(self):
+        '''Enable the MEETING_REMOVE_MOG_WFA WFA when 'using_groups' is defined
+           and the config uses meetings. Disable it in the other cases.
+           Return True when 'wf_adaptations' changed.'''
+        wfas = list(self.wf_adaptations or [])
+        needed = bool(self.using_groups) and self.is_using_meetings()
+        if needed and MEETING_REMOVE_MOG_WFA not in wfas:
+            wfas.append(MEETING_REMOVE_MOG_WFA)
+        elif not needed and MEETING_REMOVE_MOG_WFA in wfas:
+            wfas.remove(MEETING_REMOVE_MOG_WFA)
+        else:
+            return False
+        self.wf_adaptations = wfas
+        return True
 
 
     def getInsertingMethodsOnAddItem(self):
@@ -4609,10 +4632,16 @@ class MeetingConfig(Container):
 
     def _check_wf_used_in_config(self,
                                  removed_or_disabled_states=[],
-                                 removed_or_disabled_transitions=[]):
-        """Check if given p_states or p_transitions are used in any MeetingConfig fields."""
-        cfg_item_wf_attrs = list(ITEM_WF_STATE_ATTRS) + list(ITEM_WF_TRANSITION_ATTRS)
-        cfg_meeting_wf_attrs = list(MEETING_WF_STATE_ATTRS) + list(MEETING_WF_TRANSITION_ATTRS)
+                                 removed_or_disabled_transitions=[],
+                                 check_item_wf_attrs=True,
+                                 check_meeting_wf_attrs=True):
+        """Check if given p_states or p_transitions are used in any MeetingConfig fields.
+           p_check_item_wf_attrs and p_check_meeting_wf_attrs tell if the fields
+           about the item WF and the meeting WF are checked."""
+        cfg_item_wf_attrs = check_item_wf_attrs and \
+            list(ITEM_WF_STATE_ATTRS) + list(ITEM_WF_TRANSITION_ATTRS) or []
+        cfg_meeting_wf_attrs = check_meeting_wf_attrs and \
+            list(MEETING_WF_STATE_ATTRS) + list(MEETING_WF_TRANSITION_ATTRS) or []
         for attr in cfg_item_wf_attrs + cfg_meeting_wf_attrs:
             # if attr contains a "/" it means it is a column of a datagridfield
             dx_attr = _at_to_dx(attr.split("/")[0])
@@ -4631,24 +4660,31 @@ class MeetingConfig(Container):
                         values.extend(col_value)
                     elif col_value:
                         values.append(col_value)
+            # Some fields are about the item WF and the meeting WF ('transitionsToConfirm').
+            # Ignore the values of the WF that is not checked.
+            if not check_item_wf_attrs:
+                values = [v for v in values if not v.startswith("MeetingItem.")]
+            if not check_meeting_wf_attrs:
+                values = [v for v in values if not v.startswith("Meeting.")]
+            # keep the crossed value and the crossed state or transition id
             if attr in ITEM_WF_STATE_ATTRS or attr in MEETING_WF_STATE_ATTRS:
                 # A state field stores complete state ids.
                 # Compare the complete id, so 'accepted' does not match 'accepted_out_of_meeting'.
-                crossed_states = [v for v in values
+                crossed_states = [(v, v) for v in values
                                   if v in removed_or_disabled_states]
                 crossed_transitions = []
             else:
                 # A transition field value can contain a transition id
                 # ('item_state_changed_accept', 'MeetingItem.accept') or a state id
                 # ('backTo_itemfrozen_from_returned_to_proposing_group').
-                crossed_states = [v for v in values
+                crossed_states = [(v, r) for v in values
                                   for r in removed_or_disabled_states
                                   if r in v]
-                crossed_transitions = [v for v in values
+                crossed_transitions = [(v, r) for v in values
                                        for r in removed_or_disabled_transitions
                                        if r in v]
             if crossed_states or crossed_transitions:
-                crossed_value = (crossed_states + crossed_transitions)[0]
+                crossed_value, crossed_id = (crossed_states + crossed_transitions)[0]
                 if attr in cfg_item_wf_attrs and not crossed_value.startswith("Meeting."):
                     wf = self.getItemWorkflow(True)
                 else:
@@ -4659,10 +4695,17 @@ class MeetingConfig(Container):
                 # "backTo_itemfrozen_from_returned_to_proposing_group"
                 if crossed_states and crossed_value in wf.states:
                     state_or_transition_title = wf.states[crossed_value].title
-                else:
+                elif crossed_value in wf.transitions:
                     # manage values like MeetingItem.propose
                     state_or_transition_title = \
                         wf.transitions[crossed_value].title
+                elif crossed_id in wf.states:
+                    # manage values that contain a state id
+                    state_or_transition_title = wf.states[crossed_id].title
+                else:
+                    # manage values that contain a transition id,
+                    # like 'meeting_state_changed_freeze' in 'mailMeetingEvents'
+                    state_or_transition_title = wf.transitions[crossed_id].title
                 return translate(
                     'state_or_transition_can_not_be_removed_in_use_config',
                     domain='PloneMeeting',
@@ -4678,6 +4721,8 @@ class MeetingConfig(Container):
                     context=self.REQUEST)
         # special check for MeetingConfig.meetingConfigsToCloneTo, current removed
         # transition could be used in another cfg
+        if not check_item_wf_attrs:
+            return
         cfg_id = self.getId()
         tool = api.portal.get_tool('portal_plonemeeting')
         for other_cfg in tool.objectValues('MeetingConfig'):
@@ -4816,6 +4861,25 @@ class MeetingConfig(Container):
             v for v in values if v.startswith('return_to_proposing_group')]
         if len(return_to_prop_group_wf_adaptations) > 1:
             return msg
+        # 'no_meeting' may only be selected together with some wfAdaptations.
+        # When 'no_meeting' is enabled, MEETING_REMOVE_MOG_WFA is accepted,
+        # because onConfigEdited disables it.
+        enabling_no_meeting = 'no_meeting' in values and \
+            'no_meeting' not in (self.wf_adaptations or [])
+        if 'no_meeting' in values:
+            no_meeting_conflicts = [v for v in values
+                                    if v not in self.noMeetingCompatibleWFAdaptations and
+                                    not (enabling_no_meeting and v == MEETING_REMOVE_MOG_WFA)]
+            if no_meeting_conflicts:
+                return translate(
+                    'wa_no_meeting_conflicts',
+                    mapping={
+                        'wfa': translate(
+                            "wa_%s" % no_meeting_conflicts[0],
+                            domain="PloneMeeting",
+                            context=self.REQUEST)},
+                    domain='PloneMeeting',
+                    context=self.REQUEST)
         # check removed_checks taking into account the "optional_with" values
         # that links 2 wfa that can not be used together
         for conflict_wfa, infos in removed_and_conflicts_checks.items():
@@ -4911,6 +4975,34 @@ class MeetingConfig(Container):
                 return translate('wa_added_no_decide_error',
                                  domain='PloneMeeting',
                                  context=self.REQUEST)
+        if 'no_meeting' in added:
+            # this removes the item states in which an item is linked to a meeting
+            # check that no meeting exists and that no item is in these states
+            no_meeting_removed_item_states = get_no_meeting_removed_item_states()
+            if catalog.unrestrictedSearchResults(portal_type=meeting_type) or \
+               catalog.unrestrictedSearchResults(
+                    portal_type=item_type, review_state=no_meeting_removed_item_states):
+                return translate('wa_added_no_meeting_error',
+                                 domain='PloneMeeting',
+                                 context=self.REQUEST)
+            # check that the config does not use the removed item states and transitions
+            removed_transitions = [tr.id for tr in itemWF.transitions.values()
+                                   if tr.new_state_id in no_meeting_removed_item_states]
+            used_in_cfg_error_msg = self._check_wf_used_in_config(
+                removed_or_disabled_states=[state_id for state_id in no_meeting_removed_item_states
+                                            if state_id in itemWF.states],
+                removed_or_disabled_transitions=removed_transitions,
+                check_meeting_wf_attrs=False)
+            if used_in_cfg_error_msg:
+                return used_in_cfg_error_msg
+            # this removes also every state and transition of the meeting WF
+            # check that the config does not use them
+            used_in_cfg_error_msg = self._check_wf_used_in_config(
+                removed_or_disabled_states=list(meetingWF.states.keys()),
+                removed_or_disabled_transitions=list(meetingWF.transitions.keys()),
+                check_item_wf_attrs=False)
+            if used_in_cfg_error_msg:
+                return used_in_cfg_error_msg
 
         # validate removed workflowAdaptations, in case we removed a wfAdaptation that added
         # a state for example, double check that no more element (item or meeting) is in that state...
@@ -4979,8 +5071,10 @@ class MeetingConfig(Container):
                     if used_in_cfg_error_msg:
                         return used_in_cfg_error_msg
 
-        # MEETING_REMOVE_MOG_WFA can not be managed manually
-        if MEETING_REMOVE_MOG_WFA in added or MEETING_REMOVE_MOG_WFA in removed:
+        # MEETING_REMOVE_MOG_WFA can not be managed manually,
+        # except when 'no_meeting' is enabled, because it is then disabled
+        if not enabling_no_meeting and \
+           (MEETING_REMOVE_MOG_WFA in added or MEETING_REMOVE_MOG_WFA in removed):
             return translate('wa_meeting_remove_mog_error',
                              domain='PloneMeeting',
                              context=self.REQUEST)
@@ -5522,7 +5616,8 @@ class MeetingConfig(Container):
                 portalType = getattr(portal_types, portalTypeName)
                 portalType.title = portalTypeName
                 # base portal_types 'Meeting' and 'MeetingItem' are global_allow=False
-                portalType.global_allow = True
+                # a Meeting can not be added when the config does not use meetings
+                portalType.global_allow = metaTypeName != 'Meeting' or self.is_using_meetings()
 
                 # Copy DX FTI properties from the base type.
                 # Use metaTypeName (not realMetaType) so each subtype
@@ -5566,7 +5661,8 @@ class MeetingConfig(Container):
                 self.Title(include_config_group=True))
             portalType.i18n_domain = basePortalType.i18n_domain
             # base portal_types 'Meeting' and 'MeetingItem' are global_allow=False
-            portalType.global_allow = True
+            # a Meeting can not be added when the config does not use meetings
+            portalType.global_allow = metaTypeName != 'Meeting' or self.is_using_meetings()
             # Associate a workflow for this new portal type.
             # keep the method computation because it manages
             # getItemRecurringWorkflow and getItemTemplateWorkflow
@@ -6186,6 +6282,11 @@ class MeetingConfig(Container):
         return 'plonemeeting_activity_managers_workflow'
 
 
+    security.declarePublic('is_using_meetings')
+    def is_using_meetings(self):
+        '''Return False when the 'no_meeting' workflow adaptation is used.'''
+        return 'no_meeting' not in (self.wf_adaptations or [])
+
     security.declarePublic('getMeetingTypeName')
     def getMeetingTypeName(self):
         '''Gets the name of the portal_type of the meeting for this
@@ -6306,14 +6407,17 @@ class MeetingConfig(Container):
 
     security.declarePublic('getTransitionsForPresentingAnItem')
     def getTransitionsForPresentingAnItem(self, org_uid=None):
-        '''Return default transitions to present an item.'''
+        '''Return default transitions to present an item.
+           When the config does not use meetings, there is no 'present'
+           transition, so return the transitions to validate the item.'''
         item_wf_val_levels = self.getItemWFValidationLevels(only_enabled=True)
         transitions = [v['leading_transition'] for v in item_wf_val_levels
                        if v['leading_transition'] != '-']
         # in case items are created "validated", there is no "validate" transition
         if transitions:
             transitions.append('validate')
-        transitions.append('present')
+        if self.is_using_meetings():
+            transitions.append('present')
         if org_uid:
             tool = api.portal.get_tool('portal_plonemeeting')
             tr_suffixes = {v['leading_transition']: v['suffix'] for v in item_wf_val_levels
@@ -6332,8 +6436,11 @@ class MeetingConfig(Container):
     security.declarePublic('get_transitions_to_close_a_meeting')
     def get_transitions_to_close_a_meeting(self):
         """Return the transitions to close a meeting.
-           WF always go from "created" to "closed"."""
+           WF always go from "created" to "closed".
+           When the config does not use meetings, the meeting WF has no state."""
         res = []
+        if not self.is_using_meetings():
+            return res
         meeting_wf = self.getMeetingWorkflow(True)
         state = meeting_wf.states["created"]
         while state.id != "closed":
