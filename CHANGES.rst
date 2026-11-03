@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.mayAskAdviceAgain`` checks that a member of the proposing
+  group may send the item back (``wfConditions().mayCorrect``) when it uses
+  ``waiting_advices_proposing_group_send_back``. A profile may override this
+  check. ``MeetingItem.getCustomAdviceMessageFor`` uses the complete messages
+  ``advice_hidden_during_redaction_help`` and
+  ``advice_hidden_during_redaction_considered_not_given_help``.
+  [duchenean]
+
 - The copy groups batch action proposes only
   ``MeetingConfig.selectable_copy_groups``. It proposed the selectable
   restricted copy groups too, so an item editor could give an early read access

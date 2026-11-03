@@ -2387,6 +2387,48 @@ class testAdvices(PloneMeetingTestCase):
         # but the view is accessible
         self.assertTrue(advice.restrictedTraverse('view')())
 
+    def test_pm_MayAskAdviceAgainChecksBackTransition(self):
+        """With "waiting_advices_proposing_group_send_back", a member of the
+           proposing group may ask an advice again only when he may send
+           the item back."""
+        cfg = self.meetingConfig
+        if not self._check_wfa_available(
+                ['waiting_advices', 'waiting_advices_proposing_group_send_back']):
+            return
+        self._activate_wfas(('waiting_advices', 'waiting_advices_proposing_group_send_back'))
+        proposed_state = self._stateMappingFor('proposed_first_level')
+        waiting_state = '{0}_waiting_advices'.format(proposed_state)
+        cfg.item_advice_states = [waiting_state]
+        cfg.item_advice_edit_states = [waiting_state]
+        cfg.item_advice_view_states = [waiting_state]
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem', optional_advisers=(self.vendors_uid, ))
+        item.update_local_roles()
+        self.proposeItem(item, first_level=True)
+        self.changeUser('pmReviewer1')
+        self._setItemToWaitingAdvices(item, 'wait_advices_from_{0}'.format(proposed_state))
+        self.assertEqual(item.query_state(), waiting_state)
+        self.changeUser('pmReviewer2')
+        advice = self.add_advice(item)
+        self.assertTrue(item.adviceIndex[self.vendors_uid]['advice_editable'])
+        # a member of the proposing group able to send the item back
+        # may ask the advice again
+        self.changeUser(self._userAbleToBackFromWaitingAdvices(waiting_state))
+        self.assertFalse(self.hasPermission(ModifyPortalContent, item))
+        self.assertTrue(item.adapted().mayAskAdviceAgain(advice))
+        # a profile may refuse to send the item back
+        wf_conditions_class = item.wfConditions().__class__
+        original_condition = wf_conditions_class._userIsPGMemberAbleToSendItemBackExtraCondition
+        wf_conditions_class._userIsPGMemberAbleToSendItemBackExtraCondition = \
+            lambda self, proposing_group, destination_state: False
+        try:
+            self.assertFalse(item.wfConditions().mayCorrect(proposed_state))
+            self.assertFalse(item.adapted().mayAskAdviceAgain(advice))
+        finally:
+            wf_conditions_class._userIsPGMemberAbleToSendItemBackExtraCondition = \
+                original_condition
+        self.assertTrue(item.adapted().mayAskAdviceAgain(advice))
+
     def test_pm_ChangeAdviceAskedAgainView(self):
         """Test the view that will change from advice asked_again/back to previous advice."""
         cfg = self.meetingConfig
