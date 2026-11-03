@@ -2965,6 +2965,54 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertTrue(self.hasPermission(View, meeting))
         self.assertFalse(MEETING_REMOVE_MOG_WFA in cfg.wf_adaptations)
 
+    def test_pm_UsingGroupsEditForm(self):
+        """The config edit form enables or disables the MEETING_REMOVE_MOG_WFA
+           WFA when 'using_groups' changes, and updates the meetings access,
+           also when the WFA stays enabled."""
+        cfg = self.meetingConfig
+        self.changeUser('pmManager')
+        meeting = self.create('Meeting')
+        self.changeUser('pmCreator1')
+        self.assertTrue(self.hasPermission(View, meeting))
+
+        def _save(value):
+            self.changeUser('siteadmin')
+            form = cfg.restrictedTraverse('@@edit').form_instance
+            form.update()
+            ILockable(cfg).unlock()
+            fields = list(form.fields.keys())
+            for group in form.groups:
+                fields += list(group.fields.keys())
+            self.assertTrue('using_groups' in fields)
+            form.applyChanges({'using_groups': value})
+            self.changeUser('pmCreator1')
+
+        _save([self.vendors_uid])
+        self.assertTrue(MEETING_REMOVE_MOG_WFA in cfg.wf_adaptations)
+        self.assertFalse(self.hasPermission(View, meeting))
+        # the WFA stays enabled, the meeting access follows using_groups
+        _save([self.vendors_uid, self.developers_uid])
+        self.assertEqual(cfg.wf_adaptations.count(MEETING_REMOVE_MOG_WFA), 1)
+        self.assertTrue(self.hasPermission(View, meeting))
+        _save([self.vendors_uid])
+        self.assertFalse(self.hasPermission(View, meeting))
+        # disable using_groups
+        _save([])
+        self.assertFalse(MEETING_REMOVE_MOG_WFA in cfg.wf_adaptations)
+        self.assertTrue(self.hasPermission(View, meeting))
+
+    def test_pm_UsingGroupsNewConfig(self):
+        """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""
+        self.changeUser('siteadmin')
+        self.assertTrue('MeetingObserverGlobal' in self.meetingConfig.getMeetingWorkflow(
+            True).states['created'].permission_roles[View])
+        new_cfg = self.create('MeetingConfig', using_groups=[self.vendors_uid])
+        self.assertEqual(new_cfg.using_groups, [self.vendors_uid])
+        self.assertTrue(MEETING_REMOVE_MOG_WFA in new_cfg.wf_adaptations)
+        meeting_wf = new_cfg.getMeetingWorkflow(True)
+        self.assertFalse('MeetingObserverGlobal' in
+                         meeting_wf.states['created'].permission_roles[View])
+
     def test_pm_SearchesTALCondition(self):
         """Every 'tal_condition' of MeetingConfig._searchesInfo is a valid
            python expression, and the 'tal_condition' of every DashboardCollection

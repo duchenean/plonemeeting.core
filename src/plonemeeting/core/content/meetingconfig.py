@@ -3515,12 +3515,7 @@ class MeetingConfig(Container):
            The onConfigEdited event enables or disables the MEETING_REMOVE_MOG_WFA
            WFA, and updates the WF role mappings and the local_roles of every meeting.'''
         # make sure we do not get a [''] as value
-        value = [v for v in value if v]
-        stored = self.using_groups or []
-        self.using_groups = value
-        # using_groups changed, the meetings local_roles must be updated
-        if list(stored) != value:
-            self.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
+        self.using_groups = [v for v in value if v]
 
     def _update_meeting_remove_mog_wfa(self):
         '''Enable the MEETING_REMOVE_MOG_WFA WFA when 'using_groups' is defined

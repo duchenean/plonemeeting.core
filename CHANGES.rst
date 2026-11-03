@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``meeting_remove_global_access`` WFA follows ``using_groups`` when the
+  config edit form changes it: ``onConfigEdited`` updates the WF role
+  mappings and the local roles of every meeting when the WFA changes, or when
+  ``using_groups`` changes while the WFA is enabled. ``onConfigInitialized``
+  enables the WFA for a new config that uses ``using_groups``.
+  ``MeetingConfig.setUsingGroups`` only sets the value without empty values.
+  [duchenean]
+
 - The item add and edit forms refuse a category or a classifier whose
   ``using_groups`` does not hold the selected proposing group (from
   ``proposing_group`` or ``proposing_group_with_group_in_charge``, else the

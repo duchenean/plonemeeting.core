@@ -547,6 +547,8 @@ def onConfigInitialized(cfg, event):
     # name and would shadow the OFS property when accessed via aq_acquire.
     cfg.manage_addProperty(MEETING_CONFIG, cfg.id, 'string')
     cfg._pm_mc_id = cfg.id
+    # Enable the MEETING_REMOVE_MOG_WFA WFA when the config uses using_groups
+    cfg._update_meeting_remove_mog_wfa()
     # Register the portal types that are specific to this meeting config.
     cfg.registerPortalTypes()
     # Create the subfolders
@@ -597,9 +599,12 @@ def onConfigEdited(cfg, event):
     # Update title of every member meeting folder
     if _field_may_have_changed(event, 'folder_title'):
         cfg._update_meeting_folders_title()
-    # Enable or disable the MEETING_REMOVE_MOG_WFA WFA before the WFAs are applied
-    if cfg._update_meeting_remove_mog_wfa():
-        cfg.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, True)
+    # Enable or disable the MEETING_REMOVE_MOG_WFA WFA before the WFAs are applied.
+    # The meetings must be updated when this WFA changes,
+    # or when using_groups changes while this WFA is enabled.
+    update_meetings = cfg._update_meeting_remove_mog_wfa() or \
+        (MEETING_REMOVE_MOG_WFA in (cfg.wf_adaptations or ()) and
+         _field_may_have_changed(event, 'using_groups'))
     # Update portal types
     cfg.registerPortalTypes()
     # Update customViewFields defined on DashboardCollections
@@ -611,9 +616,8 @@ def onConfigEdited(cfg, event):
     forceHTMLContentTypeForEmptyRichFields(cfg)
     cfg.adapted().onEdit(isCreated=False)  # Call sub-product code if any
 
-    # Update the meetings when MEETING_REMOVE_MOG_WFA or using_groups changed
-    if cfg.REQUEST.get('need_update_%s' % MEETING_REMOVE_MOG_WFA, False) is True:
-        cfg.REQUEST.set('need_update_%s' % MEETING_REMOVE_MOG_WFA, False)
+    # Update the WF role mappings and the local_roles of every meeting
+    if update_meetings:
         wf = cfg.getMeetingWorkflow(True)
         catalog = api.portal.get_tool('portal_catalog')
         brains = catalog.unrestrictedSearchResults(
