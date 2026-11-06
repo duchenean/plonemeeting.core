@@ -7,6 +7,9 @@
 
 from __future__ import absolute_import, print_function
 
+from imio.history.interfaces import IImioHistory
+from plone.app.textfield.value import RichTextValue
+from plone.dexterity.events import EditCancelledEvent
 from plone.dexterity.interfaces import IDexterityFTI
 from plonemeeting.core.browser.meetingitem import _FIELD_VISIBILITY
 from plonemeeting.core.browser.meetingitem import MeetingItemAddForm
@@ -14,7 +17,9 @@ from plonemeeting.core.browser.meetingitem import MeetingItemEditForm
 from plonemeeting.core.config import WriteDecision
 from plonemeeting.core.config import WriteInternalNotes
 from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
+from zope.component import getAdapter
 from zope.component import getUtility
+from zope.event import notify
 from zope.i18n import translate
 
 import unittest
@@ -211,6 +216,58 @@ class testForms(PloneMeetingTestCase):
         form.ti = getUtility(IDexterityFTI, name=portal_type)
         form.update()
         self.assertEqual(self._using_groups_errors(form, 'category'), [])
+
+    def test_pm_EditForm_save_updates_local_roles_and_history(self):
+        '''Saving the edit form updates the local roles of the item and adds
+           the changed historized fields to the data changes history.'''
+        cfg = self.meetingConfig
+        cfg.historized_item_attributes = ('description', )
+        cfg.record_item_history_states = (self._stateMappingFor('itemcreated'), )
+        self._addPrincipalToGroup('pmCreator1', self.vendors_creators)
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem', description='<p>Old description</p>')
+        self.assertIn(self.developers_creators, item.__ac_local_roles__)
+        form = self._make_form(MeetingItemEditForm, item)
+        form.applyChanges({
+            'proposing_group': self.vendors_uid,
+            'description': RichTextValue(u'<p>New description</p>', 'text/html', 'text/x-html-safe')})
+        self.assertEqual(item.getProposingGroup(), self.vendors_uid)
+        self.assertIn(self.vendors_creators, item.__ac_local_roles__)
+        self.assertNotIn(self.developers_creators, item.__ac_local_roles__)
+        datachanges = getAdapter(item, IImioHistory, 'data_changes').getHistory()
+        self.assertEqual(len(datachanges), 1)
+        self.assertIn('description', datachanges[0]['changes'])
+
+    def test_pm_EditForm_first_save_of_item_from_template(self):
+        '''The first save of an item created from an item template completes
+           its creation. Cancelling a later edit keeps the item.'''
+        self.changeUser('pmCreator1')
+        folder = self.getMeetingFolder()
+        view = folder.restrictedTraverse('createitemfromtemplate')
+        template = self.meetingConfig.getItemTemplates(filtered=True)[0].getObject()
+        item = view.createItemFromTemplate(template.UID())
+        self.assertTrue(item.checkCreationFlag())
+        form = self._make_form(MeetingItemEditForm, item)
+        form.applyChanges({})
+        self.assertFalse(item.checkCreationFlag())
+        item_id = item.getId()
+        notify(EditCancelledEvent(item))
+        self.assertIn(item_id, folder.objectIds())
+
+    def test_pm_AddForm_add_completes_creation(self):
+        '''An item template added with the add form is not in creation anymore
+           and the form goes to the new item.'''
+        self.changeUser('siteadmin')
+        cfg = self.meetingConfig
+        portal_type = cfg.getItemTypeName(configType='MeetingItemTemplate')
+        form = MeetingItemAddForm(cfg.itemtemplates, self.request)
+        form.portal_type = portal_type
+        form.ti = getUtility(IDexterityFTI, name=portal_type)
+        form.update()
+        obj = form.createAndAdd({})
+        template = cfg.itemtemplates._getOb(obj.getId())
+        self.assertFalse(template.checkCreationFlag())
+        self.assertTrue(form.nextURL().startswith(template.absolute_url()))
 
     def test_pm_FieldVisibilityTable_covers_all_AT_conditions(self):
         """Every field declared with an 'AT condition:' comment in

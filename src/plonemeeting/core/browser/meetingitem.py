@@ -18,11 +18,14 @@ from plone import api
 from plone.dexterity.browser.add import DefaultAddForm
 from plone.dexterity.browser.add import DefaultAddView
 from plone.dexterity.browser.edit import DefaultEditForm
+from plone.dexterity.interfaces import IDexterityFTI
+from plone.locking.interfaces import ILockable
 from plonemeeting.core.content.meetingitem import proposing_group_from_value
 from plonemeeting.core.content.meetingitem import validate_using_groups
 from plonemeeting.core.interfaces import IMeetingItem
 from z3c.form.interfaces import IErrorViewSnippet
 from zope.component import getMultiAdapter
+from zope.component import getUtility
 from zope.interface import Invalid
 
 
@@ -344,12 +347,35 @@ class MeetingItemEditForm(MeetingItemFormMixin, DefaultEditForm):
         super(MeetingItemEditForm, self).updateFields()
         self._apply_field_visibility()
 
+    def applyChanges(self, data):
+        '''Run the item bookkeeping before and after the save.
+           The save can rename the item, and a locked item cannot get a new id.
+           Thus release the lock of the current user before the save.'''
+        lockable = ILockable(self.context, None)
+        if lockable is not None and lockable.locked() and lockable.can_safely_unlock():
+            lockable.unlock()
+        self.context._before_form_save()
+        changes = super(MeetingItemEditForm, self).applyChanges(data)
+        self.context._after_form_save()
+        return changes
+
 
 class MeetingItemAddForm(MeetingItemFormMixin, DefaultAddForm):
 
     def updateFields(self):
         super(MeetingItemAddForm, self).updateFields()
         self._apply_field_visibility()
+
+    def add(self, object):
+        '''Complete the creation of the new item. The item can get a new id,
+           so the next URL is calculated again.'''
+        super(MeetingItemAddForm, self).add(object)
+        item = self.container._getOb(object.getId())
+        item._after_form_save()
+        fti = getUtility(IDexterityFTI, name=self.portal_type)
+        self.immediate_view = item.absolute_url()
+        if fti.immediate_view:
+            self.immediate_view = '/'.join([self.immediate_view, fti.immediate_view])
 
 
 class MeetingItemAddView(DefaultAddView):

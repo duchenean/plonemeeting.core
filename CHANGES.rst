@@ -5,6 +5,18 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item edit form runs the item bookkeeping of a save: it updates the
+  local roles, the groups in charge and the committees, and adds the changed
+  historized fields to the data changes history. The first save of an item
+  created from an item template completes its creation, so cancelling a
+  later edit does not delete the item anymore. The add form completes the
+  creation of an item added with the form. ``MeetingItem.processForm`` uses
+  the new helpers ``_before_form_save`` and ``_after_form_save``, and
+  remembers the historized values before it applies the new values. The edit
+  form releases the lock of the current user before the save, because the
+  save can rename the item.
+  [duchenean]
+
 - The ``meeting_remove_global_access`` WFA follows ``using_groups`` when the
   config edit form changes it: ``onConfigEdited`` updates the WF role
   mappings and the local roles of every meeting when the WFA changes, or when

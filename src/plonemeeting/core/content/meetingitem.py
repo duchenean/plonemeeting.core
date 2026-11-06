@@ -7408,16 +7408,22 @@ class MeetingItem(Container):
     security.declareProtected(ModifyPortalContent, 'processForm')
 
     def processForm(self, data=1, metadata=0, REQUEST=None, values=None):
-        '''Pre-save bookkeeping that AT used to run inside processForm.
-
-        The AT delegate to BaseFolder.processForm has no DX equivalent —
-        z3c.form drives the form lifecycle and IObjectModifiedEvent is
-        responsible for post-save reactions. The bookkeeping below remains
-        callable from tests / programmatic flows that mirror the AT API.
-        '''
-        # Apply values from the request form (AT-compat).
+        '''Save the values of the request form and of p_values on the item,
+           with the same bookkeeping as the DX add and edit forms.
+           Tests and programmatic flows that use the AT API call it.'''
         from plonemeeting.core.content.meetingconfig import _at_to_dx
         schema = get_dx_schema(self)
+        # Remap AT camelCase attributes to DX snake_case.
+        for attr in list(vars(self)):
+            dx_name = _at_to_dx(attr)
+            if dx_name != attr and dx_name in schema:
+                value = getattr(self, attr)
+                setattr(self, dx_name, value)
+                try:
+                    delattr(self, attr)
+                except AttributeError:
+                    pass
+        self._before_form_save()
         form_data = {}
         if hasattr(self, 'REQUEST'):
             form_data = dict(self.REQUEST.form)
@@ -7431,26 +7437,24 @@ class MeetingItem(Container):
                 setattr(self, dx_name, val)
             elif dx_name != key:
                 logger.info("processForm: key=%r dx_name=%r NOT in schema", key, dx_name)
-        # Remap AT camelCase attributes to DX snake_case.
-        for attr in list(vars(self)):
-            dx_name = _at_to_dx(attr)
-            if dx_name != attr and dx_name in schema:
-                value = getattr(self, attr)
-                setattr(self, dx_name, value)
-                try:
-                    delattr(self, attr)
-                except AttributeError:
-                    pass
-        is_creation = self.checkCreationFlag()
+        self._after_form_save()
+
+    def _before_form_save(self):
+        '''Call this before a form writes new values on the item.
+           Remember the historized values for the data changes history.'''
         if not self.isTemporary():
-            # Remember previous data if historization is enabled.
             self._v_previousData = rememberPreviousData(self)
-            # Historize advice that were still not, this way we ensure that
-            # given advices are historized with right item data
+            # Historize the given advices with the item data before the change.
             if hasattr(self, 'adviceIndex'):
                 self._historizeAdvicesOnItemEdit()
-        # unmark deferred SearchableText reindexing
+        # The save reindexes SearchableText, a deferred reindex is not necessary.
         setattr(self, REINDEX_NEEDED_MARKER, False)
+
+    def _after_form_save(self):
+        '''Call this after a form wrote new values on the item.
+           Complete the creation of a new item, else update the local roles,
+           the groups in charge, the committees and the history.'''
+        is_creation = self.checkCreationFlag()
         self._at_creation_flag = False
         if is_creation:
             self._at_post_create()
