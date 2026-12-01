@@ -2097,9 +2097,10 @@ class MeetingItem(Container):
 
     security.declarePrivate('validate_category')
 
-    def validate_category(self, value):
+    def validate_category(self, value, data=None):
         '''Checks that, if we use categories, a category is specified.
-           The category will not be validated when editing an item template.'''
+           The category will not be validated when editing an item template.
+           p_data holds the values of the form to save.'''
 
         # bypass for itemtemplates
         if self.isDefinedInTool(item_type='itemtemplate'):
@@ -2112,16 +2113,16 @@ class MeetingItem(Container):
             if value not in cfg.categories.objectIds():
                 return translate('category_required', domain='PloneMeeting', context=self.REQUEST)
             return self._validate_using_groups(
-                cfg.categories[value], 'category_not_available_for_proposing_group')
+                cfg.categories[value], 'category_not_available_for_proposing_group', data)
 
-    def _validate_using_groups(self, category, msgid):
+    def _validate_using_groups(self, category, msgid, data=None):
         '''Check that the proposing group may use p_category (a category or
-           a classifier). The proposing group comes from the edit form in the
-           request, else from the item.'''
+           a classifier). The proposing group comes from p_data, the values
+           of the form to save, else from the item.'''
+        data = data or {}
         proposing_group_uid = \
-            proposing_group_from_value(self.REQUEST.get('form.widgets.proposing_group')) or \
-            proposing_group_from_value(
-                self.REQUEST.get('form.widgets.proposing_group_with_group_in_charge')) or \
+            proposing_group_from_value(data.get('proposing_group')) or \
+            proposing_group_from_value(data.get('proposing_group_with_group_in_charge')) or \
             self.getProposingGroup()
         return validate_using_groups(category, proposing_group_uid, msgid, self.REQUEST)
 
@@ -2138,9 +2139,10 @@ class MeetingItem(Container):
 
     security.declarePrivate('validate_classifier')
 
-    def validate_classifier(self, value):
+    def validate_classifier(self, value, data=None):
         '''Checks that, if we use classifiers, a classifier is specified.
-           The classifier will not be validated when editing an item template.'''
+           The classifier will not be validated when editing an item template.
+           p_data holds the values of the form to save.'''
 
         # bypass for itemtemplates
         if self.isDefinedInTool(item_type='itemtemplate'):
@@ -2153,7 +2155,7 @@ class MeetingItem(Container):
             if value not in cfg.classifiers.objectIds():
                 return translate('classifier_required', domain='PloneMeeting', context=self.REQUEST)
             return self._validate_using_groups(
-                cfg.classifiers[value], 'classifier_not_available_for_proposing_group')
+                cfg.classifiers[value], 'classifier_not_available_for_proposing_group', data)
 
     security.declarePrivate('validate_groupsInCharge')
 
@@ -8483,6 +8485,25 @@ class ProposingGroupWithGroupInChargeValidator(ItemFieldValidator):
 validator.WidgetValidatorDiscriminators(
     ProposingGroupWithGroupInChargeValidator,
     field=IMeetingItem['proposing_group_with_group_in_charge'])
+
+
+class CategoryValidator(ItemFieldValidator):
+    method_name = 'validate_category'
+    # The result depends on the proposing group.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    CategoryValidator, field=IMeetingItem['category'])
+
+
+class ClassifierValidator(CategoryValidator):
+    method_name = 'validate_classifier'
+
+
+validator.WidgetValidatorDiscriminators(
+    ClassifierValidator, field=IMeetingItem['classifier'])
 
 
 class GroupsInChargeValidator(ItemFieldValidator):

@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item add form and the item edit form refuse an item without category or
+  without classifier when the config uses them: the field validators of
+  ``category`` and ``classifier`` call ``MeetingItem.validate_category`` and
+  ``MeetingItem.validate_classifier``. These validators also do the
+  ``using_groups`` check of the proposing group, so ``MeetingItemFormMixin``
+  does not do it. They check a category that did not change, because the
+  proposing group can change. The two methods have an optional parameter
+  ``data`` for the values of the form to save and do not read the request.
+  [duchenean]
+
 - The item add form and the item edit form refuse an item without value for
   ``proposing_group_with_group_in_charge`` or without group in charge, when
   the config uses these fields

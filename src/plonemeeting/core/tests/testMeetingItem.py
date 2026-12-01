@@ -4618,16 +4618,16 @@ class testMeetingItem(PloneMeetingTestCase):
         # proposing group not in using_groups, does not validate
         category.using_groups = (self.vendors_uid, )
         self.assertEqual(item.validate_category(category.getId()), msg)
-        # the proposing group of the edit form in the REQUEST is used
-        self.request.set('form.widgets.proposing_group', [self.vendors_uid])
-        self.assertFalse(item.validate_category(category.getId()))
-        self.request.set('form.widgets.proposing_group', [self.developers_uid])
-        self.assertEqual(item.validate_category(category.getId()), msg)
-        self.request.set('form.widgets.proposing_group', None)
-        self.request.set('form.widgets.proposing_group_with_group_in_charge',
-                         ['{0}__groupincharge__{1}'.format(self.vendors_uid, self.developers_uid)])
-        self.assertFalse(item.validate_category(category.getId()))
-        self.request.set('form.widgets.proposing_group_with_group_in_charge', None)
+        # the proposing group of the form to save is used
+        self.assertFalse(item.validate_category(
+            category.getId(), data={'proposing_group': self.vendors_uid}))
+        self.assertEqual(item.validate_category(
+            category.getId(), data={'proposing_group': self.developers_uid}), msg)
+        self.assertFalse(item.validate_category(
+            category.getId(),
+            data={'proposing_group': None,
+                  'proposing_group_with_group_in_charge':
+                  '{0}__groupincharge__{1}'.format(self.vendors_uid, self.developers_uid)}))
         # not checked for a real Manager
         self.changeUser('admin')
         self.assertFalse(item.validate_category(category.getId()))
@@ -4654,12 +4654,11 @@ class testMeetingItem(PloneMeetingTestCase):
         # proposing group not in using_groups, does not validate
         classifier.using_groups = (self.vendors_uid, )
         self.assertEqual(item.validate_classifier(classifier.getId()), msg)
-        # the proposing group of the edit form in the REQUEST is used
-        self.request.set('form.widgets.proposing_group', [self.vendors_uid])
-        self.assertFalse(item.validate_classifier(classifier.getId()))
-        self.request.set('form.widgets.proposing_group', [self.developers_uid])
-        self.assertEqual(item.validate_classifier(classifier.getId()), msg)
-        self.request.set('form.widgets.proposing_group', None)
+        # the proposing group of the form to save is used
+        self.assertFalse(item.validate_classifier(
+            classifier.getId(), data={'proposing_group': self.vendors_uid}))
+        self.assertEqual(item.validate_classifier(
+            classifier.getId(), data={'proposing_group': self.developers_uid}), msg)
         # not checked for a real Manager
         self.changeUser('admin')
         self.assertFalse(item.validate_classifier(classifier.getId()))

@@ -20,13 +20,8 @@ from plone.dexterity.browser.add import DefaultAddView
 from plone.dexterity.browser.edit import DefaultEditForm
 from plone.dexterity.interfaces import IDexterityFTI
 from plone.locking.interfaces import ILockable
-from plonemeeting.core.content.meetingitem import proposing_group_from_value
-from plonemeeting.core.content.meetingitem import validate_using_groups
 from plonemeeting.core.interfaces import IMeetingItem
-from z3c.form.interfaces import IErrorViewSnippet
-from zope.component import getMultiAdapter
 from zope.component import getUtility
-from zope.interface import Invalid
 
 
 # Port of the AT widget ``condition=`` expressions that lived on the legacy
@@ -246,72 +241,7 @@ class MeetingItemFormMixin(object):
     omits any field whose entry in ``_FIELD_VISIBILITY`` returns False. Fields
     not in the table (item_number, item_reference, description, decision)
     are unconditional and always render.
-
-    The forms also refuse a category or a classifier that the selected
-    proposing group may not use (``using_groups``).
     """
-
-    # (field name, config folder id, error msgid)
-    _using_groups_fields = (
-        ('category', 'categories', 'category_not_available_for_proposing_group'),
-        ('classifier', 'classifiers', 'classifier_not_available_for_proposing_group'))
-
-    def _is_item_template(self):
-        if IMeetingItem.providedBy(self.context):
-            return self.context.isDefinedInTool(item_type='itemtemplate')
-        return (getattr(self, 'portal_type', None) or '').startswith('MeetingItemTemplate')
-
-    def _proposing_group_uid(self, data):
-        '''The proposing group of the form data, else the one of the item.'''
-        proposing_group_uid = \
-            proposing_group_from_value(data.get('proposing_group')) or \
-            proposing_group_from_value(data.get('proposing_group_with_group_in_charge'))
-        if not proposing_group_uid and IMeetingItem.providedBy(self.context):
-            proposing_group_uid = self.context.getProposingGroup()
-        return proposing_group_uid
-
-    def _find_widget(self, field_name):
-        '''Return the form or group that holds the widget of p_field_name, and the widget.'''
-        for form in [self] + list(getattr(self, 'groups', []) or []):
-            if field_name in form.widgets:
-                return form, form.widgets[field_name]
-        return None, None
-
-    def _validate_using_groups(self, data, setErrors=True):
-        '''Return the errors of the category and the classifier that the
-           proposing group may not use. An item template is not checked.'''
-        if self._is_item_template():
-            return ()
-        tool = api.portal.get_tool('portal_plonemeeting')
-        cfg = tool.getMeetingConfig(self.context)
-        if cfg is None:
-            return ()
-        proposing_group_uid = self._proposing_group_uid(data)
-        errors = ()
-        for field_name, folder_id, msgid in self._using_groups_fields:
-            value = data.get(field_name)
-            folder = getattr(cfg, folder_id, None)
-            if not value or folder is None or value not in folder.objectIds():
-                continue
-            msg = validate_using_groups(folder[value], proposing_group_uid, msgid, self.request)
-            form, widget = self._find_widget(field_name)
-            if not msg or widget is None:
-                continue
-            snippet = getMultiAdapter(
-                (Invalid(msg), self.request, widget, widget.field, form, self.context),
-                IErrorViewSnippet)
-            snippet.update()
-            if setErrors:
-                widget.error = snippet
-            errors += (snippet, )
-        return errors
-
-    def extractData(self, setErrors=True):
-        data, errors = super(MeetingItemFormMixin, self).extractData(setErrors=setErrors)
-        using_groups_errors = self._validate_using_groups(data, setErrors=setErrors)
-        if using_groups_errors:
-            errors = tuple(errors or ()) + using_groups_errors
-        return data, errors
 
     def _compute_hidden_fields(self):
         tool = api.portal.get_tool('portal_plonemeeting')

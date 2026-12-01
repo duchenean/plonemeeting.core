@@ -297,6 +297,85 @@ class testForms(PloneMeetingTestCase):
         self.assertEqual(self._field_errors(form, 'groups_in_charge'), [])
         self.assertEqual(self._field_errors(form, 'proposing_group'), [])
 
+    def test_pm_Forms_category_and_classifier_required(self):
+        '''The add form and the edit form refuse an item without category or
+           without classifier when the config uses them.'''
+        cfg = self.meetingConfig
+        self._enableField(['category', 'classifier'])
+        category_msg = translate('category_required', domain='PloneMeeting', context=self.request)
+        classifier_msg = translate('classifier_required', domain='PloneMeeting', context=self.request)
+        self.changeUser('pmCreator1')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        self.request.form['form.widgets.category'] = ['--NOVALUE--']
+        self.request.form['form.widgets.classifier'] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._field_errors(form, 'classifier'), [classifier_msg])
+        self.request.form['form.widgets.category'] = ['development']
+        self.request.form['form.widgets.classifier'] = ['classifier1']
+        self.assertEqual(self._field_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'classifier'), [])
+        # edit form
+        item = self.create('MeetingItem')
+        form = self._make_form(MeetingItemEditForm, item)
+        self.request.form['form.widgets.category'] = ['--NOVALUE--']
+        self.request.form['form.widgets.classifier'] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._field_errors(form, 'classifier'), [classifier_msg])
+        self.request.form['form.widgets.category'] = ['development']
+        self.request.form['form.widgets.classifier'] = ['classifier1']
+        self.assertEqual(self._field_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'classifier'), [])
+        # an item template is not checked
+        self.changeUser('siteadmin')
+        portal_type = cfg.getItemTypeName(configType='MeetingItemTemplate')
+        form = MeetingItemAddForm(cfg.itemtemplates, self.request)
+        form.portal_type = portal_type
+        form.ti = getUtility(IDexterityFTI, name=portal_type)
+        form.update()
+        self.request.form['form.widgets.category'] = ['--NOVALUE--']
+        self.request.form['form.widgets.classifier'] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'classifier'), [])
+
+    def test_pm_EditForm_category_checked_when_only_proposing_group_changes(self):
+        '''The edit form refuses the category of the item when the new
+           proposing group may not use it. The category did not change.'''
+        cfg = self.meetingConfig
+        self._enableField('category')
+        self._addPrincipalToGroup('pmCreator1', self.vendors_creators)
+        category = cfg.categories.development
+        category.using_groups = [self.developers_uid]
+        msg = translate('category_not_available_for_proposing_group',
+                        domain='PloneMeeting',
+                        context=self.request)
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem', category='development')
+        self.assertEqual(item.category, 'development')
+        self.assertEqual(item.getProposingGroup(), self.developers_uid)
+        form = self._make_form(MeetingItemEditForm, item)
+        self.request.form['form.widgets.category'] = ['development']
+        self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
+        self.assertEqual(self._field_errors(form, 'category'), [])
+        self.request.form['form.widgets.proposing_group'] = [self.vendors_uid]
+        self.assertEqual(self._field_errors(form, 'category'), [msg])
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [])
+
+    def test_pm_Forms_category_not_checked_when_not_used(self):
+        '''The forms do not check a field that the config does not use:
+           the field is not in the form.'''
+        self._enableField('category', enable=False)
+        self.changeUser('pmCreator1')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        self.assertNotIn('category', self._visible_field_names(form))
+        self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
+        self.request.form['form.widgets.category'] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [])
+        item = self.create('MeetingItem')
+        form = self._make_form(MeetingItemEditForm, item)
+        self.assertNotIn('category', self._visible_field_names(form))
+        self.assertEqual(self._field_errors(form, 'category'), [])
+
     def test_pm_EditForm_save_updates_local_roles_and_history(self):
         '''Saving the edit form updates the local roles of the item and adds
            the changed historized fields to the data changes history.'''
