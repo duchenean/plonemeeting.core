@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item add form and the item edit form refuse an item without value for
+  ``proposing_group_with_group_in_charge`` or without group in charge, when
+  the config uses these fields
+  (``MeetingItem.validate_proposingGroupWithGroupInCharge`` and
+  ``MeetingItem.validate_groupsInCharge``). An item template is not checked.
+  [duchenean]
+
 - The item add form and the item edit form refuse an item without proposing
   group: they call ``MeetingItem.validate_proposingGroup``. A z3c.form field
   validator calls the ``validate_*`` method of the item for the value of its

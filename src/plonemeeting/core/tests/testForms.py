@@ -237,6 +237,66 @@ class testForms(PloneMeetingTestCase):
         self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
         self.assertEqual(self._field_errors(form, 'proposing_group'), [])
 
+    def test_pm_Forms_proposing_group_with_group_in_charge_required(self):
+        '''The add form and the edit form refuse an item without value for
+           'proposing_group_with_group_in_charge' when the config uses it.'''
+        self._enableField('proposing_group_with_group_in_charge')
+        self.developers.groups_in_charge = (self.vendors_uid, )
+        msg = translate('proposing_group_with_group_in_charge_required',
+                        domain='PloneMeeting',
+                        context=self.request)
+        name = 'proposing_group_with_group_in_charge'
+        value = '{0}__groupincharge__{1}'.format(self.developers_uid, self.vendors_uid)
+        self.changeUser('pmCreator1')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        # the field 'proposing_group' is not in the form
+        self.assertNotIn('proposing_group', self._visible_field_names(form))
+        self.request.form['form.widgets.' + name] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, name), [msg])
+        self.request.form['form.widgets.' + name] = [value]
+        self.assertEqual(self._field_errors(form, name), [])
+        # edit form
+        item = self.create('MeetingItem')
+        form = self._make_form(MeetingItemEditForm, item)
+        self.request.form['form.widgets.' + name] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, name), [msg])
+        self.request.form['form.widgets.' + name] = [value]
+        self.assertEqual(self._field_errors(form, name), [])
+
+    def test_pm_Forms_groups_in_charge_required(self):
+        '''The add form and the edit form refuse an item without group in charge
+           when the config uses 'groups_in_charge'.'''
+        cfg = self.meetingConfig
+        self._enableField('groups_in_charge')
+        cfg.setOrderedGroupsInCharge((self.vendors_uid, ))
+        msg = translate('groupsInCharge_required', domain='PloneMeeting', context=self.request)
+        self.changeUser('pmCreator1')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        self.request.form['form.widgets.groups_in_charge-empty-marker'] = '1'
+        self.assertEqual(self._field_errors(form, 'groups_in_charge'), [msg])
+        self.request.form['form.widgets.groups_in_charge'] = [self.vendors_uid]
+        self.assertEqual(self._field_errors(form, 'groups_in_charge'), [])
+        # edit form, the widget is not in the request
+        del self.request.form['form.widgets.groups_in_charge']
+        del self.request.form['form.widgets.groups_in_charge-empty-marker']
+        item = self.create('MeetingItem')
+        form = self._make_form(MeetingItemEditForm, item)
+        self.assertEqual(self._field_errors(form, 'groups_in_charge'), [msg])
+        self.request.form['form.widgets.groups_in_charge'] = [self.vendors_uid]
+        self.assertEqual(self._field_errors(form, 'groups_in_charge'), [])
+        # an item template is not checked
+        self.changeUser('siteadmin')
+        del self.request.form['form.widgets.groups_in_charge']
+        portal_type = cfg.getItemTypeName(configType='MeetingItemTemplate')
+        form = MeetingItemAddForm(cfg.itemtemplates, self.request)
+        form.portal_type = portal_type
+        form.ti = getUtility(IDexterityFTI, name=portal_type)
+        form.update()
+        self.request.form['form.widgets.proposing_group'] = ['--NOVALUE--']
+        self.request.form['form.widgets.groups_in_charge-empty-marker'] = '1'
+        self.assertEqual(self._field_errors(form, 'groups_in_charge'), [])
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [])
+
     def test_pm_EditForm_save_updates_local_roles_and_history(self):
         '''Saving the edit form updates the local roles of the item and adds
            the changed historized fields to the data changes history.'''

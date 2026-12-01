@@ -8474,3 +8474,20 @@ class ProposingGroupValidator(ItemFieldValidator):
 
 validator.WidgetValidatorDiscriminators(
     ProposingGroupValidator, field=IMeetingItem['proposing_group'])
+
+
+class ProposingGroupWithGroupInChargeValidator(ItemFieldValidator):
+    method_name = 'validate_proposingGroupWithGroupInCharge'
+
+
+validator.WidgetValidatorDiscriminators(
+    ProposingGroupWithGroupInChargeValidator,
+    field=IMeetingItem['proposing_group_with_group_in_charge'])
+
+
+class GroupsInChargeValidator(ItemFieldValidator):
+    method_name = 'validate_groupsInCharge'
+
+
+validator.WidgetValidatorDiscriminators(
+    GroupsInChargeValidator, field=IMeetingItem['groups_in_charge'])

@@ -281,6 +281,8 @@
 
   <!-- Field validators of the item add form and of the item edit form -->
   <adapter factory=".content.meetingitem.ProposingGroupValidator" />
+  <adapter factory=".content.meetingitem.ProposingGroupWithGroupInChargeValidator" />
+  <adapter factory=".content.meetingitem.GroupsInChargeValidator" />
 
 
   <!-- IContentDeletable adapter override for PloneMeeting -->
