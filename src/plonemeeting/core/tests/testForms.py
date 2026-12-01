@@ -142,7 +142,7 @@ class testForms(PloneMeetingTestCase):
         self.assertIn('motivation', visible)
         self.assertNotIn('internal_notes', visible)
 
-    def _using_groups_errors(self, form, field_name):
+    def _field_errors(self, form, field_name):
         '''Messages of the errors of p_field_name after extracting the form data.'''
         errors = form.extractData()[1] or ()
         return [error.error.args[0] for error in errors
@@ -171,20 +171,20 @@ class testForms(PloneMeetingTestCase):
         self.request.form['form.widgets.category'] = [category.getId()]
         self.request.form['form.widgets.classifier'] = [classifier.getId()]
         # the proposing group of the item may not use them
-        self.assertEqual(self._using_groups_errors(form, 'category'), [category_msg])
-        self.assertEqual(self._using_groups_errors(form, 'classifier'), [classifier_msg])
+        self.assertEqual(self._field_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._field_errors(form, 'classifier'), [classifier_msg])
         self.assertTrue(form.widgets['category'].error)
         # the proposing group selected in the form may use them
         self.request.form['form.widgets.proposing_group'] = [self.vendors_uid]
-        self.assertEqual(self._using_groups_errors(form, 'category'), [])
-        self.assertEqual(self._using_groups_errors(form, 'classifier'), [])
+        self.assertEqual(self._field_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'classifier'), [])
         # categories usable by the proposing group selected in the form
         category.using_groups = [self.developers_uid]
         classifier.using_groups = []
-        self.assertEqual(self._using_groups_errors(form, 'category'), [category_msg])
-        self.assertEqual(self._using_groups_errors(form, 'classifier'), [])
+        self.assertEqual(self._field_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._field_errors(form, 'classifier'), [])
         self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
-        self.assertEqual(self._using_groups_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'category'), [])
 
     def test_pm_AddForm_category_using_groups_with_group_in_charge(self):
         '''The add form reads the proposing group of
@@ -204,9 +204,9 @@ class testForms(PloneMeetingTestCase):
         self.request.form['form.widgets.category'] = [category.getId()]
         self.request.form['form.widgets.proposing_group_with_group_in_charge'] = [
             '{0}__groupincharge__{1}'.format(self.developers_uid, self.vendors_uid)]
-        self.assertEqual(self._using_groups_errors(form, 'category'), [category_msg])
+        self.assertEqual(self._field_errors(form, 'category'), [category_msg])
         category.using_groups = [self.developers_uid]
-        self.assertEqual(self._using_groups_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'category'), [])
         # an item template is not checked
         self.changeUser('siteadmin')
         category.using_groups = [self.vendors_uid]
@@ -215,7 +215,27 @@ class testForms(PloneMeetingTestCase):
         form.portal_type = portal_type
         form.ti = getUtility(IDexterityFTI, name=portal_type)
         form.update()
-        self.assertEqual(self._using_groups_errors(form, 'category'), [])
+        self.assertEqual(self._field_errors(form, 'category'), [])
+
+    def test_pm_Forms_proposing_group_required(self):
+        '''The add form and the edit form refuse an item without proposing group.'''
+        msg = translate('proposing_group_required', domain='PloneMeeting', context=self.request)
+        self.changeUser('pmCreator1')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        self.request.form['form.widgets.proposing_group'] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [msg])
+        self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [])
+        # the user can only select a group for which he is a creator
+        self.request.form['form.widgets.proposing_group'] = [self.vendors_uid]
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [msg])
+        # edit form
+        item = self.create('MeetingItem')
+        form = self._make_form(MeetingItemEditForm, item)
+        self.request.form['form.widgets.proposing_group'] = ['--NOVALUE--']
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [msg])
+        self.request.form['form.widgets.proposing_group'] = [self.developers_uid]
+        self.assertEqual(self._field_errors(form, 'proposing_group'), [])
 
     def test_pm_EditForm_save_updates_local_roles_and_history(self):
         '''Saving the edit form updates the local roles of the item and adds

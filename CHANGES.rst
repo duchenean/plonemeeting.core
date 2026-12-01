@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item add form and the item edit form refuse an item without proposing
+  group: they call ``MeetingItem.validate_proposingGroup``. A z3c.form field
+  validator calls the ``validate_*`` method of the item for the value of its
+  field (``validators.MethodFieldValidator``, one subclass for each field,
+  registered in ZCML). The edit form checks the item. The add form checks a
+  new item that is not stored. A value that did not change is not checked,
+  except an empty value.
+  [duchenean]
+
 - The item edit form runs the item bookkeeping of a save: it updates the
   local roles, the groups in charge and the committees, and adds the changed
   historized fields to the data changes history. The first save of an item

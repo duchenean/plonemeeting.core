@@ -10,6 +10,7 @@ from collective.contact.plonegroup.utils import get_plone_group_id
 from datetime import date
 from DateTime import DateTime
 from plone import api
+from plone.dexterity.utils import createContent
 from Products.CMFPlone.utils import safe_unicode
 from plonemeeting.core.config import PMMessageFactory as _
 from plonemeeting.core.indexes import REAL_ORG_UID_PATTERN
@@ -19,13 +20,18 @@ try:
     from Products.validation.interfaces.IValidator import IValidator
 except ImportError:
     from zope.interface import Interface as IValidator
+from z3c.form import util
 from z3c.form import validator
+from z3c.form.interfaces import IDataConverter
+from z3c.form.interfaces import INPUT_MODE
+from z3c.form.interfaces import NO_VALUE
 from zope.component import getGlobalSiteManager
 from zope.component import provideAdapter
 from zope.component.hooks import getSite
 from zope.i18n import translate
 from zope.interface import implementer
 from zope.interface import Invalid
+from zope.schema.interfaces import ICollection
 
 
 __author__ = """Gaetan DELANNAY <gaetan.delannay@geezteem.com>, Gauthier BASTIEN
@@ -124,6 +130,96 @@ class ATCertifiedSignaturesValidator:
     def __call__(self, value, *args, **kwargs):
         """ """
         return _validate_certified_signatures(value)
+
+
+# Validation of a field with a method of the content ---------------------------
+# The id of the content that an add form checks. This content is not stored.
+NEW_CONTENT_ID = 'new-content'
+
+
+class FormData(object):
+    """The values of the form that the user saves."""
+
+    def __init__(self, view):
+        # The view of a field in a fieldset is a group of the form.
+        form = getattr(view, 'parentForm', view)
+        self.forms = [form] + list(getattr(form, 'groups', None) or [])
+
+    def get(self, name, default=None):
+        """Return the value of the field p_name in the form.
+           Return p_default when the form does not edit this field."""
+        for form in self.forms:
+            widget = form.widgets.get(name)
+            if widget is None or widget.mode != INPUT_MODE:
+                continue
+            raw = widget.extract()
+            if raw is NO_VALUE:
+                return widget.field.missing_value
+            return IDataConverter(widget).toFieldValue(raw)
+        return default
+
+
+class MethodFieldValidator(validator.SimpleFieldValidator):
+    """Check the value of a field with a method of the content.
+
+    z3c.form needs one subclass for each field. Set the field of a subclass
+    with 'WidgetValidatorDiscriminators', and register the subclass in ZCML.
+    The method returns an error message when it refuses the value.
+    On an edit form, the method of the content is called.
+    On an add form, the method of a new content is called.
+    The new content is in the container, but it is not stored."""
+
+    # The name of the method.
+    method_name = None
+    # True when the result depends on other fields of the form.
+    # Then the value is checked also when it did not change.
+    always = False
+    # True when the method accepts the values of the form as 'data'.
+    with_data = False
+    # False when the method can only check a stored content.
+    on_add = True
+    # The error message to show when the method returns True.
+    message = None
+
+    def validate(self, value, force=False):
+        super(MethodFieldValidator, self).validate(value, force)
+        # An empty value is always checked, a method can require a value.
+        if not (force or self.always or not value or
+                util.changedWidget(self.widget, value, field=self.field, context=self.context)):
+            return
+        subject = self.subject()
+        if subject is None:
+            return
+        # A collection field without value gives None.
+        if value is None and ICollection.providedBy(self.field):
+            value = self.field._type()
+        error = self.check(subject, value)
+        if error:
+            raise Invalid(self.message if error is True else error)
+
+    def subject(self):
+        """Return the content to check. Return None when there is no check."""
+        if self.field.interface.providedBy(self.context):
+            return self.context
+        if not self.on_add:
+            return None
+        # Every field of the add form checks the same new content.
+        form = getattr(self.view, 'parentForm', self.view)
+        subject = getattr(form, '_validated_content', None)
+        if subject is None:
+            subject = form._validated_content = self.new_subject(form)
+        return subject
+
+    def new_subject(self, form):
+        """Return a new content of the type of the add form p_form."""
+        return createContent(form.portal_type, id=NEW_CONTENT_ID).__of__(self.context)
+
+    def check(self, subject, value):
+        """Return the result of the method of p_subject for p_value."""
+        method = getattr(subject, self.method_name)
+        if self.with_data:
+            return method(value, data=FormData(self.view))
+        return method(value)
 
 
 # Helper class for validating workflow interfaces ------------------------------

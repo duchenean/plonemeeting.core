@@ -279,6 +279,9 @@
 
   <adapter factory=".validators.DXCertifiedSignaturesValidator" />
 
+  <!-- Field validators of the item add form and of the item edit form -->
+  <adapter factory=".content.meetingitem.ProposingGroupValidator" />
+
 
   <!-- IContentDeletable adapter override for PloneMeeting -->
   <adapter for="imio.annex.content.annex.IAnnex"

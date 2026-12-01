@@ -179,7 +179,9 @@ from plonemeeting.core.utils import translate_list
 from plonemeeting.core.utils import updateAnnexesAccess
 from plonemeeting.core.utils import validate_item_assembly_value
 from plonemeeting.core.utils import workday
+from plonemeeting.core.validators import MethodFieldValidator
 from plonemeeting.core.widgets.pm_textarea import render_textarea
+from z3c.form import validator
 from z3c.form.datamanager import AttributeField
 from zope import schema
 from zope.annotation.interfaces import IAnnotations
@@ -8450,3 +8452,25 @@ class MeetingItemRecurring(MeetingItem):
     """
 
     meta_type = 'MeetingItem'
+
+
+# ---------------------------------------------------------------------------
+# Field validators of the add form and of the edit form
+# ---------------------------------------------------------------------------
+
+class ItemFieldValidator(MethodFieldValidator):
+    """Check a field of an item with a 'validate_*' method of the item."""
+
+    def new_subject(self, form):
+        # The item that the add form checks is in creation.
+        item = super(ItemFieldValidator, self).new_subject(form)
+        item.markCreationFlag()
+        return item
+
+
+class ProposingGroupValidator(ItemFieldValidator):
+    method_name = 'validate_proposingGroup'
+
+
+validator.WidgetValidatorDiscriminators(
+    ProposingGroupValidator, field=IMeetingItem['proposing_group'])
