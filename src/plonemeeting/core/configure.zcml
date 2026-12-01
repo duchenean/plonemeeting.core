@@ -285,6 +285,10 @@
   <adapter factory=".content.meetingitem.CategoryValidator" />
   <adapter factory=".content.meetingitem.ClassifierValidator" />
   <adapter factory=".content.meetingitem.GroupsInChargeValidator" />
+  <adapter factory=".content.meetingitem.OptionalAdvisersValidator" />
+  <adapter factory=".content.meetingitem.CommitteesValidator" />
+  <adapter factory=".content.meetingitem.ItemAssemblyValidator" />
+  <adapter factory=".content.meetingitem.PollTypeValidator" />
 
 
   <!-- IContentDeletable adapter override for PloneMeeting -->

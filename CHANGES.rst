@@ -5,6 +5,17 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The item add form and the item edit form call
+  ``MeetingItem.validate_optionalAdvisers``, ``validate_committees`` and
+  ``validate_itemAssembly``: they refuse two optional advisers for the same
+  group, an adviser that is unselected after it gave its advice, "no
+  committee" together with a committee, and an item assembly in which a
+  ``[[`` has no ``]]``. The item edit form calls
+  ``MeetingItem.validate_pollType``: it refuses a poll type of the other mode
+  ("secret" or "public") or ``no_vote`` when votes are encoded, and an empty
+  poll type.
+  [duchenean]
+
 - ``MeetingItem.validate_itemAssembly`` accepts ``None``, the value of an
   empty ``item_assembly`` field.
   [duchenean]

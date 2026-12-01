@@ -7,13 +7,16 @@
 
 from __future__ import absolute_import, print_function
 
+from imio.helpers.content import richtextval
 from imio.history.interfaces import IImioHistory
 from plone.app.textfield.value import RichTextValue
 from plone.dexterity.events import EditCancelledEvent
 from plone.dexterity.interfaces import IDexterityFTI
+from plone.dexterity.utils import createContentInContainer
 from plonemeeting.core.browser.meetingitem import _FIELD_VISIBILITY
 from plonemeeting.core.browser.meetingitem import MeetingItemAddForm
 from plonemeeting.core.browser.meetingitem import MeetingItemEditForm
+from plonemeeting.core.config import NO_COMMITTEE
 from plonemeeting.core.config import WriteDecision
 from plonemeeting.core.config import WriteInternalNotes
 from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
@@ -375,6 +378,94 @@ class testForms(PloneMeetingTestCase):
         form = self._make_form(MeetingItemEditForm, item)
         self.assertNotIn('category', self._visible_field_names(form))
         self.assertEqual(self._field_errors(form, 'category'), [])
+
+    def test_pm_Forms_committees_no_committee_alone(self):
+        '''The add form and the edit form refuse "no committee" together with
+           a committee.'''
+        cfg = self.meetingConfig
+        self._enableField('committees', related_to='Meeting')
+        committee_id = cfg.committees[0]['row_id']
+        msg = translate('can_not_select_no_committee_and_committee',
+                        domain='PloneMeeting',
+                        context=self.request)
+        self.changeUser('pmManager')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        self.request.form['form.widgets.committees'] = [NO_COMMITTEE, committee_id]
+        self.assertEqual(self._field_errors(form, 'committees'), [msg])
+        self.request.form['form.widgets.committees'] = [NO_COMMITTEE]
+        self.assertEqual(self._field_errors(form, 'committees'), [])
+        # edit form
+        item = self.create('MeetingItem')
+        form = self._make_form(MeetingItemEditForm, item)
+        self.request.form['form.widgets.committees'] = [NO_COMMITTEE, committee_id]
+        self.assertEqual(self._field_errors(form, 'committees'), [msg])
+        self.request.form['form.widgets.committees'] = [committee_id]
+        self.assertEqual(self._field_errors(form, 'committees'), [])
+
+    def test_pm_Forms_optional_advisers(self):
+        '''The add form refuses two optional advisers for the same group.
+           The edit form refuses to unselect an adviser that gave its advice.'''
+        cfg = self.meetingConfig
+        cfg.setItemAdviceStates(('itemcreated', ))
+        cfg.item_advice_edit_states = ('itemcreated', )
+        cfg.setCustomAdvisers([
+            {'row_id': 'unique_id_123',
+             'org': self.vendors_uid,
+             'gives_auto_advice_on': '',
+             'for_item_created_from': '2012/01/01',
+             'for_item_created_until': '',
+             'gives_auto_advice_on_help_message': '',
+             'delay': '10',
+             'delay_label': 'Delay label',
+             'is_delay_calendar_days': '0'}, ])
+        delay_aware = '{0}__rowid__unique_id_123'.format(self.vendors_uid)
+        same_group_msg = translate('can_not_select_several_optional_advisers_same_group',
+                                   domain='PloneMeeting',
+                                   context=self.request)
+        self.changeUser('pmManager')
+        form = self._make_form(MeetingItemAddForm, self.getMeetingFolder())
+        self.request.form['form.widgets.optional_advisers'] = [self.vendors_uid, delay_aware]
+        self.assertEqual(self._field_errors(form, 'optional_advisers'), [same_group_msg])
+        self.request.form['form.widgets.optional_advisers'] = [delay_aware]
+        self.assertEqual(self._field_errors(form, 'optional_advisers'), [])
+        # edit form, the adviser gave its advice
+        item = self.create('MeetingItem', optionalAdvisers=(self.developers_uid, ))
+        createContentInContainer(
+            item,
+            'meetingadvice',
+            **{'advice_group': self.developers_uid,
+               'advice_type': u'positive',
+               'advice_comment': richtextval(u'My comment')})
+        unselect_msg = translate('can_not_unselect_already_given_advice',
+                                 mapping={'removedAdviser': self.developers.Title()},
+                                 domain='PloneMeeting',
+                                 context=self.request)
+        form = self._make_form(MeetingItemEditForm, item)
+        del self.request.form['form.widgets.optional_advisers']
+        self.request.form['form.widgets.optional_advisers-empty-marker'] = '1'
+        self.assertEqual(self._field_errors(form, 'optional_advisers'), [unselect_msg])
+        self.request.form['form.widgets.optional_advisers'] = [self.vendors_uid]
+        self.assertEqual(self._field_errors(form, 'optional_advisers'), [unselect_msg])
+        self.request.form['form.widgets.optional_advisers'] = [self.developers_uid, self.vendors_uid]
+        self.assertEqual(self._field_errors(form, 'optional_advisers'), [])
+
+    def test_pm_EditForm_item_assembly_format(self):
+        '''The edit form refuses an item assembly in which a "[[" has no "]]".'''
+        msg = translate('Please check that opening "[[" have corresponding closing "]]".',
+                        domain='PloneMeeting',
+                        context=self.request)
+        self.changeUser('pmManager')
+        self.create('Meeting')
+        item = self.create('MeetingItem', decision=self.decisionText)
+        self.presentItem(item)
+        form = self._make_form(MeetingItemEditForm, item)
+        self.assertIn('item_assembly', self._visible_field_names(form))
+        self.request.form['form.widgets.item_assembly'] = u'Member 1, [[Member 2'
+        self.assertEqual(self._field_errors(form, 'item_assembly'), [msg])
+        self.request.form['form.widgets.item_assembly'] = u'Member 1, [[Member 2]]'
+        self.assertEqual(self._field_errors(form, 'item_assembly'), [])
+        self.request.form['form.widgets.item_assembly'] = u''
+        self.assertEqual(self._field_errors(form, 'item_assembly'), [])
 
     def test_pm_EditForm_save_updates_local_roles_and_history(self):
         '''Saving the edit form updates the local roles of the item and adds

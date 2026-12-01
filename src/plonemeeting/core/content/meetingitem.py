@@ -198,6 +198,7 @@ from zope.interface import providedBy
 from zope.schema import getFieldsInOrder as zope_getFieldsInOrder
 from zope.schema.interfaces import IList
 from zope.schema.interfaces import IVocabularyFactory
+from zope.schema.interfaces import RequiredMissing
 
 import html
 import itertools
@@ -8512,3 +8513,46 @@ class GroupsInChargeValidator(ItemFieldValidator):
 
 validator.WidgetValidatorDiscriminators(
     GroupsInChargeValidator, field=IMeetingItem['groups_in_charge'])
+
+
+class OptionalAdvisersValidator(ItemFieldValidator):
+    method_name = 'validate_optionalAdvisers'
+
+
+validator.WidgetValidatorDiscriminators(
+    OptionalAdvisersValidator, field=IMeetingItem['optional_advisers'])
+
+
+class CommitteesValidator(ItemFieldValidator):
+    method_name = 'validate_committees'
+
+
+validator.WidgetValidatorDiscriminators(
+    CommitteesValidator, field=IMeetingItem['committees'])
+
+
+class ItemAssemblyValidator(ItemFieldValidator):
+    method_name = 'validate_itemAssembly'
+
+
+validator.WidgetValidatorDiscriminators(
+    ItemAssemblyValidator, field=IMeetingItem['item_assembly'])
+
+
+class PollTypeValidator(ItemFieldValidator):
+    method_name = 'validate_pollType'
+    # The method checks the votes of an item that is in a meeting.
+    on_add = False
+    # The method returns True when votes prevent the change of poll type.
+    message = _('can_not_switch_polltype_votes_encoded')
+
+    def check(self, subject, value):
+        # The method raises a KeyError for a value that is not a poll type.
+        # In the form, only an empty value is not a poll type.
+        if not value:
+            raise RequiredMissing(self.field.__name__)
+        return super(PollTypeValidator, self).check(subject, value)
+
+
+validator.WidgetValidatorDiscriminators(
+    PollTypeValidator, field=IMeetingItem['poll_type'])

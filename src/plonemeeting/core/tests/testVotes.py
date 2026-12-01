@@ -11,10 +11,13 @@ from AccessControl import Unauthorized
 from imio.helpers.cache import cleanRamCache
 from imio.helpers.content import richtextval
 from plone import api
+from plone.dexterity.interfaces import IDexterityFTI
 from plonemeeting.core.browser.itemvotes import _should_disable_apply_until_item_number
 from plonemeeting.core.browser.itemvotes import IEncodeSecretVotes
 from plonemeeting.core.browser.itemvotes import secret_votes_default
 from plonemeeting.core.browser.itemvotes import votes_default
+from plonemeeting.core.browser.meetingitem import MeetingItemAddForm
+from plonemeeting.core.browser.meetingitem import MeetingItemEditForm
 from plonemeeting.core.config import ALL_VOTE_VALUES
 from plonemeeting.core.config import NOT_ENCODED_VOTE_VALUE
 from plonemeeting.core.config import NOT_VOTABLE_LINKED_TO_VALUE
@@ -23,6 +26,7 @@ from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
 from plonemeeting.core.utils import may_view_field
 from Products.statusmessages.interfaces import IStatusMessage
 from z3c.form import validator
+from zope.component import getUtility
 from zope.i18n import translate
 from zope.interface import Invalid
 
@@ -939,6 +943,41 @@ class testVotes(PloneMeetingTestCase):
         change_pt_view("secret_separated")
         self.assertNotEqual(secret_item.poll_type, original_poll_type)
         self.assertEqual(secret_item.poll_type, "secret_separated")
+
+    def test_pm_EditFormPollTypeWhenVotesEncoded(self):
+        """The item edit form refuses a poll type of the other mode ("secret"
+           or "public") when votes are encoded. The add form has no votes to check."""
+        self._enableField('poll_type')
+        self.changeUser('pmManager')
+        meeting, public_item, yes_public_item, secret_item, yes_secret_item = \
+            self._createMeetingWithVotes()
+
+        def _errors(form):
+            return [error.error.args[0] for error in form.extractData()[1]
+                    if error.widget.__name__ == 'poll_type']
+
+        form = MeetingItemEditForm(secret_item, self.request)
+        form.update()
+        self.request.form['form.widgets.poll_type'] = ['freehand']
+        self.assertEqual(_errors(form), ['can_not_switch_polltype_votes_encoded'])
+        self.request.form['form.widgets.poll_type'] = ['no_vote']
+        self.assertEqual(_errors(form), ['can_not_switch_polltype_votes_encoded'])
+        # same mode, or no change
+        self.request.form['form.widgets.poll_type'] = ['secret_separated']
+        self.assertEqual(_errors(form), [])
+        self.request.form['form.widgets.poll_type'] = ['secret']
+        self.assertEqual(_errors(form), [])
+        # an empty value is not a poll type
+        self.request.form['form.widgets.poll_type'] = ['--NOVALUE--']
+        self.assertEqual(_errors(form), ['poll_type'])
+        self.assertEqual(secret_item.poll_type, 'secret')
+        # add form
+        form = MeetingItemAddForm(self.getMeetingFolder(), self.request)
+        form.portal_type = self.meetingConfig.getItemTypeName()
+        form.ti = getUtility(IDexterityFTI, name=form.portal_type)
+        form.update()
+        self.request.form['form.widgets.poll_type'] = ['secret']
+        self.assertEqual(_errors(form), [])
 
     def test_pm_AsyncLoadMeetingAssemblyAndSignatures(self):
         """The @@load_meeting_assembly_and_signatures will load attendees
