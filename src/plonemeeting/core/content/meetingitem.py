@@ -2177,8 +2177,8 @@ class MeetingItem(Container):
     security.declarePrivate('validate_itemAssembly')
 
     def validate_itemAssembly(self, value):
-        '''Validate the itemAssembly field.'''
-        if not validate_item_assembly_value(value):
+        '''Validate the itemAssembly field. An empty field has the value None.'''
+        if value and not validate_item_assembly_value(value):
             return translate('Please check that opening "[[" have corresponding closing "]]".',
                              domain='PloneMeeting',
                              context=self.REQUEST)

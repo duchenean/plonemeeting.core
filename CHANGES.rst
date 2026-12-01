@@ -5,6 +5,10 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- ``MeetingItem.validate_itemAssembly`` accepts ``None``, the value of an
+  empty ``item_assembly`` field.
+  [duchenean]
+
 - The item add form and the item edit form refuse an item without category or
   without classifier when the config uses them: the field validators of
   ``category`` and ``classifier`` call ``MeetingItem.validate_category`` and

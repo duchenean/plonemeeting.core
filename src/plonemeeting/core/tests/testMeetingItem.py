@@ -3734,6 +3734,8 @@ class testMeetingItem(PloneMeetingTestCase):
 
         # correct value
         self.assertIsNone(item.validate_itemAssembly(ASSEMBLY_CORRECT_VALUE))
+        # an empty field
+        self.assertIsNone(item.validate_itemAssembly(None))
 
         # wrong value
         self.assertEqual(
