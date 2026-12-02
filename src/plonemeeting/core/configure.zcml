@@ -293,6 +293,9 @@
   <!-- Field validators of the MeetingConfig edit form -->
   <adapter factory=".content.meetingconfig.WFAdaptationsValidator" />
   <adapter factory=".content.meetingconfig.ItemWFValidationLevelsValidator" />
+  <adapter factory=".content.meetingconfig.CustomAdvisersValidator" />
+  <adapter factory=".content.meetingconfig.PowerObserversValidator" />
+  <adapter factory=".content.meetingconfig.CommitteesValidator" />
 
 
   <!-- IContentDeletable adapter override for PloneMeeting -->

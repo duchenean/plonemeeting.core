@@ -676,7 +676,7 @@ class ICustomAdvisersRowSchema(Interface):
     org = schema.Choice(
         title=_(u'Custom adviser organization'),
         vocabulary=u'plonemeeting.core.vocabularies.active_orgs_for_custom_advisers_vocabulary',
-        required=False,
+        required=True,
     )
 
     gives_auto_advice_on = schema.TextLine(
@@ -738,7 +738,7 @@ class ICustomAdvisersRowSchema(Interface):
         title=_(u'Is linked to previous row?'),
         description=_(u'Is linked to previous row description'),
         vocabulary=u'plonemeeting.core.vocabularies.boolean_vocabulary',
-        required=False,
+        required=True,
     )
 
 
@@ -4197,8 +4197,10 @@ class MeetingConfig(Container):
 
 
     security.declarePrivate('validate_committees')
-    def validate_committees(self, value):
-        '''Validate the 'committees' field, already used may not be removed.'''
+    def validate_committees(self, value, data=None):
+        '''Validate the 'committees' field, already used may not be removed.
+           p_data holds the values of the form to save.'''
+        data = data or {}
         # use vocabulary managing committees to detect changes
         vocab = get_vocab(
             self,
@@ -4247,8 +4249,8 @@ class MeetingConfig(Container):
         # this part should be in a validator for orderedCommitteeContacts
         # but then we do not get the entire datagridfield value from REQUEST
         # and it is easier to do it here...
-        committee_contacts = self.REQUEST.get(
-            'orderedCommitteeContacts', self.ordered_committee_contacts)
+        committee_contacts = data.get(
+            'ordered_committee_contacts', self.ordered_committee_contacts)
         # remove empty values if any
         committee_contacts = [contact for contact in committee_contacts if contact]
 
@@ -8655,3 +8657,30 @@ class ItemWFValidationLevelsValidator(MethodDataGridValidator):
 
 validator.WidgetValidatorDiscriminators(
     ItemWFValidationLevelsValidator, field=IMeetingConfig['item_wf_validation_levels'])
+
+
+class CustomAdvisersValidator(MethodDataGridValidator):
+    method_name = 'validate_customAdvisers'
+
+
+validator.WidgetValidatorDiscriminators(
+    CustomAdvisersValidator, field=IMeetingConfig['custom_advisers'])
+
+
+class PowerObserversValidator(MethodDataGridValidator):
+    method_name = 'validate_powerObservers'
+
+
+validator.WidgetValidatorDiscriminators(
+    PowerObserversValidator, field=IMeetingConfig['power_observers'])
+
+
+class CommitteesValidator(MethodDataGridValidator):
+    method_name = 'validate_committees'
+    # The result depends on the contacts of the committees.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    CommitteesValidator, field=IMeetingConfig['committees'])

@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``MeetingConfig`` edit form calls ``MeetingConfig.validate_customAdvisers``,
+  ``validate_powerObservers`` and ``validate_committees`` and shows the error
+  on the field. ``committees`` is checked also when it did not change, with
+  the committee contacts of the form: ``validate_committees`` has an optional
+  parameter ``data`` and does not read the request. The columns ``org`` and
+  ``is_linked_to_previous_row`` of ``custom_advisers`` are required: a row
+  without one of these values gets an error on its cell.
+  [duchenean]
+
 - The ``MeetingConfig`` edit form calls
   ``MeetingConfig.validate_workflowAdaptations`` and
   ``validate_itemWFValidationLevels`` and shows the error on the field

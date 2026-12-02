@@ -3302,6 +3302,97 @@ class testMeetingConfig(PloneMeetingTestCase):
                         context=self.request)
         self.assertEqual(self._edit_form_errors(cfg).get('item_wf_validation_levels'), [msg])
 
+    def test_pm_EditFormValidatesCustomAdvisers(self):
+        """The edit form shows the errors of validate_customAdvisers on the
+           field 'custom_advisers'. A row needs an organization."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        cfg.setCustomAdvisers([
+            {'row_id': 'unique_id_123',
+             'org': self.vendors_uid,
+             'gives_auto_advice_on': '',
+             'gives_auto_advice_on_help_message': '',
+             'for_item_created_from': '2012/01/01',
+             'for_item_created_until': '',
+             'delay': '10',
+             'delay_left_alert': '',
+             'delay_label': '',
+             'available_on': '',
+             'is_linked_to_previous_row': '0',
+             'is_delay_calendar_days': '0'}])
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # a delay that is not a number
+        self._post_grid_cell(cfg, 'custom_advisers', 'delay', u'ten', row_id='unique_id_123')
+        msg = translate('custom_adviser_wrong_delay_format',
+                        domain='PloneMeeting',
+                        mapping={'groupName': self.vendors.get_full_title()},
+                        context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg), {'custom_advisers': [msg]})
+        self._post_grid_cell(cfg, 'custom_advisers', 'delay', u'12', row_id='unique_id_123')
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # a row needs an organization and a value for 'is_linked_to_previous_row':
+        # the error is on the cell and on the field
+        for column in ('org', 'is_linked_to_previous_row'):
+            self._post_back_form(self._edit_form(cfg))
+            self._post_grid_cell(cfg, 'custom_advisers', column, ['--NOVALUE--'], row_id='unique_id_123')
+            form = self._edit_form(cfg)
+            errors = form.extractData()[1]
+            self.assertEqual([error.widget.__name__ for error in errors], ['custom_advisers'])
+            cell = self._edit_form_widgets(form)['custom_advisers'].widgets[0].widgets[column]
+            self.assertEqual(cell.error.error.__class__.__name__, 'RequiredMissing')
+
+    def test_pm_EditFormValidatesPowerObservers(self):
+        """The edit form shows the errors of validate_powerObservers on the
+           field 'power_observers'."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # two power observers with the same label
+        self._post_grid_cell(cfg, 'power_observers', 'label', cfg.power_observers[0]['label'],
+                             row_id=cfg.power_observers[1]['row_id'])
+        msg = translate('power_observer_same_label_error', domain='PloneMeeting', context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg), {'power_observers': [msg]})
+        self._post_grid_cell(cfg, 'power_observers', 'label', u'Other label',
+                             row_id=cfg.power_observers[1]['row_id'])
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # remove a power observer that the config uses or whose Plone group has members
+        plone_group_id = get_plone_group_id(cfg.getId(), cfg.power_observers[-1]['row_id'])
+        self.assertTrue(api.group.get(plone_group_id).getMemberIds())
+        self.request.form['form.widgets.power_observers.count'] = str(len(cfg.power_observers) - 1)
+        errors = self._edit_form_errors(cfg)
+        self.assertEqual(list(errors), ['power_observers'])
+        self.assertIn(
+            errors['power_observers'],
+            [[translate(msgid, domain='PloneMeeting', context=self.request)]
+             for msgid in ('power_observer_removed_used_in_fields',
+                           'power_observer_removed_plone_group_not_empty')])
+
+    def test_pm_EditFormValidatesCommittees(self):
+        """The edit form shows the errors of validate_committees on the field
+           'committees'. The field is checked with the contacts of the form,
+           also when it did not change."""
+        cfg = self.meetingConfig
+        self._setUpOrderedContacts()
+        self.changeUser('siteadmin')
+        cfg.ordered_committee_contacts = [self.hp1_uid, self.hp2_uid]
+        committees = deepcopy(cfg.getCommittees())
+        committees[0]['default_attendees'] = [self.hp1_uid]
+        cfg.setCommittees(committees)
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # remove a contact that a committee uses
+        self.request.form['form.widgets.ordered_committee_contacts'] = [self.hp2_uid]
+        msg = translate('error_value_removed_used_in_committees_field',
+                        domain='PloneMeeting',
+                        mapping={'hp_title': self.hp1.get_short_title()},
+                        context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg), {'committees': [msg]})
+        # remove a contact that no committee uses
+        self.request.form['form.widgets.ordered_committee_contacts'] = [self.hp1_uid]
+        self.assertEqual(self._edit_form_errors(cfg), {})
+
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""
         self.changeUser('siteadmin')
