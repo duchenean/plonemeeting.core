@@ -5,6 +5,13 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The cells of the data grids of the ``MeetingConfig`` forms get the
+  ``MeetingConfig`` as context (``PMDataGridFieldObjectWidget`` and
+  ``PMDataGridFieldConverter``). The vocabulary of a column got ``None``: a
+  select column was empty in the edit form and in the view, and a save of the
+  edit form removed the values of these columns.
+  [duchenean]
+
 - The item add form and the item edit form call
   ``MeetingItem.validate_optionalAdvisers``, ``validate_committees`` and
   ``validate_itemAssembly``: they refuse two optional advisers for the same

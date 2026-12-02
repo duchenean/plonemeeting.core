@@ -59,6 +59,9 @@
     <adapter factory=".meetingitem.ManuallyLinkedItemsDataManager"
              provides="z3c.form.interfaces.IDataManager" />
 
+    <!-- The data grids of the MeetingConfig -->
+    <adapter factory=".meetingconfig.PMDataGridFieldConverter" />
+
     <!-- MeetingConfig DX class interface declarations -->
     <class class=".meetingconfig.MeetingConfig">
         <implements interface="plone.portlets.interfaces.ILocalPortletAssignable" />

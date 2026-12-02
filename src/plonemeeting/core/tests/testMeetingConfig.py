@@ -3001,6 +3001,39 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertFalse(MEETING_REMOVE_MOG_WFA in cfg.wf_adaptations)
         self.assertTrue(self.hasPermission(View, meeting))
 
+    def _edit_form(self, cfg):
+        """Return the updated edit form of p_cfg."""
+        form = cfg.restrictedTraverse('@@edit').form_instance
+        form.update()
+        # the form locks the config
+        ILockable(cfg).unlock()
+        return form
+
+    def _edit_form_widgets(self, form):
+        """Return the widgets of p_form and of its fieldsets, by field name."""
+        widgets = {}
+        for group in [form] + list(form.groups):
+            widgets.update(group.widgets)
+        return widgets
+
+    def test_pm_EditFormDataGridCellsUseTheConfig(self):
+        """The cells of a data grid of the edit form get the MeetingConfig:
+           a column with a vocabulary offers its values and shows the stored value."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        widgets = self._edit_form_widgets(self._edit_form(cfg))
+        # a column with one value
+        cell = widgets['inserting_methods_on_add_item'].widgets[0].widgets['inserting_method']
+        self.assertTrue('at_the_end' in [term.token for term in cell.terms])
+        self.assertEqual(cell.value, [cfg.inserting_methods_on_add_item[0]['inserting_method']])
+        # a column with several values
+        cell = widgets['power_observers'].widgets[0].widgets['item_states']
+        self.assertTrue(cfg.power_observers[0]['item_states'])
+        self.assertEqual(sorted(cell.value), sorted(cfg.power_observers[0]['item_states']))
+        # the template row of a new line offers the values too
+        cell = widgets['inserting_methods_on_add_item'].widgets[-1].widgets['inserting_method']
+        self.assertTrue('at_the_end' in [term.token for term in cell.terms])
+
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""
         self.changeUser('siteadmin')

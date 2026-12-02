@@ -20,8 +20,12 @@ from collective.eeafaceted.collectionwidget.utils import _get_criterion
 from collective.eeafaceted.collectionwidget.utils import _updateDefaultCollectionFor
 from collective.eeafaceted.dashboard.utils import enableFacetedDashboardFor
 from collective.iconifiedcategory.utils import get_category_object
+from collective.z3cform.datagridfield.datagridfield import DataGridFieldConverter
+from collective.z3cform.datagridfield.datagridfield import DataGridFieldObjectWidget
 from collective.z3cform.datagridfield.datagridfield import DataGridFieldWidget as DataGridField
 from collective.z3cform.datagridfield.row import DictRow
+from z3c.form.field import FieldWidgets
+from z3c.form.interfaces import IDataConverter
 from z3c.form.interfaces import IFieldWidget
 from z3c.form.interfaces import IFormLayer
 from z3c.form.widget import FieldWidget
@@ -158,6 +162,7 @@ from zope.interface import alsoProvides
 from zope.interface import implementer
 from zope.interface import Interface
 from zope.schema.interfaces import IField
+from zope.schema.interfaces import IList
 from zope.schema.interfaces import IVocabularyFactory
 from zope.schema.vocabulary import SimpleVocabulary
 
@@ -242,21 +247,47 @@ def _at_to_dx(camel_name):
 # DataGridField widget with context propagation
 # ---------------------------------------------------------------------------
 
-class PMDataGridField(DataGridField):
-    """DataGridField that propagates context to row widgets.
+class PMDataGridFieldObjectWidget(DataGridFieldObjectWidget):
+    """Row widget of PMDataGridField. Its cells have the context of the grid.
 
-    collective.z3cform.datagridfield's DataGridField.getWidget() does not set
-    widget.context on the created row widget.  Vocabulary factories therefore
-    receive None as context and return an empty SimpleVocabulary, which triggers
-    spurious "Constraint not satisfied" errors in display mode.  Overriding
-    createObjectWidget() and setting the context there (before update() is
-    called) fixes all row-level vocabularies at once.
+    z3c.form gives no context to the widgets of an object widget. The
+    vocabulary of a cell then gets None, but most vocabularies need the
+    MeetingConfig. The cells still do not read their value from the context.
     """
 
+    def setupWidgets(self):
+        self.setupFields()
+        self.prefix = self.name
+        self.widgets = FieldWidgets(self, self.request, self.context)
+        self.widgets.mode = self.mode
+        self.widgets.ignoreContext = True
+        self.widgets.ignoreRequest = self.ignoreRequest
+        self.widgets.update()
+
+
+class PMDataGridField(DataGridField):
+    """DataGridField whose rows and cells have the context of the grid."""
+
     def createObjectWidget(self, idx):
-        widget = super(PMDataGridField, self).createObjectWidget(idx)
+        widget = FieldWidget(self.field.value_type, PMDataGridFieldObjectWidget(self.request))
+        widget.setErrors = idx not in ['TT', 'AA']
         widget.context = self.context
         return widget
+
+
+@adapter(IList, PMDataGridField)
+class PMDataGridFieldConverter(DataGridFieldConverter):
+    """Data converter of PMDataGridField."""
+
+    _row_converter = None
+
+    def _getConverter(self, field):
+        # The stored value is converted before the grid has rows.
+        # A row widget of the grid gives the context of the grid to the cells.
+        if self._row_converter is None:
+            self._row_converter = getMultiAdapter(
+                (field, self.widget.getWidget('TT')), IDataConverter)
+        return self._row_converter
 
 
 @adapter(IField, IFormLayer)
