@@ -5,6 +5,14 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- A cell of a data grid of the ``MeetingConfig`` keeps a stored value that the
+  vocabulary of its column does not offer, for example the transition of a
+  workflow adaptation that is not enabled or the suffix of a disabled
+  function. The edit form shows it as ``Missing: value`` and a save that does
+  not touch it keeps it (``PMDataGridChoiceTerms``,
+  ``PMDataGridCollectionTerms`` and ``PMDataGridCellValidator``).
+  [duchenean]
+
 - A save of the ``MeetingConfig`` edit form without change does not change the
   stored values. An empty data grid stays ``[]``. An empty text field or an
   empty text column of a data grid stays ``''`` (``missing_value``). The

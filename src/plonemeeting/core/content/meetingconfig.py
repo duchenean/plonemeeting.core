@@ -28,6 +28,10 @@ from z3c.form.field import FieldWidgets
 from z3c.form.interfaces import IDataConverter
 from z3c.form.interfaces import IFieldWidget
 from z3c.form.interfaces import IFormLayer
+from z3c.form.interfaces import IWidget
+from z3c.form.term import MissingChoiceTermsVocabulary
+from z3c.form.term import MissingCollectionTermsVocabulary
+from z3c.form.validator import SimpleFieldValidator
 from z3c.form.widget import FieldWidget
 from copy import deepcopy
 from datetime import datetime
@@ -163,10 +167,15 @@ from zope.interface import alsoProvides
 from zope.interface import implementer
 from zope.interface import Interface
 from zope.schema import getFields
+from zope.schema.interfaces import ConstraintNotSatisfied
+from zope.schema.interfaces import IBaseVocabulary
+from zope.schema.interfaces import IChoice
+from zope.schema.interfaces import ICollection
 from zope.schema.interfaces import IField
 from zope.schema.interfaces import IList
 from zope.schema.interfaces import IText
 from zope.schema.interfaces import IVocabularyFactory
+from zope.schema.interfaces import WrongContainedType
 from zope.schema.vocabulary import SimpleVocabulary
 
 import copy
@@ -277,6 +286,74 @@ class PMDataGridField(DataGridField):
         widget.setErrors = idx not in ['TT', 'AA']
         widget.context = self.context
         return widget
+
+
+class StoredGridValuesTermsMixin(object):
+    """Terms of a cell of PMDataGridField that keep the stored values.
+
+    A stored value that the vocabulary of the column does not offer gets a
+    'Missing: value' term. The cell shows it and a save keeps it. z3c.form
+    does this only for a widget that reads its value from the context.
+    """
+
+    def _stored_values(self):
+        """Return the stored values of the column in every row of the grid."""
+        grid = self.form.__parent__
+        values = []
+        for row in grid._get_stored_rows() or []:
+            value = row.get(self.field.__name__)
+            values.extend(value if isinstance(value, (list, tuple)) else [value])
+        return values
+
+    def getTerm(self, value):
+        try:
+            return super(StoredGridValuesTermsMixin, self).getTerm(value)
+        except LookupError:
+            if value is not None and value in self._stored_values():
+                return self._makeMissingTerm(value)
+            raise
+
+    def getTermByToken(self, token):
+        try:
+            return super(StoredGridValuesTermsMixin, self).getTermByToken(token)
+        except LookupError:
+            for value in self._stored_values():
+                if value is not None and self._makeToken(value) == token:
+                    return self._makeMissingTerm(value)
+            raise
+
+
+@adapter(Interface, IFormLayer, PMDataGridFieldObjectWidget, IChoice, IBaseVocabulary, IWidget)
+class PMDataGridChoiceTerms(StoredGridValuesTermsMixin, MissingChoiceTermsVocabulary):
+    """Terms of a cell with one value."""
+
+
+@adapter(Interface, IFormLayer, PMDataGridFieldObjectWidget, ICollection, IBaseVocabulary, IWidget)
+class PMDataGridCollectionTerms(StoredGridValuesTermsMixin, MissingCollectionTermsVocabulary):
+    """Terms of a cell with several values."""
+
+
+class IPMDataGridColumn(Interface):
+    """Marker interface for the field of a column of a data grid of the MeetingConfig."""
+
+
+@adapter(Interface, Interface, Interface, IPMDataGridColumn, Interface)
+class PMDataGridCellValidator(SimpleFieldValidator):
+    """Validator of a cell of a data grid of the MeetingConfig.
+       It accepts a stored value that the vocabulary of the column does not offer."""
+
+    def validate(self, value, force=False):
+        try:
+            return super(PMDataGridCellValidator, self).validate(value, force)
+        except (ConstraintNotSatisfied, WrongContainedType) as error:
+            terms = getattr(self.widget, 'terms', None)
+            if terms is None:
+                raise
+            for cell_value in value if isinstance(value, (list, tuple)) else [value]:
+                try:
+                    terms.getTerm(cell_value)
+                except LookupError:
+                    raise error
 
 
 @adapter(IList, PMDataGridField)
@@ -2572,14 +2649,18 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
 
+# Mark the columns of the data grids.
 # An empty text field or an empty text column of a data grid has the value ''.
 # The code that reads these values expects a string.
 for _field in getFields(IMeetingConfig).values():
     _row_schema = getattr(getattr(_field, 'value_type', None), 'schema', None)
-    for _text_field in [_field] + list(getFields(_row_schema).values() if _row_schema else []):
+    _columns = list(getFields(_row_schema).values()) if _row_schema else []
+    for _column in _columns:
+        alsoProvides(_column, IPMDataGridColumn)
+    for _text_field in [_field] + _columns:
         if IText.providedBy(_text_field):
             _text_field.missing_value = u''
-del _field, _row_schema, _text_field
+del _field, _row_schema, _columns, _column, _text_field
 
 
 class IRowIdGridField(IList):
