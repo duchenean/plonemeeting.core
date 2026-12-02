@@ -119,6 +119,18 @@ class DXCertifiedSignaturesValidator(validator.SimpleFieldValidator):
             raise Invalid(error)
 
 
+class DataGridCertifiedSignaturesValidator(DataGridValidator):
+    """Validator class for the certified signatures format, for a data grid
+       field that shows the errors of its cells. Set the field of a subclass
+       with 'WidgetValidatorDiscriminators', and register the subclass in ZCML."""
+
+    def validate(self, value, force=False):
+        super(DataGridCertifiedSignaturesValidator, self).validate(value, force)
+        error = _validate_certified_signatures(value or [])
+        if error:
+            raise Invalid(error)
+
+
 @implementer(IValidator)
 class ATCertifiedSignaturesValidator:
     ''' '''

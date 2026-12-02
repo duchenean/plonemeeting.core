@@ -3014,6 +3014,13 @@ class testMeetingConfig(PloneMeetingTestCase):
         ILockable(cfg).unlock()
         return form
 
+    def _post_back_edit_form(self, cfg):
+        """Put in the request the data that a browser posts for the edit form
+           of p_cfg when the user changes nothing."""
+        # the form shows the values of the request
+        self.request.form.clear()
+        return self._post_back_form(self._edit_form(cfg))
+
     def _edit_form_widgets(self, form):
         """Return the widgets of p_form and of its fieldsets, by field name."""
         widgets = {}
@@ -3131,10 +3138,10 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertTrue(vocab.getTerm('*').title.endswith(u' (*)'))
         self.assertFalse(vocab.getTerm('*').title.startswith(u"b'"))
 
-    def _add_grid_row(self, name, **cells):
-        """Add a row to the data grid p_name in the posted data of the request,
+    def _add_grid_row(self, grid, **cells):
+        """Add a row to the data grid p_grid in the posted data of the request,
            like the grid does it from its template row."""
-        prefix = 'form.widgets.{0}.'.format(name)
+        prefix = 'form.widgets.{0}.'.format(grid)
         count = int(self.request.form[prefix + 'count'])
         for key, value in list(self.request.form.items()):
             if key.startswith(prefix + 'TT.') or key == prefix + 'TT-empty-marker':
@@ -3172,7 +3179,7 @@ class testMeetingConfig(PloneMeetingTestCase):
              'is_delay_calendar_days': '0'}])
         power_observer_ids = [row['row_id'] for row in cfg.power_observers]
         committee_ids = [row['row_id'] for row in cfg.committees]
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self._add_grid_row('power_observers', label=u'New observers')
         self._add_grid_row('committees', label=u'New committee', enabled=['1'],
                            enable_editors=['0'], supplements=['0'])
@@ -3193,7 +3200,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         plone_group_id = get_plone_group_id(cfg_id, new_power_observer_id)
         self.assertTrue(api.group.get(plone_group_id))
         # remove the new power observer
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.request.form['form.widgets.power_observers.count'] = str(len(power_observer_ids))
         self._save_edit_form(cfg)
         self.assertEqual([row['row_id'] for row in cfg.power_observers], power_observer_ids)
@@ -3208,19 +3215,19 @@ class testMeetingConfig(PloneMeetingTestCase):
                 translate(error.message, context=self.request))
         return errors
 
-    def _post_grid_cell(self, cfg, name, column, value, **row_filter):
+    def _post_grid_cell(self, cfg, grid, column, value, **row_filter):
         """Put p_value in the posted data of the request for the cell p_column of
-           the row of the data grid p_name that has the stored values of p_row_filter."""
+           the row of the data grid p_grid that has the stored values of p_row_filter."""
         (key, expected), = row_filter.items()
-        index = [row[key] for row in getattr(cfg, name)].index(expected)
-        self.request.form['form.widgets.{0}.{1}.widgets.{2}'.format(name, index, column)] = value
+        index = [row[key] for row in getattr(cfg, grid)].index(expected)
+        self.request.form['form.widgets.{0}.{1}.widgets.{2}'.format(grid, index, column)] = value
 
     def test_pm_EditFormValidatesWFAdaptations(self):
         """The edit form shows the errors of validate_workflowAdaptations on the
            field 'wf_adaptations'."""
         cfg = self.meetingConfig
         self.changeUser('siteadmin')
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # two adaptations that are in conflict
         self.request.form['form.widgets.wf_adaptations'] = \
@@ -3247,7 +3254,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.decideMeeting(meeting)
         self.do(item, 'postpone_next_meeting')
         self.changeUser('siteadmin')
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         self.request.form['form.widgets.wf_adaptations'] = [
             wfa for wfa in cfg.wf_adaptations if wfa != 'postpone_next_meeting']
@@ -3269,7 +3276,7 @@ class testMeetingConfig(PloneMeetingTestCase):
             return
         self.changeUser('siteadmin')
         self._activate_wfas(('presented_item_back_to_proposed', ), keep_existing=True)
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # disable the level 'proposed'
         self._post_grid_cell(cfg, 'item_wf_validation_levels', 'enabled', ['0'], state='proposed')
@@ -3290,7 +3297,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.do(item, 'propose')
         self.assertEqual(item.query_state(), 'proposed')
         self.changeUser('siteadmin')
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         self._post_grid_cell(cfg, 'item_wf_validation_levels', 'enabled', ['0'], state='proposed')
         msg = translate('item_wf_val_states_can_not_be_removed_in_use',
@@ -3324,7 +3331,7 @@ class testMeetingConfig(PloneMeetingTestCase):
              'available_on': '',
              'is_linked_to_previous_row': '0',
              'is_delay_calendar_days': '0'}])
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # a delay that is not a number
         self._post_grid_cell(cfg, 'custom_advisers', 'delay', u'ten', row_id='unique_id_123')
@@ -3338,7 +3345,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         # a row needs an organization and a value for 'is_linked_to_previous_row':
         # the error is on the cell and on the field
         for column in ('org', 'is_linked_to_previous_row'):
-            self._post_back_form(self._edit_form(cfg))
+            self._post_back_edit_form(cfg)
             self._post_grid_cell(cfg, 'custom_advisers', column, ['--NOVALUE--'], row_id='unique_id_123')
             form = self._edit_form(cfg)
             errors = form.extractData()[1]
@@ -3351,7 +3358,7 @@ class testMeetingConfig(PloneMeetingTestCase):
            field 'power_observers'."""
         cfg = self.meetingConfig
         self.changeUser('siteadmin')
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # two power observers with the same label
         self._post_grid_cell(cfg, 'power_observers', 'label', cfg.power_observers[0]['label'],
@@ -3384,7 +3391,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         committees = deepcopy(cfg.getCommittees())
         committees[0]['default_attendees'] = [self.hp1_uid]
         cfg.setCommittees(committees)
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # remove a contact that a committee uses
         self.request.form['form.widgets.ordered_committee_contacts'] = [self.hp2_uid]
@@ -3429,7 +3436,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.changeUser('siteadmin')
         cfg.first_linked_vote_used_vote_values = ['no', 'abstain']
         cfg.next_linked_votes_used_vote_values = ['yes']
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # remove the default poll type from the used poll types
         self.request.form['form.widgets.used_poll_types'] = [
@@ -3444,7 +3451,7 @@ class testMeetingConfig(PloneMeetingTestCase):
             poll_type for poll_type in cfg.used_poll_types if poll_type != cfg.default_poll_type][0]
         self.assertEqual(self._edit_form_errors(cfg), {})
         # remove a vote value that the linked votes use
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.request.form['form.widgets.used_vote_values'] = ['no', 'abstain']
         self.assertEqual(
             self._edit_form_errors(cfg),
@@ -3465,7 +3472,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.changeUser('siteadmin')
         cfg.item_advice_states = ['proposed']
         cfg.item_advice_edit_states = ['proposed', 'validated']
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # an advice can be given in a state in which it can not be edited
         self.request.form['form.widgets.item_advice_states'] = ['itemcreated', 'proposed']
@@ -3487,7 +3494,7 @@ class testMeetingConfig(PloneMeetingTestCase):
         self._enableField('category')
         self.changeUser('siteadmin')
         cfg.inserting_methods_on_add_item = [{'inserting_method': 'on_categories', 'reverse': '0'}]
-        self._post_back_form(self._edit_form(cfg))
+        self._post_back_edit_form(cfg)
         self.assertEqual(self._edit_form_errors(cfg), {})
         # the config does not use the categories any more
         self.request.form['form.widgets.used_item_attributes'] = [
@@ -3501,6 +3508,128 @@ class testMeetingConfig(PloneMeetingTestCase):
         self._post_grid_cell(cfg, 'inserting_methods_on_add_item', 'inserting_method',
                              ['on_proposing_groups'], inserting_method='on_categories')
         self.assertEqual(self._edit_form_errors(cfg), {})
+
+    def test_pm_EditFormValidatesDataGrids(self):
+        """The edit form shows on the field the errors of validate_listTypes,
+           validate_labelsConfig, validate_meetingConfigsToCloneTo,
+           validate_onMeetingTransitionItemActionToExecute and of the
+           certified signatures validator."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+
+        def _msg(msgid):
+            return [translate(msgid, domain='PloneMeeting', context=self.request)]
+
+        # list_types: the identifier of a new row has a wrong format
+        self._post_back_edit_form(cfg)
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        self._add_grid_row('list_types', identifier=u'Wrong1', label=u'Wrong',
+                           used_in_inserting_method=['1'])
+        self.assertEqual(self._edit_form_errors(cfg),
+                         {'list_types': _msg('error_list_types_wrong_identifier_format')})
+        self.request.form['form.widgets.list_types.{0}.widgets.identifier'.format(
+            len(cfg.list_types))] = u'other'
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # labels_config: the first row is not the default configuration
+        self._post_back_edit_form(cfg)
+        self._post_grid_cell(cfg, 'labels_config', 'label_id', ['--NOVALUE--'], label_id='*')
+        self.assertEqual(self._edit_form_errors(cfg),
+                         {'labels_config': _msg('labels_config_first_row_must_be_default_config')})
+        # meeting_configs_to_clone_to: two rows for the same config, a row without transition
+        self._post_back_edit_form(cfg)
+        other_cfg_id = cfg.meeting_configs_to_clone_to[0]['meeting_config']
+        self._add_grid_row('meeting_configs_to_clone_to', meeting_config=[other_cfg_id],
+                           trigger_workflow_transitions_until=[NO_TRIGGER_WF_TRANSITION_UNTIL])
+        self.assertEqual(self._edit_form_errors(cfg),
+                         {'meeting_configs_to_clone_to': _msg('can_not_define_two_rows_for_same_meeting_config')})
+        self._post_back_edit_form(cfg)
+        self._post_grid_cell(cfg, 'meeting_configs_to_clone_to', 'trigger_workflow_transitions_until',
+                             ['--NOVALUE--'], meeting_config=other_cfg_id)
+        self.assertEqual(self._edit_form_errors(cfg),
+                         {'meeting_configs_to_clone_to': _msg('transition_not_from_selected_meeting_config')})
+        # on_meeting_transition_item_action_to_execute: an expression action without expression
+        self._post_back_edit_form(cfg)
+        meeting_transition = cfg.on_meeting_transition_item_action_to_execute[0]['meeting_transition']
+        self._add_grid_row('on_meeting_transition_item_action_to_execute',
+                           meeting_transition=[meeting_transition],
+                           item_action=[EXECUTE_EXPR_VALUE],
+                           tal_expression=u'')
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'on_meeting_transition_item_action_to_execute': _msg('on_meeting_transition_item_action_tal_expr_error')})
+        self.request.form['form.widgets.on_meeting_transition_item_action_to_execute.{0}.widgets.tal_expression'.format(
+            len(cfg.on_meeting_transition_item_action_to_execute))] = u'python: True'
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # certified_signatures: the signatures are not ordered by number
+        self._post_back_edit_form(cfg)
+        self._add_grid_row('certified_signatures', signature_number=['2'], name=u'Name 2', function=u'Function 2')
+        self._add_grid_row('certified_signatures', signature_number=['1'], name=u'Name 1', function=u'Function 1')
+        self.assertEqual(self._edit_form_errors(cfg),
+                         {'certified_signatures': _msg('error_certified_signatures_order')})
+        self.request.form['form.widgets.certified_signatures.{0}.widgets.signature_number'.format(
+            len(cfg.certified_signatures) + 1)] = ['3']
+        self.assertEqual(self._edit_form_errors(cfg), {})
+
+    def test_pm_EditFormValidatesAttributesAndEvents(self):
+        """The edit form shows on the field the errors of validate_usedItemAttributes,
+           validate_usedMeetingAttributes and validate_mailItemEvents."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+
+        def _msg(msgid, **mapping):
+            return [translate(msgid, domain='PloneMeeting', mapping=mapping, context=self.request)]
+
+        self._post_back_edit_form(cfg)
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        self.request.form['form.widgets.used_item_attributes'] = \
+            list(cfg.used_item_attributes) + ['proposing_group_with_group_in_charge', 'groups_in_charge']
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'used_item_attributes': _msg('no_proposingGroupWithGroupInCharge_and_groupsInCharge')})
+        self.request.form['form.widgets.used_item_attributes'] = \
+            list(cfg.used_item_attributes) + ['groups_in_charge']
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        self.request.form['form.widgets.used_meeting_attributes'] = ['signatures', 'signatories']
+        self.assertEqual(self._edit_form_errors(cfg),
+                         {'used_meeting_attributes': _msg('no_signatories_and_signatures')})
+        self.request.form['form.widgets.used_meeting_attributes'] = ['signatures']
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        self.request.form['form.widgets.mail_item_events'] = ['adviceToGive', 'adviceToGiveByUser']
+        vocab = get_vocab(cfg, 'plonemeeting.core.vocabularies.item_events_vocabulary')
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'mail_item_events': _msg(
+                'mail_item_events_conflicts',
+                conflicting_notifications=u", ".join(
+                    [vocab.getTerm('adviceToGive').title, vocab.getTerm('adviceToGiveByUser').title]))})
+        self.request.form['form.widgets.mail_item_events'] = ['adviceToGive']
+        self.assertEqual(self._edit_form_errors(cfg), {})
+
+    def test_pm_EditFormValidatesWorkflowInterfaces(self):
+        """The edit form shows on the field the errors of the validators of
+           the four workflow interfaces."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        self._post_back_edit_form(cfg)
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # every stored value is a correct value
+        for name in ('itemConditionsInterface', 'itemActionsInterface',
+                     'meetingConditionsInterface', 'meetingActionsInterface'):
+            self.assertIsNone(getattr(cfg, 'validate_' + name)(getattr(cfg, _at_to_dx(name))))
+        # an interface that does not exist
+        for name in ('item_conditions_interface', 'item_actions_interface',
+                     'meeting_conditions_interface', 'meeting_actions_interface'):
+            self._post_back_edit_form(cfg)
+            self.request.form['form.widgets.' + name] = u'plonemeeting.core.interfaces.IUnknown'
+            errors = self._edit_form_errors(cfg)
+            self.assertEqual(list(errors), [name])
+            self.assertIn('IUnknown', errors[name][0])
+        # the interface of the item conditions is not an interface of meeting conditions
+        self._post_back_edit_form(cfg)
+        self.request.form['form.widgets.meeting_conditions_interface'] = cfg.item_conditions_interface
+        errors = self._edit_form_errors(cfg)
+        self.assertEqual(list(errors), ['meeting_conditions_interface'])
+        self.assertIn('IMeetingWorkflowConditions', errors['meeting_conditions_interface'][0])
 
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""

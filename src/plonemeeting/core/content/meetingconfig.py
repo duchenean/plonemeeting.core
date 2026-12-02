@@ -121,6 +121,7 @@ from plonemeeting.core.config import POWEROBSERVERPREFIX
 from plonemeeting.core.config import PROPOSINGGROUPPREFIX
 from plonemeeting.core.config import READERPREFIX
 from plonemeeting.core.config import SUFFIXPROFILEPREFIX
+from plonemeeting.core.content.meeting import IMeeting
 from plonemeeting.core.content.meeting import Meeting
 from plonemeeting.core.content.meetingitem import IMeetingItem
 from plonemeeting.core.model.adaptations import _getValidationReturnedStates
@@ -144,6 +145,7 @@ from plonemeeting.core.utils import listifySignatures
 from plonemeeting.core.utils import reindex_object
 from plonemeeting.core.utils import translate_list
 from plonemeeting.core.utils import updateAnnexesAccess
+from plonemeeting.core.validators import DataGridCertifiedSignaturesValidator
 from plonemeeting.core.validators import MethodDataGridValidator
 from plonemeeting.core.validators import MethodFieldValidator
 from plonemeeting.core.validators import WorkflowInterfacesValidator
@@ -418,7 +420,7 @@ class ICertifiedSignaturesRowSchema(Interface):
         title=_(u'Certified signatures signature number'),
         description=_(u'Select the signature number, keep signatures ordered by number.'),
         vocabulary=u'plonemeeting.core.vocabularies.numbers_vocabulary',
-        required=False,
+        required=True,
     )
 
     name = schema.TextLine(
@@ -4789,8 +4791,10 @@ class MeetingConfig(Container):
             if mctct.get('orderindex_', None) == 'template_row_marker':
                 continue
             # first make sure the selected transition correspond to the selected meeting_config
-            if not mctct['trigger_workflow_transitions_until'] == NO_TRIGGER_WF_TRANSITION_UNTIL and \
-               not mctct['trigger_workflow_transitions_until'].startswith(mctct['meeting_config']):
+            # a row of the form can have no selected transition
+            transition = mctct['trigger_workflow_transitions_until'] or ''
+            if not transition == NO_TRIGGER_WF_TRANSITION_UNTIL and \
+               not transition.startswith(mctct['meeting_config']):
                 return translate('transition_not_from_selected_meeting_config',
                                  domain='PloneMeeting',
                                  context=self.REQUEST)
@@ -8734,3 +8738,100 @@ class CommitteesValidator(MethodDataGridValidator):
 
 validator.WidgetValidatorDiscriminators(
     CommitteesValidator, field=IMeetingConfig['committees'])
+
+
+class ListTypesValidator(MethodDataGridValidator):
+    method_name = 'validate_listTypes'
+
+
+validator.WidgetValidatorDiscriminators(
+    ListTypesValidator, field=IMeetingConfig['list_types'])
+
+
+class LabelsConfigValidator(MethodDataGridValidator):
+    method_name = 'validate_labelsConfig'
+
+
+validator.WidgetValidatorDiscriminators(
+    LabelsConfigValidator, field=IMeetingConfig['labels_config'])
+
+
+class MeetingConfigsToCloneToValidator(MethodDataGridValidator):
+    method_name = 'validate_meetingConfigsToCloneTo'
+
+
+validator.WidgetValidatorDiscriminators(
+    MeetingConfigsToCloneToValidator, field=IMeetingConfig['meeting_configs_to_clone_to'])
+
+
+class OnMeetingTransitionItemActionToExecuteValidator(MethodDataGridValidator):
+    method_name = 'validate_onMeetingTransitionItemActionToExecute'
+
+
+validator.WidgetValidatorDiscriminators(
+    OnMeetingTransitionItemActionToExecuteValidator,
+    field=IMeetingConfig['on_meeting_transition_item_action_to_execute'])
+
+
+class CertifiedSignaturesValidator(DataGridCertifiedSignaturesValidator):
+    """Validator of the certified signatures of the MeetingConfig."""
+
+
+validator.WidgetValidatorDiscriminators(
+    CertifiedSignaturesValidator, field=IMeetingConfig['certified_signatures'])
+
+
+class UsedItemAttributesValidator(MethodFieldValidator):
+    method_name = 'validate_usedItemAttributes'
+
+
+validator.WidgetValidatorDiscriminators(
+    UsedItemAttributesValidator, field=IMeetingConfig['used_item_attributes'])
+
+
+class UsedMeetingAttributesValidator(MethodFieldValidator):
+    method_name = 'validate_usedMeetingAttributes'
+
+
+validator.WidgetValidatorDiscriminators(
+    UsedMeetingAttributesValidator, field=IMeetingConfig['used_meeting_attributes'])
+
+
+class MailItemEventsValidator(MethodFieldValidator):
+    method_name = 'validate_mailItemEvents'
+
+
+validator.WidgetValidatorDiscriminators(
+    MailItemEventsValidator, field=IMeetingConfig['mail_item_events'])
+
+
+class ItemConditionsInterfaceValidator(MethodFieldValidator):
+    method_name = 'validate_itemConditionsInterface'
+
+
+validator.WidgetValidatorDiscriminators(
+    ItemConditionsInterfaceValidator, field=IMeetingConfig['item_conditions_interface'])
+
+
+class ItemActionsInterfaceValidator(MethodFieldValidator):
+    method_name = 'validate_itemActionsInterface'
+
+
+validator.WidgetValidatorDiscriminators(
+    ItemActionsInterfaceValidator, field=IMeetingConfig['item_actions_interface'])
+
+
+class MeetingConditionsInterfaceValidator(MethodFieldValidator):
+    method_name = 'validate_meetingConditionsInterface'
+
+
+validator.WidgetValidatorDiscriminators(
+    MeetingConditionsInterfaceValidator, field=IMeetingConfig['meeting_conditions_interface'])
+
+
+class MeetingActionsInterfaceValidator(MethodFieldValidator):
+    method_name = 'validate_meetingActionsInterface'
+
+
+validator.WidgetValidatorDiscriminators(
+    MeetingActionsInterfaceValidator, field=IMeetingConfig['meeting_actions_interface'])

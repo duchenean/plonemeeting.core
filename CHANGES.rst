@@ -5,6 +5,19 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``MeetingConfig`` edit form calls the other validators of the config and
+  shows the error on the field: ``validate_listTypes``,
+  ``validate_labelsConfig``, ``validate_meetingConfigsToCloneTo``,
+  ``validate_onMeetingTransitionItemActionToExecute``,
+  ``validate_usedItemAttributes``, ``validate_usedMeetingAttributes``,
+  ``validate_mailItemEvents`` and the validators of the four workflow
+  interfaces. ``validate_meetingConditionsInterface`` and
+  ``validate_meetingActionsInterface`` raised a ``NameError``. The certified
+  signatures of the config are validated like the ones of an organization
+  (``validators.DataGridCertifiedSignaturesValidator``), and their column
+  ``signature_number`` is required.
+  [duchenean]
+
 - The ``MeetingConfig`` edit form calls ``validate_defaultPollType``,
   ``validate_firstLinkedVoteUsedVoteValues``,
   ``validate_nextLinkedVotesUsedVoteValues``, ``validate_itemAdviceEditStates``

@@ -302,6 +302,18 @@
   <adapter factory=".content.meetingconfig.NextLinkedVotesUsedVoteValuesValidator" />
   <adapter factory=".content.meetingconfig.ItemAdviceEditStatesValidator" />
   <adapter factory=".content.meetingconfig.InsertingMethodsOnAddItemValidator" />
+  <adapter factory=".content.meetingconfig.ListTypesValidator" />
+  <adapter factory=".content.meetingconfig.LabelsConfigValidator" />
+  <adapter factory=".content.meetingconfig.MeetingConfigsToCloneToValidator" />
+  <adapter factory=".content.meetingconfig.OnMeetingTransitionItemActionToExecuteValidator" />
+  <adapter factory=".content.meetingconfig.CertifiedSignaturesValidator" />
+  <adapter factory=".content.meetingconfig.UsedItemAttributesValidator" />
+  <adapter factory=".content.meetingconfig.UsedMeetingAttributesValidator" />
+  <adapter factory=".content.meetingconfig.MailItemEventsValidator" />
+  <adapter factory=".content.meetingconfig.ItemConditionsInterfaceValidator" />
+  <adapter factory=".content.meetingconfig.ItemActionsInterfaceValidator" />
+  <adapter factory=".content.meetingconfig.MeetingConditionsInterfaceValidator" />
+  <adapter factory=".content.meetingconfig.MeetingActionsInterfaceValidator" />
 
 
   <!-- IContentDeletable adapter override for PloneMeeting -->
