@@ -76,6 +76,7 @@ from zope.lifecycleevent import Attributes
 from zope.lifecycleevent import ObjectModifiedEvent
 from zope.schema import getFieldNames
 from zope.schema import getFieldsInOrder
+from zope.schema.interfaces import IChoice
 
 
 MC_GROUP_SUFFIXES = (
@@ -3038,6 +3039,30 @@ class testMeetingConfig(PloneMeetingTestCase):
             res[name] = value
         return res
 
+    def _keep_offered_grid_values(self, cfg):
+        """Remove from the data grids of p_cfg the values that the vocabulary
+           of their column does not offer: the row for a column with one value,
+           the value for a column with several values."""
+        for name, field in getFieldsInOrder(IMeetingConfig):
+            row_schema = getattr(getattr(field, 'value_type', None), 'schema', None)
+            if row_schema is None:
+                continue
+            rows = []
+            for row in getattr(cfg, name) or []:
+                row = dict(row)
+                keep = True
+                for column, column_field in getFieldsInOrder(row_schema):
+                    value = row.get(column)
+                    if IChoice.providedBy(column_field):
+                        if value and value not in column_field.bind(cfg).vocabulary:
+                            keep = False
+                    elif IChoice.providedBy(getattr(column_field, 'value_type', None)):
+                        vocabulary = column_field.value_type.bind(cfg).vocabulary
+                        row[column] = [v for v in value or [] if v in vocabulary]
+                if keep:
+                    rows.append(row)
+            setattr(cfg, name, rows)
+
     def test_pm_EditFormSaveWithoutChange(self):
         """A save of the edit form without change does not change a stored
            value and does not fail, with rows in the data grids."""
@@ -3069,15 +3094,8 @@ class testMeetingConfig(PloneMeetingTestCase):
              'is_linked_to_previous_row': '0',
              'is_delay_calendar_days': '0'}])
         # A stored value that the vocabulary of a column does not offer is not kept.
-        # The default config uses a suffix and a meeting transition that this site does not offer.
-        labels_config = deepcopy(cfg.labels_config)
-        labels_config[0]['edit_groups'] = ['configgroup_meetingmanagers',
-                                           'suffix_proposing_group_creators']
-        cfg.labels_config = labels_config
-        meeting_transitions = cfg.getMeetingWorkflow(True).transitions
-        cfg.on_meeting_transition_item_action_to_execute = [
-            row for row in cfg.on_meeting_transition_item_action_to_execute
-            if row['meeting_transition'] in meeting_transitions]
+        # The default config has such values: a suffix, a transition that this site does not have.
+        self._keep_offered_grid_values(cfg)
         for name in ('custom_advisers', 'power_observers', 'committees', 'labels_config',
                      'inserting_methods_on_add_item', 'list_types', 'meeting_configs_to_clone_to',
                      'item_wf_validation_levels', 'on_meeting_transition_item_action_to_execute',
