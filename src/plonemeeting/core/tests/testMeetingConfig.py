@@ -70,6 +70,7 @@ from plonemeeting.core.tests.PloneMeetingTestCase import pm_logger
 from plonemeeting.core.utils import createOrUpdatePloneGroup
 from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import sendMailIfRelevant
+from plonemeeting.core.utils import translate_list
 from z3c.form.interfaces import IValidator
 from zope.component import getMultiAdapter
 from zope.event import notify
@@ -925,18 +926,18 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertFalse('category' in cfg.used_item_attributes)
         self.assertTrue(cfg.validate_insertingMethodsOnAddItem(values) == not_using_categories_error_msg)
         # check on using categories is made on presence of 'category' in 'usedItemAttributes'
-        # in the REQUEST, or if not found, on the value defined on the MeetingConfig object
+        # in the values of the form, or if not given, on the value defined on the MeetingConfig object
         self._enableField('category')
         # this time it validates
         self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
-        # except if we just redefined it, aka 'category' not in 'usedItemAttributes' in the REQUEST
+        # except if we just redefined it, aka 'category' not in 'used_item_attributes' of the values of the form
         used_item_attrs = list(cfg.used_item_attributes)
         used_item_attrs.remove('category')
-        self.portal.REQUEST.set('usedItemAttributes', used_item_attrs)
-        self.assertTrue(cfg.validate_insertingMethodsOnAddItem(values) == not_using_categories_error_msg)
-        self.portal.REQUEST.set('usedItemAttributes', cfg.used_item_attributes)
+        data = {'used_item_attributes': used_item_attrs}
+        self.assertTrue(cfg.validate_insertingMethodsOnAddItem(values, data) == not_using_categories_error_msg)
+        data = {'used_item_attributes': cfg.used_item_attributes}
         # this time it validates as redefining it to using category
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
 
         # test when selecting 'on_poll_type' without using the 'poll_type' field
         inserting_methods_not_using_poll_type_error_msg = \
@@ -946,25 +947,25 @@ class testMeetingConfig(PloneMeetingTestCase):
         values = ({'insertingMethod': 'on_poll_type',
                    'reverse': '0'}, )
         self._enableField('poll_type')
-        del self.request.other['usedItemAttributes']
+        data = None
         # it validates
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
         # check on using 'poll_type' is made on presence of 'poll_type' in 'usedItemAttributes' in the
-        # REQUEST, or if not found, on the value defined on the MeetingConfig object
+        # values of the form, or if not given, on the value defined on the MeetingConfig object
         # unselect 'poll_type', validation fails
         usedItemAttrsWithoutPollType = list(cfg.used_item_attributes)
         usedItemAttrsWithoutPollType.remove('poll_type')
         self._enableField('poll_type', enable=False)
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_not_using_poll_type_error_msg)
-        # it validates if 'usedItemAttributes' found in the REQUEST
+        # it validates with 'used_item_attributes' in the values of the form
         # and 'poll_type' in the 'usedItemAttributes', if not it fails...
-        self.portal.REQUEST.set('usedItemAttributes', usedItemAttrsWithoutPollType)
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        data = {'used_item_attributes': usedItemAttrsWithoutPollType}
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_not_using_poll_type_error_msg)
-        # but validates if 'poll_type' in 'usedItemAttributes' found in the REQUEST
-        self.portal.REQUEST.set('usedItemAttributes', usedItemAttrsWithoutPollType + ['poll_type', ])
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        # but validates if 'poll_type' in 'used_item_attributes' of the values of the form
+        data = {'used_item_attributes': usedItemAttrsWithoutPollType + ['poll_type', ]}
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
 
         # test when selecting 'on_to_discuss' without using the 'to_discuss' field
         inserting_methods_not_using_to_discuss_error_msg = \
@@ -975,24 +976,24 @@ class testMeetingConfig(PloneMeetingTestCase):
                    'reverse': '0'}, )
         self.assertTrue('to_discuss' in cfg.used_item_attributes)
         # it validates
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
         # check on using 'to_discuss' is made on presence of 'to_discuss' in 'usedItemAttributes' in the
-        # REQUEST, or if not found, on the value defined on the MeetingConfig object
+        # values of the form, or if not given, on the value defined on the MeetingConfig object
         # unselect 'to_discuss', validation fails
         usedItemAttrsWithoutToDiscuss = list(cfg.used_item_attributes)
         usedItemAttrsWithoutToDiscuss.remove('to_discuss')
         cfg.used_item_attributes = usedItemAttrsWithoutToDiscuss
-        self.portal.REQUEST.set('usedItemAttributes', ())
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        data = {'used_item_attributes': ()}
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_not_using_to_discuss_error_msg)
-        # it validates if 'usedItemAttributes' found in the REQUEST
+        # it validates with 'used_item_attributes' in the values of the form
         # and 'to_discuss' in the 'usedItemAttributes', if not it fails...
-        self.portal.REQUEST.set('usedItemAttributes', usedItemAttrsWithoutToDiscuss)
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        data = {'used_item_attributes': usedItemAttrsWithoutToDiscuss}
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_not_using_to_discuss_error_msg)
-        # but validates if 'to_discuss' in 'usedItemAttributes' found in the REQUEST
-        self.portal.REQUEST.set('usedItemAttributes', usedItemAttrsWithoutToDiscuss + ['to_discuss', ])
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        # but validates if 'to_discuss' in 'used_item_attributes' of the values of the form
+        data = {'used_item_attributes': usedItemAttrsWithoutToDiscuss + ['to_discuss', ]}
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
 
         # test when selecting 'on_privacy' without using the 'privacy' field
         inserting_methods_not_using_privacy_error_msg = \
@@ -1003,24 +1004,24 @@ class testMeetingConfig(PloneMeetingTestCase):
                    'reverse': '0'}, )
         self.assertTrue('privacy' in cfg.used_item_attributes)
         # it validates
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
         # check on using 'privacy' is made on presence of 'privacy' in 'usedItemAttributes' in the
-        # REQUEST, or if not found, on the value defined on the MeetingConfig object
+        # values of the form, or if not given, on the value defined on the MeetingConfig object
         # unselect 'privacy', validation fails
         usedItemAttrsWithoutPrivacy = list(cfg.used_item_attributes)
         usedItemAttrsWithoutPrivacy.remove('privacy')
         cfg.used_item_attributes = usedItemAttrsWithoutPrivacy
-        self.portal.REQUEST.set('usedItemAttributes', ())
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        data = {'used_item_attributes': ()}
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_not_using_privacy_error_msg)
-        # it validates if 'usedItemAttributes' found in the REQUEST
+        # it validates with 'used_item_attributes' in the values of the form
         # and 'privacy' in the 'usedItemAttributes', if not it fails...
-        self.portal.REQUEST.set('usedItemAttributes', usedItemAttrsWithoutPrivacy)
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        data = {'used_item_attributes': usedItemAttrsWithoutPrivacy}
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_not_using_privacy_error_msg)
-        # but validates if 'privacy' in 'usedItemAttributes' found in the REQUEST
-        self.portal.REQUEST.set('usedItemAttributes', usedItemAttrsWithoutToDiscuss + ['privacy', ])
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        # but validates if 'privacy' in 'used_item_attributes' of the values of the form
+        data = {'used_item_attributes': usedItemAttrsWithoutToDiscuss + ['privacy', ]}
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
 
         # 'on_privacy' may not be used with 'reverse'
         values = ({'insertingMethod': 'on_privacy',
@@ -1029,7 +1030,7 @@ class testMeetingConfig(PloneMeetingTestCase):
             translate('inserting_methods_on_privacy_reverse_error',
                       domain='PloneMeeting',
                       context=self.request)
-        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values),
+        self.assertEqual(cfg.validate_insertingMethodsOnAddItem(values, data),
                          inserting_methods_on_privacy_reverse_error_msg)
 
         # if we have a 'orderindex_' key with value 'template_row_marker'
@@ -1041,7 +1042,7 @@ class testMeetingConfig(PloneMeetingTestCase):
                   {'insertingMethod': 'at_the_end',
                    'orderindex_': 'template_row_marker',
                    'reverse': '0'})
-        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values))
+        self.assertFalse(cfg.validate_insertingMethodsOnAddItem(values, data))
 
     def test_pm_Validate_meetingConfigsToCloneTo(self):
         '''Test the MeetingConfig.meetingConfigsToCloneTo validation.
@@ -2657,9 +2658,9 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertEqual(cfg.validate_defaultPollType('out_loud'),
                          u'error_default_poll_type_must_be_among_used_poll_types')
         # case we are removing 'secret_separated' when editing MeetingConfig
-        self.request.set("usedPollTypes", ('freehand', 'no_vote', 'secret', ))
-        self.assertFalse(cfg.validate_defaultPollType('freehand'))
-        self.assertEqual(cfg.validate_defaultPollType('secret_separated'),
+        data = {'used_poll_types': ['freehand', 'no_vote', 'secret']}
+        self.assertFalse(cfg.validate_defaultPollType('freehand', data))
+        self.assertEqual(cfg.validate_defaultPollType('secret_separated', data),
                          u'error_default_poll_type_must_be_among_used_poll_types')
 
     def test_pm_Validate_firstLinkedVoteUsedVoteValues(self):
@@ -2673,10 +2674,10 @@ class testMeetingConfig(PloneMeetingTestCase):
             cfg.validate_firstLinkedVoteUsedVoteValues(('does_not_vote', )),
             u'error_first_linked_vote_used_vote_values_must_be_among_used_vote_values')
         # case we are removing 'abstain' when editing MeetingConfig
-        self.request.set("usedVoteValues", ('yes', 'no'))
-        self.assertFalse(cfg.validate_firstLinkedVoteUsedVoteValues(('no', )))
+        data = {'used_vote_values': ['yes', 'no']}
+        self.assertFalse(cfg.validate_firstLinkedVoteUsedVoteValues(('no', ), data))
         self.assertEqual(
-            cfg.validate_firstLinkedVoteUsedVoteValues(('no', 'abstain')),
+            cfg.validate_firstLinkedVoteUsedVoteValues(('no', 'abstain'), data),
             u'error_first_linked_vote_used_vote_values_must_be_among_used_vote_values')
 
     def test_pm_Validate_nextLinkedVotesUsedVoteValues(self):
@@ -2690,10 +2691,10 @@ class testMeetingConfig(PloneMeetingTestCase):
             cfg.validate_nextLinkedVotesUsedVoteValues(('does_not_vote', 'yes', )),
             u'error_next_linked_votes_used_vote_values_must_be_among_used_vote_values')
         # case we are removing 'abstain' when editing MeetingConfig
-        self.request.set("usedVoteValues", ('yes', 'no'))
-        self.assertFalse(cfg.validate_nextLinkedVotesUsedVoteValues(('yes', )))
+        data = {'used_vote_values': ['yes', 'no']}
+        self.assertFalse(cfg.validate_nextLinkedVotesUsedVoteValues(('yes', ), data))
         self.assertEqual(
-            cfg.validate_nextLinkedVotesUsedVoteValues(('yes', 'abstain')),
+            cfg.validate_nextLinkedVotesUsedVoteValues(('yes', 'abstain'), data),
             u'error_next_linked_votes_used_vote_values_must_be_among_used_vote_values')
 
     def test_pm_ConfigEditAndView(self):
@@ -3419,6 +3420,87 @@ class testMeetingConfig(PloneMeetingTestCase):
         with self.assertRaises(Invalid) as cm:
             field_validator.validate(other_short_name)
         self.assertEqual(cm.exception.args[0], DUPLICATE_SHORT_NAME % other_short_name)
+
+    def test_pm_EditFormValidatesPollTypeAndVoteValues(self):
+        """The edit form checks 'default_poll_type' with the used poll types of
+           the form, and the vote values of a linked vote with the used vote
+           values of the form, also when these fields did not change."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        cfg.first_linked_vote_used_vote_values = ['no', 'abstain']
+        cfg.next_linked_votes_used_vote_values = ['yes']
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # remove the default poll type from the used poll types
+        self.request.form['form.widgets.used_poll_types'] = [
+            poll_type for poll_type in cfg.used_poll_types if poll_type != cfg.default_poll_type]
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'default_poll_type': [translate(
+                'error_default_poll_type_must_be_among_used_poll_types',
+                domain='PloneMeeting', context=self.request)]})
+        # select another default poll type
+        self.request.form['form.widgets.default_poll_type'] = [
+            poll_type for poll_type in cfg.used_poll_types if poll_type != cfg.default_poll_type][0]
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # remove a vote value that the linked votes use
+        self._post_back_form(self._edit_form(cfg))
+        self.request.form['form.widgets.used_vote_values'] = ['no', 'abstain']
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'next_linked_votes_used_vote_values': [translate(
+                'error_next_linked_votes_used_vote_values_must_be_among_used_vote_values',
+                domain='PloneMeeting', context=self.request)]})
+        self.request.form['form.widgets.used_vote_values'] = ['yes', 'no']
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'first_linked_vote_used_vote_values': [translate(
+                'error_first_linked_vote_used_vote_values_must_be_among_used_vote_values',
+                domain='PloneMeeting', context=self.request)]})
+
+    def test_pm_EditFormValidatesItemAdviceEditStates(self):
+        """The edit form checks 'item_advice_edit_states' with the item advice
+           states of the form, also when the field did not change."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        cfg.item_advice_states = ['proposed']
+        cfg.item_advice_edit_states = ['proposed', 'validated']
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # an advice can be given in a state in which it can not be edited
+        self.request.form['form.widgets.item_advice_states'] = ['itemcreated', 'proposed']
+        errors = self._edit_form_errors(cfg)
+        self.assertEqual(list(errors), ['item_advice_edit_states'])
+        self.assertEqual(
+            errors['item_advice_edit_states'],
+            [translate('itemAdviceEditStates_validation_error',
+                       domain='PloneMeeting',
+                       mapping={'missingStates': translate_list(['itemcreated'])},
+                       context=self.request)])
+        self.request.form['form.widgets.item_advice_edit_states'] = ['itemcreated', 'proposed', 'validated']
+        self.assertEqual(self._edit_form_errors(cfg), {})
+
+    def test_pm_EditFormValidatesInsertingMethodsOnAddItem(self):
+        """The edit form checks 'inserting_methods_on_add_item' with the used
+           item attributes of the form, also when the field did not change."""
+        cfg = self.meetingConfig
+        self._enableField('category')
+        self.changeUser('siteadmin')
+        cfg.inserting_methods_on_add_item = [{'inserting_method': 'on_categories', 'reverse': '0'}]
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # the config does not use the categories any more
+        self.request.form['form.widgets.used_item_attributes'] = [
+            attr for attr in cfg.used_item_attributes if attr != 'category']
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'inserting_methods_on_add_item': [translate(
+                'inserting_methods_not_using_categories_error',
+                domain='PloneMeeting', context=self.request)]})
+        # select another inserting method
+        self._post_grid_cell(cfg, 'inserting_methods_on_add_item', 'inserting_method',
+                             ['on_proposing_groups'], inserting_method='on_categories')
+        self.assertEqual(self._edit_form_errors(cfg), {})
 
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""

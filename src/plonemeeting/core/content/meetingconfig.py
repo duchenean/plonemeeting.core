@@ -4272,31 +4272,31 @@ class MeetingConfig(Container):
 
 
     security.declarePrivate('validate_defaultPollType')
-    def validate_defaultPollType(self, value):
+    def validate_defaultPollType(self, value, data=None):
         '''Validate the defaultPollType field.
-           Selected value must be among MeetingConfig.usedPollTypes.'''
-        usedPollTypes = self.REQUEST.get(
-            'usedPollTypes', self.used_poll_types)
+           Selected value must be among MeetingConfig.usedPollTypes.
+           p_data holds the values of the form to save.'''
+        usedPollTypes = (data or {}).get('used_poll_types', self.used_poll_types)
         if value not in usedPollTypes:
             return _('error_default_poll_type_must_be_among_used_poll_types')
 
 
     security.declarePrivate('validate_firstLinkedVoteUsedVoteValues')
-    def validate_firstLinkedVoteUsedVoteValues(self, values):
+    def validate_firstLinkedVoteUsedVoteValues(self, values, data=None):
         '''Validate the firstLinkedVoteUsedVoteValues field.
-           Selected values must be among MeetingConfig.usedVoteValues.'''
-        usedVoteValues = self.REQUEST.get(
-            'usedVoteValues', self.getUsedVoteValues())
+           Selected values must be among MeetingConfig.usedVoteValues.
+           p_data holds the values of the form to save.'''
+        usedVoteValues = (data or {}).get('used_vote_values', self.getUsedVoteValues())
         if set(values).difference(usedVoteValues):
             return _('error_first_linked_vote_used_vote_values_must_be_among_used_vote_values')
 
 
     security.declarePrivate('validate_nextLinkedVotesUsedVoteValues')
-    def validate_nextLinkedVotesUsedVoteValues(self, values):
+    def validate_nextLinkedVotesUsedVoteValues(self, values, data=None):
         '''Validate the nextLinkedVotesUsedVoteValues field.
-           Selected values must be among MeetingConfig.usedVoteValues.'''
-        usedVoteValues = self.REQUEST.get(
-            'usedVoteValues', self.getUsedVoteValues())
+           Selected values must be among MeetingConfig.usedVoteValues.
+           p_data holds the values of the form to save.'''
+        usedVoteValues = (data or {}).get('used_vote_values', self.getUsedVoteValues())
         if set(values).difference(usedVoteValues):
             return _('error_next_linked_votes_used_vote_values_must_be_among_used_vote_values')
 
@@ -5389,19 +5389,17 @@ class MeetingConfig(Container):
 
 
     security.declarePrivate('validate_itemAdviceEditStates')
-    def validate_itemAdviceEditStates(self, values):
+    def validate_itemAdviceEditStates(self, values, data=None):
         '''This method ensures that the value given in itemAdviceEditStates
            is a superset of what is given for itemAdviceStates, so a value in itemAdviceState
-           must be in itemAdviceEditStates.'''
+           must be in itemAdviceEditStates.
+           p_data holds the values of the form to save.'''
         if '' in values:
             values.remove('')
         v_set = set(values)
-        # try to get itemAdviceStates from REQUEST in case we just changed the value
-        # of itemAdviceStates, we must consider this new value and not the value stored in self.getItemAdviceStates
-        itemAdvicesStatesFromRequest = self.REQUEST.get('itemAdviceStates', ())
-        if '' in itemAdvicesStatesFromRequest:
-            itemAdvicesStatesFromRequest.remove('')
-        itemAdviceStates_set = set(itemAdvicesStatesFromRequest) or set(self.item_advice_states)
+        # use the itemAdviceStates of the form to save, else the stored value
+        itemAdviceStates_set = set(
+            (data or {}).get('item_advice_states', self.item_advice_states))
         difference = itemAdviceStates_set.difference(v_set)
         if difference:
             return translate(
@@ -5414,14 +5412,17 @@ class MeetingConfig(Container):
 
 
     security.declarePrivate('validate_insertingMethodsOnAddItem')
-    def validate_insertingMethodsOnAddItem(self, values):
+    def validate_insertingMethodsOnAddItem(self, values, data=None):
         '''This method validate the 'insertingMethodsOnAddItem' DataGridField :
            - if sortingMethod 'at_the_end' is selected, no other sorting method can be selected;
            - a same sortingMethod can not be selected twice;
            - the 'on_categories' method can not be selected if we do not use categories;
            - the 'on_to_discuss' method can not be selected if we do not use the toDicuss field;
            - the 'on_privacy' method can not be selected if we do not use the privacy field,
-             moreover it can not be used with 'reverse'.'''
+             moreover it can not be used with 'reverse'.
+           p_data holds the values of the form to save.'''
+        # use the usedItemAttributes of the form to save, else the stored value
+        usedItemAttrs = (data or {}).get('used_item_attributes', self.used_item_attributes)
         # transform in a list so we can handle it easily
         res = []
         for value in values:
@@ -5443,44 +5444,27 @@ class MeetingConfig(Container):
                                  context=self.REQUEST)
         # check that if we selected 'on_categories', we actually use categories...
         if 'on_categories' in res:
-            if hasattr(self.REQUEST, 'usedItemAttributes'):
-                notUsingCategories = 'category' not in self.REQUEST.get('usedItemAttributes')
-            else:
-                notUsingCategories = 'category' not in self.used_item_attributes
-            if notUsingCategories:
+            if 'category' not in usedItemAttrs:
                 return translate('inserting_methods_not_using_categories_error',
                                  domain='PloneMeeting',
                                  context=self.REQUEST)
 
         # check that if we selected 'on_to_discuss', we actually use the field 'toDisucss'...
-        usedItemAttrs = self.used_item_attributes
         if 'on_to_discuss' in res:
-            if hasattr(self.REQUEST, 'usedItemAttributes'):
-                notUsingToDiscuss = 'to_discuss' not in self.REQUEST.get('usedItemAttributes')
-            else:
-                notUsingToDiscuss = 'to_discuss' not in usedItemAttrs
-            if notUsingToDiscuss:
+            if 'to_discuss' not in usedItemAttrs:
                 return translate('inserting_methods_not_using_to_discuss_error',
                                  domain='PloneMeeting',
                                  context=self.REQUEST)
 
         # check that if we selected 'on_poll_type', we actually use the field 'poll_type'...
         if 'on_poll_type' in res:
-            if hasattr(self.REQUEST, 'usedItemAttributes'):
-                notUsingPollType = 'poll_type' not in self.REQUEST.get('usedItemAttributes')
-            else:
-                notUsingPollType = 'poll_type' not in usedItemAttrs
-            if notUsingPollType:
+            if 'poll_type' not in usedItemAttrs:
                 return translate('inserting_methods_not_using_poll_type_error',
                                  domain='PloneMeeting',
                                  context=self.REQUEST)
 
         if 'on_privacy' in res:
-            if hasattr(self.REQUEST, 'usedItemAttributes'):
-                notUsingPrivacy = 'privacy' not in self.REQUEST.get('usedItemAttributes')
-            else:
-                notUsingPrivacy = 'privacy' not in usedItemAttrs
-            if notUsingPrivacy:
+            if 'privacy' not in usedItemAttrs:
                 return translate('inserting_methods_not_using_privacy_error',
                                  domain='PloneMeeting',
                                  context=self.REQUEST)
@@ -8669,6 +8653,60 @@ class ItemWFValidationLevelsValidator(MethodDataGridValidator):
 
 validator.WidgetValidatorDiscriminators(
     ItemWFValidationLevelsValidator, field=IMeetingConfig['item_wf_validation_levels'])
+
+
+class DefaultPollTypeValidator(MethodFieldValidator):
+    method_name = 'validate_defaultPollType'
+    # The result depends on the used poll types.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    DefaultPollTypeValidator, field=IMeetingConfig['default_poll_type'])
+
+
+class FirstLinkedVoteUsedVoteValuesValidator(MethodFieldValidator):
+    method_name = 'validate_firstLinkedVoteUsedVoteValues'
+    # The result depends on the used vote values.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    FirstLinkedVoteUsedVoteValuesValidator,
+    field=IMeetingConfig['first_linked_vote_used_vote_values'])
+
+
+class NextLinkedVotesUsedVoteValuesValidator(FirstLinkedVoteUsedVoteValuesValidator):
+    method_name = 'validate_nextLinkedVotesUsedVoteValues'
+
+
+validator.WidgetValidatorDiscriminators(
+    NextLinkedVotesUsedVoteValuesValidator,
+    field=IMeetingConfig['next_linked_votes_used_vote_values'])
+
+
+class ItemAdviceEditStatesValidator(MethodFieldValidator):
+    method_name = 'validate_itemAdviceEditStates'
+    # The result depends on the item advice states.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    ItemAdviceEditStatesValidator, field=IMeetingConfig['item_advice_edit_states'])
+
+
+class InsertingMethodsOnAddItemValidator(MethodDataGridValidator):
+    method_name = 'validate_insertingMethodsOnAddItem'
+    # The result depends on the used item attributes.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    InsertingMethodsOnAddItemValidator, field=IMeetingConfig['inserting_methods_on_add_item'])
 
 
 class CustomAdvisersValidator(MethodDataGridValidator):

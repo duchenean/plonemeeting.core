@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``MeetingConfig`` edit form calls ``validate_defaultPollType``,
+  ``validate_firstLinkedVoteUsedVoteValues``,
+  ``validate_nextLinkedVotesUsedVoteValues``, ``validate_itemAdviceEditStates``
+  and ``validate_insertingMethodsOnAddItem``. These fields are checked also
+  when they did not change, with the values of the form for the field they
+  depend on (``used_poll_types``, ``used_vote_values``, ``item_advice_states``,
+  ``used_item_attributes``): the methods have an optional parameter ``data``
+  and do not read the request keys with the Archetypes field names.
+  [duchenean]
+
 - The ``MeetingConfig`` edit form shows ``short_name`` and does not edit it:
   the short name is in the names of the portal types of the config
   (``form.mode(IEditForm, short_name='display')``). A field validator calls

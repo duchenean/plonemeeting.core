@@ -297,6 +297,11 @@
   <adapter factory=".content.meetingconfig.CustomAdvisersValidator" />
   <adapter factory=".content.meetingconfig.PowerObserversValidator" />
   <adapter factory=".content.meetingconfig.CommitteesValidator" />
+  <adapter factory=".content.meetingconfig.DefaultPollTypeValidator" />
+  <adapter factory=".content.meetingconfig.FirstLinkedVoteUsedVoteValuesValidator" />
+  <adapter factory=".content.meetingconfig.NextLinkedVotesUsedVoteValuesValidator" />
+  <adapter factory=".content.meetingconfig.ItemAdviceEditStatesValidator" />
+  <adapter factory=".content.meetingconfig.InsertingMethodsOnAddItemValidator" />
 
 
   <!-- IContentDeletable adapter override for PloneMeeting -->
