@@ -3034,6 +3034,74 @@ class testMeetingConfig(PloneMeetingTestCase):
         cell = widgets['inserting_methods_on_add_item'].widgets[-1].widgets['inserting_method']
         self.assertTrue('at_the_end' in [term.token for term in cell.terms])
 
+    def _add_grid_row(self, name, **cells):
+        """Add a row to the data grid p_name in the posted data of the request,
+           like the grid does it from its template row."""
+        prefix = 'form.widgets.{0}.'.format(name)
+        count = int(self.request.form[prefix + 'count'])
+        for key, value in list(self.request.form.items()):
+            if key.startswith(prefix + 'TT.') or key == prefix + 'TT-empty-marker':
+                self.request.form[key.replace(prefix + 'TT', '{0}{1}'.format(prefix, count), 1)] = value
+        for cell, value in cells.items():
+            self.request.form['{0}{1}.widgets.{2}'.format(prefix, count, cell)] = value
+        self.request.form[prefix + 'count'] = str(count + 1)
+
+    def _save_edit_form(self, cfg):
+        """Save the edit form of p_cfg with the posted data of the request."""
+        form = self._edit_form(cfg)
+        data, errors = form.extractData()
+        self.assertEqual([(error.widget.__name__, error.message) for error in errors], [])
+        form.applyChanges(data)
+
+    def test_pm_EditFormDataGridRowIds(self):
+        """The edit form keeps the 'row_id' of the rows of a data grid.
+           A new row gets a 'row_id' and a new power observer gets its Plone group.
+           The Plone group of a removed power observer is removed."""
+        cfg = self.meetingConfig
+        cfg_id = cfg.getId()
+        self.changeUser('siteadmin')
+        cfg.setCustomAdvisers([
+            {'row_id': 'unique_id_123',
+             'org': self.vendors_uid,
+             'gives_auto_advice_on': '',
+             'gives_auto_advice_on_help_message': '',
+             'for_item_created_from': '2012/01/01',
+             'for_item_created_until': '',
+             'delay': '10',
+             'delay_left_alert': '',
+             'delay_label': '',
+             'available_on': '',
+             'is_linked_to_previous_row': '0',
+             'is_delay_calendar_days': '0'}])
+        power_observer_ids = [row['row_id'] for row in cfg.power_observers]
+        committee_ids = [row['row_id'] for row in cfg.committees]
+        self._post_back_form(self._edit_form(cfg))
+        self._add_grid_row('power_observers', label=u'New observers')
+        self._add_grid_row('committees', label=u'New committee', enabled=['1'],
+                           enable_editors=['0'], supplements=['0'])
+        self._add_grid_row('custom_advisers', org=[self.developers_uid], delay=u'5',
+                           for_item_created_from=u'2020/01/01',
+                           is_linked_to_previous_row=['0'], is_delay_calendar_days=['0'])
+        self._save_edit_form(cfg)
+        # the rows keep their id, the new rows have an id
+        self.assertEqual([row['row_id'] for row in cfg.power_observers][:-1], power_observer_ids)
+        self.assertEqual([row['row_id'] for row in cfg.committees][:-1], committee_ids)
+        self.assertEqual(cfg.custom_advisers[0]['row_id'], 'unique_id_123')
+        new_power_observer_id = cfg.power_observers[-1]['row_id']
+        self.assertTrue(new_power_observer_id.startswith('powerobservers_'))
+        self.assertTrue(cfg.committees[-1]['row_id'].startswith('committee_'))
+        self.assertTrue(cfg.custom_advisers[-1]['row_id'])
+        self.assertEqual(len(set(row['row_id'] for row in cfg.custom_advisers)), 2)
+        # the new power observer has its Plone group
+        plone_group_id = get_plone_group_id(cfg_id, new_power_observer_id)
+        self.assertTrue(api.group.get(plone_group_id))
+        # remove the new power observer
+        self._post_back_form(self._edit_form(cfg))
+        self.request.form['form.widgets.power_observers.count'] = str(len(power_observer_ids))
+        self._save_edit_form(cfg)
+        self.assertEqual([row['row_id'] for row in cfg.power_observers], power_observer_ids)
+        self.assertIsNone(api.group.get(plone_group_id))
+
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""
         self.changeUser('siteadmin')

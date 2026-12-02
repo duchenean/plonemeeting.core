@@ -17,6 +17,8 @@ from plonemeeting.core.profiles import MeetingConfigDescriptor
 from zope.component import getAdapter
 from zope.event import notify
 
+import lxml.html
+
 
 class PloneMeetingTestingHelpers(object):
     '''Stub class that provides some helper methods about testing.'''
@@ -666,3 +668,41 @@ class PloneMeetingTestingHelpers(object):
         if edit is not None:
             field_config['edit'] = edit
         cfg.setItemFieldsConfig(config)
+
+    def _post_back_form(self, form):
+        """Put in the request the data that a browser posts for the rendered
+           p_form when the user changes nothing."""
+        posted = {}
+
+        def add(name, value):
+            if name.endswith(':list'):
+                posted.setdefault(name[:-5], []).append(value)
+            else:
+                posted[name] = value
+
+        for element in lxml.html.fromstring(form.render()).iter('input', 'select', 'textarea'):
+            name = element.get('name')
+            if not name:
+                continue
+            if element.tag == 'textarea':
+                # a browser posts the line breaks of a textarea as CRLF
+                add(name, (element.text or '').replace('\r\n', '\n').replace('\n', '\r\n'))
+            elif element.tag == 'select':
+                if name.endswith('.to'):
+                    # the ordered select widget posts every option of its "to" list
+                    for option in element.iter('option'):
+                        add(name[:-3] + ':list', option.get('value'))
+                elif not name.endswith('.from'):
+                    for option in element.iter('option'):
+                        # a browser does not post a multiple select that has no value
+                        if option.get('selected') is not None and \
+                           (option.get('value') or element.get('multiple') is None):
+                            add(name, option.get('value'))
+            elif element.get('type') in ('checkbox', 'radio'):
+                if element.get('checked') is not None:
+                    add(name, element.get('value', 'on'))
+            elif element.get('type') not in ('submit', 'button', 'file', 'image'):
+                add(name, element.get('value', ''))
+        self.request.form.clear()
+        self.request.form.update(posted)
+        return posted

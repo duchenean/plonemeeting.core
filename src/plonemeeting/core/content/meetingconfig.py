@@ -147,6 +147,7 @@ from plonemeeting.core.widgets.pm_textarea import PMTextAreaFieldWidget
 from Products.ZCatalog.ProgressHandler import ZLogHandler
 from z3c.form.browser.checkbox import CheckBoxFieldWidget
 from z3c.form.browser.radio import RadioFieldWidget
+from z3c.form.datamanager import AttributeField
 from z3c.form.i18n import MessageFactory as _z3c_form
 from zope import schema
 from zope.annotation import IAnnotations
@@ -173,6 +174,7 @@ import logging
 import os
 import re
 import six
+import uuid
 
 
 logger = logging.getLogger('PloneMeeting')
@@ -578,7 +580,7 @@ class IOnMeetingTransitionItemActionRowSchema(Interface):
 class ICustomAdvisersRowSchema(Interface):
     """Row schema for the custom_advisers DataGridField."""
 
-    form.omitted('row_id')
+    form.mode(row_id='hidden')
     row_id = schema.TextLine(
         title=_(u'Custom adviser row id'),
         required=False,
@@ -656,7 +658,7 @@ class ICustomAdvisersRowSchema(Interface):
 class IPowerObserversRowSchema(Interface):
     """Row schema for the power_observers DataGridField."""
 
-    form.omitted('row_id')
+    form.mode(row_id='hidden')
     row_id = schema.TextLine(
         title=_(u'Power observer row id'),
         required=False,
@@ -809,7 +811,7 @@ class IItemFieldsConfigRowSchema(Interface):
 class ICommitteesRowSchema(Interface):
     """Row schema for the committees DataGridField."""
 
-    form.omitted('row_id')
+    form.mode(row_id='hidden')
     row_id = schema.TextLine(
         title=_(u'Committee row id'),
         required=False,
@@ -2563,6 +2565,32 @@ class IMeetingConfig(IMeetingConfigMarker):
     )
 
 
+class IRowIdGridField(IList):
+    """Marker interface for a data grid field of the MeetingConfig whose rows have a 'row_id'."""
+
+
+# data grid field name -> setter of the MeetingConfig
+ROW_ID_GRID_SETTERS = {
+    'custom_advisers': 'setCustomAdvisers',
+    'power_observers': 'setPowerObservers',
+    'committees': 'setCommittees',
+}
+
+for _field_name in ROW_ID_GRID_SETTERS:
+    alsoProvides(IMeetingConfig[_field_name], IRowIdGridField)
+del _field_name
+
+
+@adapter(IMeetingConfig, IRowIdGridField)
+class RowIdGridDataManager(AttributeField):
+    """Write a data grid whose rows have a 'row_id' with the setter of the MeetingConfig.
+       The edit form uses this data manager.
+       The setter gives an id to a new row and removes the Plone group of a removed row."""
+
+    def set(self, value):
+        getattr(self.adapted_context, ROW_ID_GRID_SETTERS[self.field.__name__])(value)
+
+
 # ---------------------------------------------------------------------------
 # Schema policy
 # ---------------------------------------------------------------------------
@@ -3437,6 +3465,10 @@ class MeetingConfig(Container):
         self.all_item_tags = u'\n'.join(tags)
 
 
+    def _new_row_id(self):
+        '''Return a unique id for a new row of a data grid.'''
+        return uuid.uuid4().hex
+
     security.declareProtected(WriteRiskyConfig, 'setCustomAdvisers')
     def setCustomAdvisers(self, value, **kwargs):
         '''Overrides the field 'customAdvisers' mutator to manage
@@ -3449,7 +3481,7 @@ class MeetingConfig(Container):
             if v.get('orderindex_', None) == "template_row_marker":
                 continue
             if not v.get('row_id', None):
-                v.row_id = self.generateUniqueId()
+                v['row_id'] = self._new_row_id()
         self.custom_advisers = [dict(v) for v in value]
         self.modification_date = DateTime()
 
@@ -3469,7 +3501,7 @@ class MeetingConfig(Container):
             if v.get('orderindex_', None) == "template_row_marker":
                 continue
             if not v.get('row_id', None):
-                v['row_id'] = 'powerobservers_{0}'.format(self.generateUniqueId())
+                v['row_id'] = 'powerobservers_{0}'.format(self._new_row_id())
         # get removed row_ids and remove linked Plone group
         storedRowIds = [v['row_id'].strip() for v in self.power_observers]
         rowIds = [v['row_id'].strip() for v in value
@@ -3495,7 +3527,7 @@ class MeetingConfig(Container):
             if v.get('orderindex_', None) == "template_row_marker":
                 continue
             if not v.get('row_id', None):
-                v['row_id'] = 'committee_{0}'.format(self.generateUniqueId())
+                v['row_id'] = 'committee_{0}'.format(self._new_row_id())
 
         # get removed row_ids and remove linked Plone group
         # rows that were removed

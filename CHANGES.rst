@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The rows of ``custom_advisers``, ``power_observers`` and ``committees`` keep
+  their ``row_id`` when the ``MeetingConfig`` edit form is saved: the column is
+  hidden in the form, not omitted. The edit form writes these fields with
+  ``setCustomAdvisers``, ``setPowerObservers`` and ``setCommittees``
+  (``RowIdGridDataManager``), so a new row gets a ``row_id`` and the Plone
+  group of a removed row is removed. ``MeetingConfig._new_row_id`` gives the
+  id of a new row.
+  [duchenean]
+
 - The cells of the data grids of the ``MeetingConfig`` forms get the
   ``MeetingConfig`` as context (``PMDataGridFieldObjectWidget`` and
   ``PMDataGridFieldConverter``). The vocabulary of a column got ``None``: a

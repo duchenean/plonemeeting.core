@@ -61,6 +61,8 @@
 
     <!-- The data grids of the MeetingConfig -->
     <adapter factory=".meetingconfig.PMDataGridFieldConverter" />
+    <adapter factory=".meetingconfig.RowIdGridDataManager"
+             provides="z3c.form.interfaces.IDataManager" />
 
     <!-- MeetingConfig DX class interface declarations -->
     <class class=".meetingconfig.MeetingConfig">
