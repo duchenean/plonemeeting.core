@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``MeetingConfig`` edit form shows ``short_name`` and does not edit it:
+  the short name is in the names of the portal types of the config
+  (``form.mode(IEditForm, short_name='display')``). A field validator calls
+  ``MeetingConfig.validate_shortName`` in a form that edits the field.
+  [duchenean]
+
 - The ``MeetingConfig`` edit form calls ``MeetingConfig.validate_customAdvisers``,
   ``validate_powerObservers`` and ``validate_committees`` and shows the error
   on the field. ``committees`` is checked also when it did not change, with

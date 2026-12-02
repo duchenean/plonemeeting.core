@@ -70,8 +70,11 @@ from plonemeeting.core.tests.PloneMeetingTestCase import pm_logger
 from plonemeeting.core.utils import createOrUpdatePloneGroup
 from plonemeeting.core.utils import get_permission_title
 from plonemeeting.core.utils import sendMailIfRelevant
+from z3c.form.interfaces import IValidator
+from zope.component import getMultiAdapter
 from zope.event import notify
 from zope.i18n import translate
+from zope.interface import Invalid
 from zope.lifecycleevent import Attributes
 from zope.lifecycleevent import ObjectModifiedEvent
 from zope.schema import getFieldNames
@@ -3392,6 +3395,30 @@ class testMeetingConfig(PloneMeetingTestCase):
         # remove a contact that no committee uses
         self.request.form['form.widgets.ordered_committee_contacts'] = [self.hp1_uid]
         self.assertEqual(self._edit_form_errors(cfg), {})
+
+    def test_pm_EditFormShortName(self):
+        """The edit form shows the short name of a config and does not change it.
+           The validator of the field refuses the short name of another config."""
+        cfg = self.meetingConfig
+        short_name = cfg.short_name
+        other_short_name = self.meetingConfig2.short_name
+        self.changeUser('siteadmin')
+        form = self._edit_form(cfg)
+        widget = form.widgets['short_name']
+        self.assertEqual(widget.mode, 'display')
+        self._post_back_form(form)
+        self.request.form['form.widgets.short_name'] = other_short_name
+        self._save_edit_form(cfg)
+        self.assertEqual(cfg.short_name, short_name)
+        # the validator, for a form that edits the field
+        field_validator = getMultiAdapter(
+            (cfg, self.request, form, IMeetingConfig['short_name'], widget), IValidator)
+        self.assertEqual(field_validator.method_name, 'validate_shortName')
+        self.assertIsNone(field_validator.validate(short_name))
+        self.assertIsNone(field_validator.validate(u'Other'))
+        with self.assertRaises(Invalid) as cm:
+            field_validator.validate(other_short_name)
+        self.assertEqual(cm.exception.args[0], DUPLICATE_SHORT_NAME % other_short_name)
 
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""

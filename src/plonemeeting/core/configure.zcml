@@ -291,6 +291,7 @@
   <adapter factory=".content.meetingitem.PollTypeValidator" />
 
   <!-- Field validators of the MeetingConfig edit form -->
+  <adapter factory=".content.meetingconfig.ShortNameValidator" />
   <adapter factory=".content.meetingconfig.WFAdaptationsValidator" />
   <adapter factory=".content.meetingconfig.ItemWFValidationLevelsValidator" />
   <adapter factory=".content.meetingconfig.CustomAdvisersValidator" />

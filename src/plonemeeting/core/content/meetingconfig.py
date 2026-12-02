@@ -26,6 +26,7 @@ from collective.z3cform.datagridfield.datagridfield import DataGridFieldWidget a
 from collective.z3cform.datagridfield.row import DictRow
 from z3c.form.field import FieldWidgets
 from z3c.form.interfaces import IDataConverter
+from z3c.form.interfaces import IEditForm
 from z3c.form.interfaces import IFieldWidget
 from z3c.form.interfaces import IFormLayer
 from z3c.form.interfaces import IWidget
@@ -1004,6 +1005,9 @@ class IMeetingConfig(IMeetingConfigMarker):
         required=True,
     )
 
+    # The short name is in the names of the portal types of the config.
+    # It does not change after the creation of the config.
+    form.mode(IEditForm, short_name='display')
     form.write_permission(short_name='PloneMeeting.WriteRiskyConfig')
     short_name = schema.TextLine(
         title=_(u'PloneMeeting_label_shortName', default=u'Shortname'),
@@ -8639,6 +8643,14 @@ class MeetingConfig(Container):
 # ---------------------------------------------------------------------------
 # Field validators of the edit form
 # ---------------------------------------------------------------------------
+
+class ShortNameValidator(MethodFieldValidator):
+    method_name = 'validate_shortName'
+
+
+validator.WidgetValidatorDiscriminators(
+    ShortNameValidator, field=IMeetingConfig['short_name'])
+
 
 class WFAdaptationsValidator(MethodFieldValidator):
     method_name = 'validate_workflowAdaptations'
