@@ -24,6 +24,7 @@ from collective.z3cform.datagridfield.datagridfield import DataGridFieldConverte
 from collective.z3cform.datagridfield.datagridfield import DataGridFieldObjectWidget
 from collective.z3cform.datagridfield.datagridfield import DataGridFieldWidget as DataGridField
 from collective.z3cform.datagridfield.row import DictRow
+from z3c.form.converter import FieldDataConverter
 from z3c.form.field import FieldWidgets
 from z3c.form.interfaces import IDataConverter
 from z3c.form.interfaces import IEditForm
@@ -341,6 +342,31 @@ class PMDataGridCollectionTerms(StoredGridValuesTermsMixin, MissingCollectionTer
 
 class IPMDataGridColumn(Interface):
     """Marker interface for the field of a column of a data grid of the MeetingConfig."""
+
+
+class IEmptyStringText(Interface):
+    """Marker interface for a text field of the MeetingConfig, or a text column
+       of one of its data grids, whose empty value is ''."""
+
+
+@adapter(IEmptyStringText, IWidget)
+class EmptyStringTextConverter(FieldDataConverter):
+    """Data converter of a text field whose empty value is ''.
+
+    The code that reads these values expects a string. The missing value of
+    the field stays None: a widget shows the default of its field in place of
+    a stored value that is the missing value.
+    """
+
+    def toWidgetValue(self, value):
+        # A stored row of a data grid can have no value for a column.
+        if value is None:
+            return u''
+        return super(EmptyStringTextConverter, self).toWidgetValue(value)
+
+    def toFieldValue(self, value):
+        value = super(EmptyStringTextConverter, self).toFieldValue(value)
+        return u'' if value is None else value
 
 
 @adapter(Interface, Interface, Interface, IPMDataGridColumn, Interface)
@@ -2659,16 +2685,16 @@ class IMeetingConfig(IMeetingConfigMarker):
 
 
 # Mark the columns of the data grids.
-# An empty text field or an empty text column of a data grid has the value ''.
-# The code that reads these values expects a string.
+# Mark the text fields and the text columns that are not required:
+# their empty value is ''.
 for _field in getFields(IMeetingConfig).values():
     _row_schema = getattr(getattr(_field, 'value_type', None), 'schema', None)
     _columns = list(getFields(_row_schema).values()) if _row_schema else []
     for _column in _columns:
         alsoProvides(_column, IPMDataGridColumn)
     for _text_field in [_field] + _columns:
-        if IText.providedBy(_text_field):
-            _text_field.missing_value = u''
+        if IText.providedBy(_text_field) and not _text_field.required:
+            alsoProvides(_text_field, IEmptyStringText)
 del _field, _row_schema, _columns, _column, _text_field
 
 

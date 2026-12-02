@@ -584,6 +584,8 @@ class TestFieldPermissions(PloneMeetingTestCase):
            unchecked box of the 4.3 site is '0', an empty text column is
            an empty string."""
         from plone.restapi.interfaces import IDeserializeFromJson
+        from plonemeeting.core.migrations.p4top6.import_content import \
+            _restore_grid_strings
         from zope.component import getMultiAdapter
         self.changeUser("siteadmin")
         cfg = self.meetingConfig
@@ -595,6 +597,8 @@ class TestFieldPermissions(PloneMeetingTestCase):
                  "used_in_inserting_method": ""}]},
             mappings.CHECKBOX_COLUMNS)
         getMultiAdapter((cfg, self.request), IDeserializeFromJson)(data=item)
+        # the import does this after the deserializer
+        _restore_grid_strings(cfg)
         self.assertEqual(
             list(cfg.list_types),
             [{"identifier": "normal", "label": "normal",

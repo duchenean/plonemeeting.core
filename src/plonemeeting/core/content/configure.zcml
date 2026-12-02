@@ -64,6 +64,7 @@
     <adapter factory=".meetingconfig.PMDataGridChoiceTerms" />
     <adapter factory=".meetingconfig.PMDataGridCollectionTerms" />
     <adapter factory=".meetingconfig.PMDataGridCellValidator" />
+    <adapter factory=".meetingconfig.EmptyStringTextConverter" />
     <adapter factory=".meetingconfig.RowIdGridDataManager"
              provides="z3c.form.interfaces.IDataManager" />
 

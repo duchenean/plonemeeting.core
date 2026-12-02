@@ -3087,6 +3087,9 @@ class testMeetingConfig(PloneMeetingTestCase):
         labels_config[0]['edit_groups'] = ['configgroup_meetingmanagers',
                                            'suffix_proposing_group_unknown']
         cfg.labels_config = labels_config
+        # an empty text field whose schema default is not empty stays empty
+        self.assertTrue(IMeetingConfig['assembly'].default)
+        cfg.assembly = u''
         for name in ('custom_advisers', 'power_observers', 'committees', 'labels_config',
                      'inserting_methods_on_add_item', 'list_types', 'meeting_configs_to_clone_to',
                      'item_wf_validation_levels', 'on_meeting_transition_item_action_to_execute',
@@ -3100,6 +3103,36 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertEqual(
             dict((name, (before[name], after[name])) for name in before if before[name] != after[name]),
             {})
+
+    def test_pm_EditFormDataGridRowWithoutEveryColumn(self):
+        """A stored row of a data grid can have no value for a column, a profile
+           gives such rows. The edit form shows an empty cell and saves ''."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        cfg.custom_advisers = [
+            {'row_id': 'unique_id_123',
+             'org': self.vendors_uid,
+             'gives_auto_advice_on': 'python: True',
+             'for_item_created_from': '2012/01/01',
+             'is_linked_to_previous_row': '0'}]
+        self._post_back_edit_form(cfg)
+        self.assertEqual(
+            self.request.form['form.widgets.custom_advisers.0.widgets.available_on'], u'')
+        self._save_edit_form(cfg)
+        self.assertEqual(
+            cfg.custom_advisers,
+            [{'row_id': 'unique_id_123',
+              'org': self.vendors_uid,
+              'gives_auto_advice_on': 'python: True',
+              'gives_auto_advice_on_help_message': '',
+              'for_item_created_from': '2012/01/01',
+              'for_item_created_until': '',
+              'delay': '',
+              'delay_left_alert': '',
+              'delay_label': '',
+              'is_delay_calendar_days': None,
+              'available_on': '',
+              'is_linked_to_previous_row': '0'}])
 
     def test_pm_EditFormDataGridCellsUseTheConfig(self):
         """The cells of a data grid of the edit form get the MeetingConfig:

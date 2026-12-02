@@ -73,7 +73,9 @@ Changelog
 
 - A save of the ``MeetingConfig`` edit form without change does not change the
   stored values. An empty data grid stays ``[]``. An empty text field or an
-  empty text column of a data grid stays ``''`` (``missing_value``). The
+  empty text column of a data grid stays ``''`` (``EmptyStringTextConverter``;
+  the missing value of these fields stays ``None``, so the edit form shows a
+  stored empty value and not the default of the field). The
   column ``used_in_inserting_method`` of ``list_types`` is a yes/no choice
   that stores ``'1'`` or ``'0'``, like the other yes/no columns. The profile
   import does not store the ``orderindex_`` key of a data grid row, and the
