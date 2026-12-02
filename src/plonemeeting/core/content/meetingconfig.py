@@ -162,8 +162,10 @@ from zope.globalrequest import getRequest
 from zope.interface import alsoProvides
 from zope.interface import implementer
 from zope.interface import Interface
+from zope.schema import getFields
 from zope.schema.interfaces import IField
 from zope.schema.interfaces import IList
+from zope.schema.interfaces import IText
 from zope.schema.interfaces import IVocabularyFactory
 from zope.schema.vocabulary import SimpleVocabulary
 
@@ -291,6 +293,10 @@ class PMDataGridFieldConverter(DataGridFieldConverter):
                 (field, self.widget.getWidget('TT')), IDataConverter)
         return self._row_converter
 
+    def toFieldValue(self, value):
+        # A grid without row has the value [].
+        return super(PMDataGridFieldConverter, self).toFieldValue(value) or []
+
 
 @adapter(IField, IFormLayer)
 @implementer(IFieldWidget)
@@ -404,10 +410,11 @@ class IListTypesRowSchema(Interface):
         required=False,
     )
 
-    used_in_inserting_method = schema.Bool(
+    used_in_inserting_method = schema.Choice(
         title=_(u'List type used_in_inserting_method'),
         description=_(u'If the inserting method "on list types" is used, will this list type be '
                       u'taken into account while inserting the item in the meeting?'),
+        vocabulary=u'plonemeeting.core.vocabularies.boolean_vocabulary',
         required=False,
     )
 
@@ -2563,6 +2570,16 @@ class IMeetingConfig(IMeetingConfigMarker):
         required=False,
         default=defValues.meetingItemTemplatesToStoreAsAnnex,
     )
+
+
+# An empty text field or an empty text column of a data grid has the value ''.
+# The code that reads these values expects a string.
+for _field in getFields(IMeetingConfig).values():
+    _row_schema = getattr(getattr(_field, 'value_type', None), 'schema', None)
+    for _text_field in [_field] + list(getFields(_row_schema).values() if _row_schema else []):
+        if IText.providedBy(_text_field):
+            _text_field.missing_value = u''
+del _field, _row_schema, _text_field
 
 
 class IRowIdGridField(IList):

@@ -5,6 +5,15 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- A save of the ``MeetingConfig`` edit form without change does not change the
+  stored values. An empty data grid stays ``[]``. An empty text field or an
+  empty text column of a data grid stays ``''`` (``missing_value``). The
+  column ``used_in_inserting_method`` of ``list_types`` is a yes/no choice
+  that stores ``'1'`` or ``'0'``, like the other yes/no columns. The profile
+  import does not store the ``orderindex_`` key of a data grid row, and the
+  Plone 4 import writes ``'0'`` for an unchecked ``used_in_inserting_method``.
+  [duchenean]
+
 - Fixed two vocabularies of the ``MeetingConfig`` data grids:
   ``numbers_from_zero_vocabulary`` (number of supplements of a committee)
   started at 11 and not at 0, and the default term ``*`` of

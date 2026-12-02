@@ -403,6 +403,11 @@ class ToolInitializer:
             new_value['org'] = org_id_to_uid(new_value['org'])
             adapted_ca.append(new_value)
         cData['customAdvisers'] = adapted_ca
+        # A row of a data grid does not store the 'orderindex_' key of the profile data.
+        for name, value in cData.items():
+            if value and isinstance(value, (list, tuple)) and isinstance(value[0], dict):
+                cData[name] = [dict((k, v) for k, v in row.items() if k != 'orderindex_')
+                               for row in value]
         # return if already exists
         if cData['id'] in self.tool.objectIds():
             logger.info(

@@ -74,6 +74,7 @@ from zope.event import notify
 from zope.i18n import translate
 from zope.lifecycleevent import Attributes
 from zope.lifecycleevent import ObjectModifiedEvent
+from zope.schema import getFieldNames
 from zope.schema import getFieldsInOrder
 
 
@@ -3015,6 +3016,81 @@ class testMeetingConfig(PloneMeetingTestCase):
         for group in [form] + list(form.groups):
             widgets.update(group.widgets)
         return widgets
+
+    def _stored_values(self, cfg, form):
+        """Return the comparable stored value of every field of p_cfg.
+           A tuple and a list are the same value. The order of the values
+           of a checkbox field or of a column of a data grid has no meaning."""
+        def comparable(value, in_row=False):
+            if isinstance(value, (list, tuple)):
+                values = [comparable(v) for v in value]
+                return sorted(values) if in_row else values
+            if isinstance(value, dict):
+                return dict((k, comparable(v, in_row=True)) for k, v in value.items())
+            return value
+
+        widgets = self._edit_form_widgets(form)
+        res = {}
+        for name in getFieldNames(IMeetingConfig):
+            value = comparable(deepcopy(getattr(cfg, name)))
+            if widgets[name].__class__.__name__ == 'CheckBoxWidget':
+                value = sorted(value)
+            res[name] = value
+        return res
+
+    def test_pm_EditFormSaveWithoutChange(self):
+        """A save of the edit form without change does not change a stored
+           value and does not fail, with rows in the data grids."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        cfg.setCustomAdvisers([
+            {'row_id': 'unique_id_123',
+             'org': self.vendors_uid,
+             'gives_auto_advice_on': '',
+             'gives_auto_advice_on_help_message': '',
+             'for_item_created_from': '2012/01/01',
+             'for_item_created_until': '',
+             'delay': '10',
+             'delay_left_alert': '4',
+             'delay_label': 'Delay label',
+             'available_on': '',
+             'is_linked_to_previous_row': '0',
+             'is_delay_calendar_days': '0'},
+            {'row_id': 'unique_id_456',
+             'org': self.developers_uid,
+             'gives_auto_advice_on': 'python: False',
+             'gives_auto_advice_on_help_message': 'Help message',
+             'for_item_created_from': '2012/01/01',
+             'for_item_created_until': '',
+             'delay': '',
+             'delay_left_alert': '',
+             'delay_label': '',
+             'available_on': '',
+             'is_linked_to_previous_row': '0',
+             'is_delay_calendar_days': '0'}])
+        # A stored value that the vocabulary of a column does not offer is not kept.
+        # The default config uses a suffix and a meeting transition that this site does not offer.
+        labels_config = deepcopy(cfg.labels_config)
+        labels_config[0]['edit_groups'] = ['configgroup_meetingmanagers',
+                                           'suffix_proposing_group_creators']
+        cfg.labels_config = labels_config
+        meeting_transitions = cfg.getMeetingWorkflow(True).transitions
+        cfg.on_meeting_transition_item_action_to_execute = [
+            row for row in cfg.on_meeting_transition_item_action_to_execute
+            if row['meeting_transition'] in meeting_transitions]
+        for name in ('custom_advisers', 'power_observers', 'committees', 'labels_config',
+                     'inserting_methods_on_add_item', 'list_types', 'meeting_configs_to_clone_to',
+                     'item_wf_validation_levels', 'on_meeting_transition_item_action_to_execute',
+                     'item_fields_config'):
+            self.assertTrue(getattr(cfg, name), name)
+        form = self._edit_form(cfg)
+        before = self._stored_values(cfg, form)
+        self._post_back_form(form)
+        self._save_edit_form(cfg)
+        after = self._stored_values(cfg, form)
+        self.assertEqual(
+            dict((name, (before[name], after[name])) for name in before if before[name] != after[name]),
+            {})
 
     def test_pm_EditFormDataGridCellsUseTheConfig(self):
         """The cells of a data grid of the edit form get the MeetingConfig:

@@ -583,6 +583,21 @@ def _remap_row_keys(item, row_key_maps):
     return item
 
 
+def _checkbox_columns(item, checkbox_columns):
+    """Give the value '0' to an unchecked box of a DataGrid row.
+
+       The 4.3 site stored an empty string, and the yes/no choice of the
+       new column does not offer it."""
+    for field_name, columns in checkbox_columns.items():
+        for row in item.get(field_name) or ():
+            if not isinstance(row, dict):
+                continue
+            for column in columns:
+                if column in row and row[column] != "1":
+                    row[column] = "0"
+    return item
+
+
 def _restore_grid_strings(obj):
     """Put back the empty strings of a data grid row.
 
@@ -783,6 +798,7 @@ class PMImportContent(ImportContent):
             item = _unwrap_plain_text(
                 item, mappings.MEETINGCONFIG_PLAIN_TEXT_FIELDS)
             item = _remap_row_keys(item, mappings.ROW_KEY_MAPS)
+            item = _checkbox_columns(item, mappings.CHECKBOX_COLUMNS)
             item = _rename_packages(item, mappings.PACKAGE_RENAMES)
             names = dict(mappings.MEETINGITEM_AT_TO_DX)
             names.update(mappings.MEETINGITEM_EXTRA_ATTRIBUTE_NAMES)

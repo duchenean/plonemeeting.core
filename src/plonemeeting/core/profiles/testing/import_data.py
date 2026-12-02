@@ -314,7 +314,7 @@ meetingPma.annexTypes = [financialAnalysis, budgetAnalysisCfg1, overheadAnalysis
 meetingPma.usedItemAttributes = ('description', 'to_discuss', 'item_tags', 'item_is_signed',)
 meetingPma.usedMeetingAttributes = ('assembly', 'assembly_excused', 'assembly_absents',
                                     'assembly_guests', 'signatures', 'place',)
-meetingPma.maxShownListings = '100'
+meetingPma.maxShownListings = 100
 meetingPma.workflowAdaptations = ['delayed']
 meetingPma.itemPositiveDecidedStates = ['accepted']
 meetingPma.onMeetingTransitionItemActionToExecute = (

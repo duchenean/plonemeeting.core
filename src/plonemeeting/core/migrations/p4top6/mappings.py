@@ -301,6 +301,14 @@ ROW_KEY_MAPS = {
     "inserting_methods_on_add_item": {"insertingMethod": "inserting_method"},
 }
 
+# DataGrid columns that were an AT CheckboxColumn: the 4.3 site stored
+# '1' for a checked box and '' for an unchecked one. The DX column is a
+# yes/no choice with the values '1' and '0', like the other yes/no
+# columns. Keys are DX field names, values are the column names.
+CHECKBOX_COLUMNS = {
+    "list_types": ("used_in_inserting_method", ),
+}
+
 # manually_linked_items: AT ReferenceField (relationship
 # 'ManuallyLinkedItem') -> DX schema.List of UID strings. The AT export
 # serializes reference fields as summaries without a stable UID key, so the

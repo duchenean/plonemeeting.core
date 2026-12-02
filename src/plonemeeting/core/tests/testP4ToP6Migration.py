@@ -12,6 +12,7 @@ from plone.dexterity.interfaces import IDexterityFTI
 from plonemeeting.core.content.meetingconfig import IMeetingConfig
 from plonemeeting.core.content.meetingitem import IMeetingItem
 from plonemeeting.core.migrations.p4top6 import mappings
+from plonemeeting.core.migrations.p4top6.import_content import _checkbox_columns
 from plonemeeting.core.migrations.p4top6.import_content import _remap_row_keys
 from plonemeeting.core.migrations.p4top6.import_content import _rename_keys
 from plonemeeting.core.migrations.p4top6.import_content import _rewrite_urls
@@ -64,6 +65,11 @@ class TestMappingInvariants(unittest.TestCase):
         self.assertEqual(
             set(mappings.ROW_KEY_MAPS) - set(getFieldNames(IMeetingConfig)),
             set())
+
+    def test_checkbox_columns_exist(self):
+        for field_name, columns in mappings.CHECKBOX_COLUMNS.items():
+            row_schema = IMeetingConfig[field_name].value_type.schema
+            self.assertEqual(set(columns) - set(getFieldNames(row_schema)), set())
 
     def test_meetingconfig_mapping_agrees_with_the_class(self):
         """content/meetingconfig.py keeps its own AT -> DX table for the
@@ -126,6 +132,18 @@ class TestTransforms(unittest.TestCase):
         item = {"certified_signatures": None}
         _remap_row_keys(item, mappings.ROW_KEY_MAPS)  # must not raise
         _remap_row_keys({}, mappings.ROW_KEY_MAPS)
+
+    def test_checkbox_columns(self):
+        item = {"list_types": [
+            {"identifier": "normal", "used_in_inserting_method": "1"},
+            {"identifier": "late", "used_in_inserting_method": ""},
+            {"identifier": "other"}]}
+        _checkbox_columns(item, mappings.CHECKBOX_COLUMNS)
+        self.assertEqual(
+            [row.get("used_in_inserting_method") for row in item["list_types"]],
+            ["1", "0", None])
+        _checkbox_columns({"list_types": None}, mappings.CHECKBOX_COLUMNS)  # must not raise
+        _checkbox_columns({}, mappings.CHECKBOX_COLUMNS)
 
 
 class TestExtraStateCodec(unittest.TestCase):
@@ -560,6 +578,29 @@ class TestFieldPermissions(PloneMeetingTestCase):
         getMultiAdapter((item, self.request), IDeserializeFromJson)(
             data={"decision": u"<p>Imported decision</p>"})
         self.assertEqual(item.decision.raw, u"<p>Imported decision</p>")
+
+    def test_deserializer_writes_the_grids_like_the_edit_form(self):
+        """The import and the edit form write a data grid in one form: an
+           unchecked box of the 4.3 site is '0', an empty text column is
+           an empty string."""
+        from plone.restapi.interfaces import IDeserializeFromJson
+        from zope.component import getMultiAdapter
+        self.changeUser("siteadmin")
+        cfg = self.meetingConfig
+        item = _checkbox_columns(
+            {"list_types": [
+                {"identifier": "normal", "label": "normal",
+                 "used_in_inserting_method": "1"},
+                {"identifier": "late", "label": "",
+                 "used_in_inserting_method": ""}]},
+            mappings.CHECKBOX_COLUMNS)
+        getMultiAdapter((cfg, self.request), IDeserializeFromJson)(data=item)
+        self.assertEqual(
+            list(cfg.list_types),
+            [{"identifier": "normal", "label": "normal",
+              "used_in_inserting_method": "1"},
+             {"identifier": "late", "label": "",
+              "used_in_inserting_method": "0"}])
 
 
 class TestImportPostProcess(PloneMeetingTestCase):
