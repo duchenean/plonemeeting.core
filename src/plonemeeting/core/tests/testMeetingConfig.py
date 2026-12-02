@@ -3195,6 +3195,113 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertEqual([row['row_id'] for row in cfg.power_observers], power_observer_ids)
         self.assertIsNone(api.group.get(plone_group_id))
 
+    def _edit_form_errors(self, cfg):
+        """Return the error messages of the edit form of p_cfg for the posted
+           data of the request, by field name."""
+        errors = {}
+        for error in self._edit_form(cfg).extractData()[1]:
+            errors.setdefault(error.widget.__name__, []).append(
+                translate(error.message, context=self.request))
+        return errors
+
+    def _post_grid_cell(self, cfg, name, column, value, **row_filter):
+        """Put p_value in the posted data of the request for the cell p_column of
+           the row of the data grid p_name that has the stored values of p_row_filter."""
+        (key, expected), = row_filter.items()
+        index = [row[key] for row in getattr(cfg, name)].index(expected)
+        self.request.form['form.widgets.{0}.{1}.widgets.{2}'.format(name, index, column)] = value
+
+    def test_pm_EditFormValidatesWFAdaptations(self):
+        """The edit form shows the errors of validate_workflowAdaptations on the
+           field 'wf_adaptations'."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # two adaptations that are in conflict
+        self.request.form['form.widgets.wf_adaptations'] = \
+            list(cfg.wf_adaptations) + ['no_decide', 'hide_decisions_when_under_writing']
+        self.assertEqual(
+            self._edit_form_errors(cfg),
+            {'wf_adaptations': [translate('wa_conflicts', domain='PloneMeeting', context=self.request)]})
+        # one more adaptation
+        self.request.form['form.widgets.wf_adaptations'] = \
+            list(cfg.wf_adaptations) + ['only_creator_may_delete']
+        self.assertEqual(self._edit_form_errors(cfg), {})
+
+    def test_pm_EditFormRefusesToRemoveAWFAdaptationInUse(self):
+        """The edit form refuses to remove a workflow adaptation while an item
+           is in a state of this adaptation."""
+        cfg = self.meetingConfig
+        if not self._check_wfa_available(['postpone_next_meeting']):
+            return
+        self.changeUser('pmManager')
+        self._activate_wfas(('postpone_next_meeting', ), keep_existing=True)
+        meeting = self.create('Meeting')
+        item = self.create('MeetingItem', decision=self.decisionText)
+        self.presentItem(item)
+        self.decideMeeting(meeting)
+        self.do(item, 'postpone_next_meeting')
+        self.changeUser('siteadmin')
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        self.request.form['form.widgets.wf_adaptations'] = [
+            wfa for wfa in cfg.wf_adaptations if wfa != 'postpone_next_meeting']
+        msg = translate(
+            'wa_removed_found_elements_error',
+            domain='PloneMeeting',
+            mapping={
+                'wfa': translate('wa_postpone_next_meeting', domain='PloneMeeting', context=self.request),
+                'review_state': translate('postponed_next_meeting', domain='plone', context=self.request)},
+            context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg), {'wf_adaptations': [msg]})
+
+    def test_pm_EditFormChecksWFAdaptationsWhenValidationLevelsChange(self):
+        """The edit form checks the unchanged 'wf_adaptations' with the item
+           validation levels of the form."""
+        cfg = self.meetingConfig
+        self._setUpDefaultItemWFValidationLevels(cfg)
+        if not self._check_wfa_available(['presented_item_back_to_proposed']):
+            return
+        self.changeUser('siteadmin')
+        self._activate_wfas(('presented_item_back_to_proposed', ), keep_existing=True)
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        # disable the level 'proposed'
+        self._post_grid_cell(cfg, 'item_wf_validation_levels', 'enabled', ['0'], state='proposed')
+        msg = translate('wa_presented_back_to_wrong_itemWFValidationLevels',
+                        domain='PloneMeeting',
+                        mapping={'wfa_back_from_title': 'presented_item_back_to_proposed'},
+                        context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg).get('wf_adaptations'), [msg])
+
+    def test_pm_EditFormValidatesItemWFValidationLevels(self):
+        """The edit form shows the errors of validate_itemWFValidationLevels on
+           the field 'item_wf_validation_levels': it refuses to disable a level
+           while an item is in the state of this level."""
+        cfg = self.meetingConfig
+        self._setUpDefaultItemWFValidationLevels(cfg)
+        self.changeUser('pmManager')
+        item = self.create('MeetingItem')
+        self.do(item, 'propose')
+        self.assertEqual(item.query_state(), 'proposed')
+        self.changeUser('siteadmin')
+        self._post_back_form(self._edit_form(cfg))
+        self.assertEqual(self._edit_form_errors(cfg), {})
+        self._post_grid_cell(cfg, 'item_wf_validation_levels', 'enabled', ['0'], state='proposed')
+        msg = translate('item_wf_val_states_can_not_be_removed_in_use',
+                        domain='PloneMeeting',
+                        mapping={'item_state': "Proposed", 'item_url': item.absolute_url()},
+                        context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg).get('item_wf_validation_levels'), [msg])
+        # a wrong identifier
+        self._post_grid_cell(cfg, 'item_wf_validation_levels', 'enabled', ['1'], state='proposed')
+        self._post_grid_cell(cfg, 'item_wf_validation_levels', 'back_transition', u'toProposed', state='proposed')
+        msg = translate('item_wf_val_states_back_transition_must_start_with_back',
+                        domain='PloneMeeting',
+                        context=self.request)
+        self.assertEqual(self._edit_form_errors(cfg).get('item_wf_validation_levels'), [msg])
+
     def test_pm_UsingGroupsNewConfig(self):
         """A new config that uses 'using_groups' uses the MEETING_REMOVE_MOG_WFA WFA."""
         self.changeUser('siteadmin')

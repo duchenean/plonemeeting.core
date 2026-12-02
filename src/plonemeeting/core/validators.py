@@ -7,6 +7,7 @@ from collective.contact.plonegroup.config import get_registry_functions
 from collective.contact.plonegroup.utils import get_all_suffixes
 from collective.contact.plonegroup.utils import get_organizations
 from collective.contact.plonegroup.utils import get_plone_group_id
+from collective.z3cform.datagridfield.datagridfield import DataGridValidator
 from datetime import date
 from DateTime import DateTime
 from plone import api
@@ -220,6 +221,11 @@ class MethodFieldValidator(validator.SimpleFieldValidator):
         if self.with_data:
             return method(value, data=FormData(self.view))
         return method(value)
+
+
+class MethodDataGridValidator(MethodFieldValidator, DataGridValidator):
+    """Check the rows of a data grid with a method of the content.
+       The validator of the data grid first shows the errors of the cells."""
 
 
 # Helper class for validating workflow interfaces ------------------------------

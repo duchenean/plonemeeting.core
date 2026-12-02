@@ -5,6 +5,16 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The ``MeetingConfig`` edit form calls
+  ``MeetingConfig.validate_workflowAdaptations`` and
+  ``validate_itemWFValidationLevels`` and shows the error on the field
+  (``validators.MethodDataGridValidator`` is the validator of a data grid
+  field). ``wf_adaptations`` is checked also when it did not change, with the
+  item validation levels of the form: ``validate_workflowAdaptations`` has an
+  optional parameter ``data`` for the values of the form to save and does not
+  read the request.
+  [duchenean]
+
 - A cell of a data grid of the ``MeetingConfig`` keeps a stored value that the
   vocabulary of its column does not offer, for example the transition of a
   workflow adaptation that is not enabled or the suffix of a disabled

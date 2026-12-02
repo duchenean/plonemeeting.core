@@ -143,12 +143,15 @@ from plonemeeting.core.utils import listifySignatures
 from plonemeeting.core.utils import reindex_object
 from plonemeeting.core.utils import translate_list
 from plonemeeting.core.utils import updateAnnexesAccess
+from plonemeeting.core.validators import MethodDataGridValidator
+from plonemeeting.core.validators import MethodFieldValidator
 from plonemeeting.core.validators import WorkflowInterfacesValidator
 from plonemeeting.core.widgets.pm_checkbox import PMCheckBoxFieldWidget
 from plonemeeting.core.widgets.pm_orderedselect import PMOrderedSelectFieldWidget
 from plonemeeting.core.widgets.pm_richtext import PMRichTextFieldWidget
 from plonemeeting.core.widgets.pm_textarea import PMTextAreaFieldWidget
 from Products.ZCatalog.ProgressHandler import ZLogHandler
+from z3c.form import validator
 from z3c.form.browser.checkbox import CheckBoxFieldWidget
 from z3c.form.browser.radio import RadioFieldWidget
 from z3c.form.datamanager import AttributeField
@@ -4912,8 +4915,10 @@ class MeetingConfig(Container):
 
 
     security.declarePrivate('validate_workflowAdaptations')
-    def validate_workflowAdaptations(self, values):
-        '''Validates field workflowAdaptaations.'''
+    def validate_workflowAdaptations(self, values, data=None):
+        '''Validates field workflowAdaptaations.
+           p_data holds the values of the form to save.'''
+        data = data or {}
 
         # inline validation sends a string instead of a tuple/list... bypass it!
         if isinstance(values, str) or not hasattr(values, '__iter__'):
@@ -5067,8 +5072,8 @@ class MeetingConfig(Container):
                         context=self.REQUEST)
 
         # item validation levels
-        itemWFValidationLevels = self.REQUEST.get(
-            'itemWFValidationLevels', self.getItemWFValidationLevels())
+        itemWFValidationLevels = data.get(
+            'item_wf_validation_levels', self.getItemWFValidationLevels())
         item_validation_states = self.getItemWFValidationLevels(
             data='state',
             value=itemWFValidationLevels,
@@ -8629,3 +8634,24 @@ class MeetingConfig(Container):
         return DisplayList(tuple(res))
 
 
+# ---------------------------------------------------------------------------
+# Field validators of the edit form
+# ---------------------------------------------------------------------------
+
+class WFAdaptationsValidator(MethodFieldValidator):
+    method_name = 'validate_workflowAdaptations'
+    # The result depends on the item validation levels.
+    always = True
+    with_data = True
+
+
+validator.WidgetValidatorDiscriminators(
+    WFAdaptationsValidator, field=IMeetingConfig['wf_adaptations'])
+
+
+class ItemWFValidationLevelsValidator(MethodDataGridValidator):
+    method_name = 'validate_itemWFValidationLevels'
+
+
+validator.WidgetValidatorDiscriminators(
+    ItemWFValidationLevelsValidator, field=IMeetingConfig['item_wf_validation_levels'])

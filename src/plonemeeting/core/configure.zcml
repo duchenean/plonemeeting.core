@@ -290,6 +290,10 @@
   <adapter factory=".content.meetingitem.ItemAssemblyValidator" />
   <adapter factory=".content.meetingitem.PollTypeValidator" />
 
+  <!-- Field validators of the MeetingConfig edit form -->
+  <adapter factory=".content.meetingconfig.WFAdaptationsValidator" />
+  <adapter factory=".content.meetingconfig.ItemWFValidationLevelsValidator" />
+
 
   <!-- IContentDeletable adapter override for PloneMeeting -->
   <adapter for="imio.annex.content.annex.IAnnex"
