@@ -1760,6 +1760,11 @@ class testMeetingItem(PloneMeetingTestCase):
         item.other_meeting_configs_clonable_to_field_motivation = richtextval('<p>Field motivation</p>')
         item.other_meeting_configs_clonable_to_field_decision = richtextval('<p>Field decision</p>')
         item.other_meeting_configs_clonable_to = (cfg2Id,)
+        # the item view shows each otherMeetingConfigsClonableToFieldXXX field once
+        rendered = item.restrictedTraverse('meetingitem_view')()
+        self.assertEqual(rendered.count('Field title'), 1)
+        self.assertEqual(rendered.count('Field motivation'), 1)
+        self.assertEqual(rendered.count('Field decision'), 1)
         newItem = item.cloneToOtherMeetingConfig(cfg2Id)
         self.assertEqual(newItem.Title(), 'Field title')
         self.assertEqual(newItem.getMotivation(), '<p>Field motivation</p>')
@@ -3699,6 +3704,20 @@ class testMeetingItem(PloneMeetingTestCase):
         _checkOnlyEditableByManagers(item,
                                      may_edit=[],
                                      may_not_edit=['pmManager', 'pmCreator1', 'pmReviewer1'])
+
+    def test_pm_GetLabelItemAssembly(self):
+        """The label of the item assembly depends on the
+           assembly fields used on the meeting."""
+        self._enableField(
+            ('assembly_excused', 'assembly_absents'), related_to='Meeting', enable=False)
+        self.changeUser('pmCreator1')
+        item = self.create('MeetingItem')
+        self.assertEqual(item.getLabelItemAssembly(), 'PloneMeeting_label_itemAssembly')
+        self._enableField('assembly_excused', related_to='Meeting')
+        self.assertEqual(item.getLabelItemAssembly(), 'attendees_for_item')
+        self._enableField('assembly_excused', related_to='Meeting', enable=False)
+        self._enableField('assembly_absents', related_to='Meeting')
+        self.assertEqual(item.getLabelItemAssembly(), 'attendees_for_item')
 
     def test_pm_Validate_item_assembly(self):
         """Test the method that validates item_assembly on the item_assembly_form.

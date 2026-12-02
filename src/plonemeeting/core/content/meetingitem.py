@@ -8354,8 +8354,10 @@ class MeetingItem(Container):
           'assembly, excused, absents', we will translate the 'assembly' label
           a different way.
         '''
-        if self.attribute_is_used('assembly_excused') or \
-           self.attribute_is_used('assembly_absents'):
+        tool = api.portal.get_tool('portal_plonemeeting')
+        used_meeting_attrs = tool.getMeetingConfig(self).used_meeting_attributes
+        if 'assembly_excused' in used_meeting_attrs or \
+           'assembly_absents' in used_meeting_attrs:
             return _('attendees_for_item')
         else:
             return _('PloneMeeting_label_itemAssembly')

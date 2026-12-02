@@ -5,6 +5,23 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- The code tests the used item and meeting attributes with the Dexterity field
+  names. The item view showed the field
+  ``other_meeting_configs_clonable_to_field_title`` two times, because it gave
+  the Archetypes name to ``get_enable_clone_to_other_mc_fields``.
+  ``MeetingItem.getLabelItemAssembly`` tested the meeting fields
+  ``assembly_excused`` and ``assembly_absents`` against
+  ``used_item_attributes``, it reads ``used_meeting_attributes`` now.
+  ``ToolPloneMeeting.pasteItem``, the item view and the item assembly content
+  providers give the Dexterity name to ``attribute_is_used`` and
+  ``is_assembly_field_used``.
+  [duchenean]
+
+- ``ToolPloneMeeting.getSelf`` returns the tool when it is called on a custom
+  adapter. The adapter is a subclass of the tool and has the same
+  ``meta_type``, so ``getSelf`` returned the adapter.
+  [duchenean]
+
 - A new config group of the tool gets its ``row_id``:
   ``ToolPloneMeeting._set_config_groups`` called ``generateUniqueId``, which
   the tool does not have.

@@ -195,7 +195,7 @@ class DisplayAssemblyFromMeetingProvider(ContentProviderBase):
 
     def render(self):
         # field may not be used and form is used to manage guests
-        if self.context.is_assembly_field_used('itemAssembly'):
+        if self.context.is_assembly_field_used('item_assembly'):
             return self.template()
         else:
             return ''
@@ -228,7 +228,7 @@ class DisplayExcusedFromMeetingProvider(ContentProviderBase):
             u'<p class="discreet">{0}</p>'.format(nothing_defined_msg)
 
     def render(self):
-        if self.context.is_assembly_field_used('itemAssemblyExcused'):
+        if self.context.is_assembly_field_used('item_assembly_excused'):
             return self.template()
         else:
             return ''
@@ -260,7 +260,7 @@ class DisplayAbsentsFromMeetingProvider(ContentProviderBase):
             u'<p class="discreet">{0}</p>'.format(nothing_defined_msg)
 
     def render(self):
-        if self.context.is_assembly_field_used('itemAssemblyAbsents'):
+        if self.context.is_assembly_field_used('item_assembly_absents'):
             return self.template()
         else:
             return ''

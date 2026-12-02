@@ -134,7 +134,7 @@
             </div>
 
             <tal:comment replace="nothing">Copy groups</tal:comment>
-            <tal:copyGroups condition="python: context.attribute_is_used('copyGroups')">
+            <tal:copyGroups condition="python: context.attribute_is_used('copy_groups')">
                 <div class="discreet" tal:define="copyGroups python: context.getAllCopyGroups();
                                                   copy_groups_have_access python: context.check_copy_groups_have_access();">
                     <span tal:attributes="class python: copy_groups_have_access and 'green-colored pmHelp' or 'pmHelp';
@@ -152,7 +152,7 @@
             </tal:copyGroups>
 
             <tal:comment replace="nothing">Restricted copy groups</tal:comment>
-            <tal:restrictedCopyGroups condition="python: context.attribute_is_used('restrictedCopyGroups')">
+            <tal:restrictedCopyGroups condition="python: context.attribute_is_used('restricted_copy_groups')">
                 <div class="discreet" tal:define="restrictedCopyGroups python: context.getAllRestrictedCopyGroups();
                                                   restricted_copy_groups_have_access python: context.check_copy_groups_have_access(restricted=True);">
                     <span tal:attributes="class python: restricted_copy_groups_have_access and 'green-colored pmHelp' or 'pmHelp';
@@ -375,7 +375,7 @@
                            mayQuickEditItemSignatures python: context.mayQuickEditItemSignatures();
                            redefinedItemAssemblies python: context.redefinedItemAssemblies();
                            redefinedItemSignatures python: context.getItemSignatures(real=True) or context.get_item_signatories(real=True);
-                           isUsingContacts python: not context.is_assembly_field_used('itemAssembly') and cfg.isUsingContacts()">
+                           isUsingContacts python: not context.is_assembly_field_used('item_assembly') and cfg.isUsingContacts()">
       <div id="assembly-and-signatures"
            tal:define="toggle_type python:isUsingContacts and 'fade' or 'slide';"
            tal:attributes="onclick string:togglePersonsCookie();;toggleDetails('collapsible-assembly-and-signatures',
@@ -598,7 +598,7 @@
                     i18n:translate="PloneMeeting_label_itemTitle"></span>
               <span metal:use-macro="python: here.widget('otherMeetingConfigsClonableToFieldTitle', mode='view')" />
             </tal:otherMeetingConfigsClonableToFieldTitle>
-            <tal:loop tal:repeat="other_mc_field_name python: context.get_enable_clone_to_other_mc_fields(cfg, ignored_field_names=['otherMeetingConfigsClonableToFieldTitle'])">
+            <tal:loop tal:repeat="other_mc_field_name python: context.get_enable_clone_to_other_mc_fields(cfg, ignored_field_names=['other_meeting_configs_clonable_to_field_title'])">
                 <tal:field define="fieldName python: other_mc_field_name; ajaxEdit python:True">
                   <metal:f tal:on-error="nothing" use-macro="context/@@pm-macros/viewContentField"/>
                 </tal:field>

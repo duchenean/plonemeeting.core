@@ -174,8 +174,7 @@ _FIELD_VISIBILITY = {
         else 'groups_in_charge' in (cfg.used_item_attributes or [])),
     'committees': lambda ctx, cfg, is_item: (
         ctx.show_committees() if is_item
-        else ('committees' in (cfg.used_item_attributes or [])
-              or 'committees' in (cfg.used_meeting_attributes or []))),
+        else 'committees' in (cfg.used_meeting_attributes or [])),
     'list_type': lambda ctx, cfg, is_item: (
         ctx.adapted().mayChangeListType() if is_item else False),
     'emergency': lambda ctx, cfg, is_item: (

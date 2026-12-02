@@ -1205,8 +1205,8 @@ class ToolPloneMeeting(UniqueObject, OrderedFolder, BrowserDefaultMixin):
                 # use a primary_organization if possible
                 person = get_person_from_userid(get_current_user_id())
                 primary_org = person.primary_organization if person else None
-                # proposingGroupWithGroupInCharge
-                if newItem.attribute_is_used('proposingGroupWithGroupInCharge'):
+                # proposing_group_with_group_in_charge
+                if newItem.attribute_is_used('proposing_group_with_group_in_charge'):
                     vocab = get_vocab(
                         newItem,
                         u'plonemeeting.core.vocabularies.userproposinggroupswithgroupsinchargevocabulary',
@@ -1338,7 +1338,10 @@ class ToolPloneMeeting(UniqueObject, OrderedFolder, BrowserDefaultMixin):
     security.declarePublic('getSelf')
 
     def getSelf(self):
-        if self.meta_type != 'ToolPloneMeeting':
+        '''Similar to MeetingItem.getSelf.'''
+        # A custom adapter is a subclass of the tool and has the same meta_type.
+        # Only the adapter has a "context" attribute.
+        if 'context' in self.__dict__:
             return self.context
         return self
 

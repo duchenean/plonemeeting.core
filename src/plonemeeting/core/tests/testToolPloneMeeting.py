@@ -38,6 +38,7 @@ from plonemeeting.core.content.content_category import ANNEX_NOT_KEPT
 from plonemeeting.core.etags import _modified
 from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
 from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
+from plonemeeting.core.ToolPloneMeeting import ToolPloneMeeting
 from plonemeeting.core.utils import duplicate_workflow
 from plonemeeting.core.utils import get_annexes
 from zope.event import notify
@@ -158,6 +159,16 @@ class testToolPloneMeeting(PloneMeetingTestCase):
         self.assertTrue(not cfg.is_default)
         self.assertTrue(cfg2.is_default)
         self.assertEqual(self.tool.getDefaultMeetingConfig().getId(), cfg2.getId())
+
+    def test_pm_GetSelf(self):
+        '''getSelf returns the tool, also when it is called on a custom adapter.'''
+        class CustomTool(ToolPloneMeeting):
+
+            def __init__(self, context):
+                self.context = context
+
+        self.assertEqual(self.tool.getSelf(), self.tool)
+        self.assertEqual(CustomTool(self.tool).getSelf(), self.tool)
 
     def test_pm_CloneItemDefaultFunctionnality(self):
         '''Clones a given item in parent item folder.'''
