@@ -3034,6 +3034,21 @@ class testMeetingConfig(PloneMeetingTestCase):
         cell = widgets['inserting_methods_on_add_item'].widgets[-1].widgets['inserting_method']
         self.assertTrue('at_the_end' in [term.token for term in cell.terms])
 
+    def test_pm_DataGridColumnVocabulariesOfferTheStoredValues(self):
+        """The vocabulary of the number of supplements of a committee starts at 0.
+           The vocabulary of the labels config offers the default configuration '*'."""
+        cfg = self.meetingConfig
+        self.changeUser('siteadmin')
+        self.assertEqual(
+            get_vocab_values(cfg, 'plonemeeting.core.vocabularies.numbers_from_zero_vocabulary'),
+            [str(number) for number in range(11)])
+        vocab = get_vocab(cfg, 'plonemeeting.core.vocabularies.configftwlabelsvocabulary')
+        self.assertEqual([term.token for term in vocab][0], '*')
+        self.assertEqual(vocab.getTerm('*').token, '*')
+        self.assertEqual(vocab.getTermByToken('*').value, '*')
+        self.assertTrue(vocab.getTerm('*').title.endswith(u' (*)'))
+        self.assertFalse(vocab.getTerm('*').title.startswith(u"b'"))
+
     def _add_grid_row(self, name, **cells):
         """Add a row to the data grid p_name in the posted data of the request,
            like the grid does it from its template row."""

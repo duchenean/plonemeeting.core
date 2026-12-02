@@ -64,15 +64,14 @@ class ConfigFTWLabelsVocabulary(FTWLabelsVocabulary):
     def __call__(self, context):
         res = super(ConfigFTWLabelsVocabulary, self).__call__(
             context, include_personal_labels=False)
-        res._terms.insert(
-            0,
-            SimpleTerm("*",
-                       "*",
-                       '{0} (*)'.format(
-                        translate('default_for_all_labels',
-                                  domain='PloneMeeting',
-                                  context=getattr(context, 'REQUEST', getRequest())).encode('utf-8'))))
-        return res
+        default_term = SimpleTerm(
+            "*",
+            "*",
+            u'{0} (*)'.format(
+                translate('default_for_all_labels',
+                          domain='PloneMeeting',
+                          context=getattr(context, 'REQUEST', getRequest()))))
+        return SimpleVocabulary([default_term] + list(res))
 
 
 ConfigFTWLabelsVocabularyFactory = ConfigFTWLabelsVocabulary()

@@ -2182,7 +2182,7 @@ class NumbersFromZeroVocabulary(NumbersVocabulary):
 
     def __call__(self, context, start=0, end=11):
         return super(NumbersFromZeroVocabulary, self).__call__(
-            start, end)
+            context, start, end)
 
 
 NumbersFromZeroVocabularyFactory = NumbersFromZeroVocabulary()

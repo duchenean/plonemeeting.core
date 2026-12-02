@@ -5,6 +5,12 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- Fixed two vocabularies of the ``MeetingConfig`` data grids:
+  ``numbers_from_zero_vocabulary`` (number of supplements of a committee)
+  started at 11 and not at 0, and the default term ``*`` of
+  ``configftwlabelsvocabulary`` could not be found and had a ``bytes`` title.
+  [duchenean]
+
 - The rows of ``custom_advisers``, ``power_observers`` and ``committees`` keep
   their ``row_id`` when the ``MeetingConfig`` edit form is saved: the column is
   hidden in the form, not omitted. The edit form writes these fields with
