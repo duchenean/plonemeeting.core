@@ -5,6 +5,11 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- A new config group of the tool gets its ``row_id``:
+  ``ToolPloneMeeting._set_config_groups`` called ``generateUniqueId``, which
+  the tool does not have.
+  [duchenean]
+
 - Removed ``MeetingConfig.validate``, an Archetypes compatibility method that
   called the ``validate_*`` methods for a mapping of field names. The edit
   form calls the validators of the fields.

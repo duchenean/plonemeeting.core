@@ -100,6 +100,7 @@ from . import interfaces
 import OFS.Moniker
 import six
 import time
+import uuid
 
 
 __author__ = """Gaetan DELANNAY <gaetan.delannay@geezteem.com>, Gauthier BASTIEN
@@ -268,7 +269,7 @@ class ToolPloneMeeting(UniqueObject, OrderedFolder, BrowserDefaultMixin):
             if v.get('orderindex_', None) == "template_row_marker":
                 continue
             if not v.get('row_id', None):
-                v['row_id'] = self.generateUniqueId()
+                v['row_id'] = uuid.uuid4().hex
         self.config_groups = list(value)
 
     security.declarePrivate('validate_holidays')

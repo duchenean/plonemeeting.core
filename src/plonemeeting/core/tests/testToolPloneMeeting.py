@@ -1057,6 +1057,18 @@ class testToolPloneMeeting(PloneMeetingTestCase):
         self.assertTrue(self.tool.userIsAmong(['creators'], cfg=cfg))
         self.assertFalse(self.tool.userIsAmong(['creators'], cfg=cfg2))
 
+    def test_pm_ConfigGroupsRowId(self):
+        """A new config group gets a 'row_id', a config group keeps its 'row_id'."""
+        self.changeUser('siteadmin')
+        self.tool._set_config_groups([
+            {'row_id': 'unique_id_1', 'label': 'ConfigGroup1', 'full_label': 'Config group 1'},
+            {'row_id': '', 'label': 'ConfigGroup2', 'full_label': 'Config group 2'},
+            {'label': 'ConfigGroup3', 'full_label': 'Config group 3'}])
+        row_ids = [config_group['row_id'] for config_group in self.tool.config_groups]
+        self.assertEqual(row_ids[0], 'unique_id_1')
+        self.assertTrue(row_ids[1] and row_ids[2])
+        self.assertEqual(len(set(row_ids)), 3)
+
     def test_pm_Validate_configGroups(self):
         """Test ToolPloneMeeting.validate_configGroups, a value used by a MeetingConfig
            can not be removed."""
