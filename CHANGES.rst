@@ -5,6 +5,11 @@ Changelog
 6.0.0 (unreleased)
 ------------------
 
+- Removed ``MeetingConfig.validate``, an Archetypes compatibility method that
+  called the ``validate_*`` methods for a mapping of field names. The edit
+  form calls the validators of the fields.
+  [duchenean]
+
 - The ``MeetingConfig`` edit form calls the other validators of the config and
   shows the error on the field: ``validate_listTypes``,
   ``validate_labelsConfig``, ``validate_meetingConfigsToCloneTo``,

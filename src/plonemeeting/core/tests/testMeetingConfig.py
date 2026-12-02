@@ -105,10 +105,6 @@ class testMeetingConfig(PloneMeetingTestCase):
         self.assertFalse(cfg.validate_shortName('other-short-name'))
         self.assertEqual(cfg.validate_shortName(cfg2Name),
                          DUPLICATE_SHORT_NAME % cfg2Name)
-        # test the validate method as it is monkeypatched
-        self.request.form["shortName"] = cfg2Name
-        self.assertEqual(cfg.validate(REQUEST=self.request, data=self.request.form),
-                         {"shortName": DUPLICATE_SHORT_NAME % cfg2Name})
 
     def test_pm_Validate_customAdvisersSameRowIdForDifferentRows(self):
         '''This validates that there can not be several rows having same 'row_id'.

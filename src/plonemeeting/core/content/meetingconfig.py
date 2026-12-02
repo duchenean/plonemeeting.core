@@ -2808,19 +2808,6 @@ class MeetingConfig(Container):
                     return
         super(MeetingConfig, self).__setattr__(name, value)
 
-    def validate(self, REQUEST=None, errors=None, data=None):
-        """AT compatibility shim: call per-field validators for fields present in data."""
-        if data is None:
-            data = {}
-        result = {}
-        for field_name, value in data.items():
-            validator = getattr(self, 'validate_{0}'.format(field_name), None)
-            if validator is not None:
-                error = validator(value)
-                if error:
-                    result[field_name] = error
-        return result
-
     # Class-level constants carried over from the AT class
     metaTypes = ('MeetingItem', 'MeetingItemTemplate', 'MeetingItemRecurring', 'Meeting')
     metaNames = ('Item', 'ItemTemplate', 'ItemRecurring', 'Meeting')
